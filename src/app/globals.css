@@ -1,0 +1,90 @@
+@import 'tailwindcss';
+
+/*
+ * Tema NODU em duas camadas.
+ *
+ * Camada 1 (marca): os valores da paleta NODU. Único lugar com cor literal.
+ * Camada 2 (semântica): o que os componentes usam (bg-background, text-primary...).
+ * Os nomes seguem o arquivo NODU Design System do Penpot.
+ */
+
+:root {
+    /* Marca */
+    --graphite: #27292b;
+    --beige: #ede8d0;
+    --terracotta: #e35336;
+    --olive: #636b2f;
+    --white: #ffffff;
+
+    /* Estados (provisórios, convenções 7.4) */
+    --success: #2e7d4f;
+    --warning: #a86a12;
+    --danger: #c0392b;
+
+    /* Derivados da marca */
+    --beige-raised: color-mix(in oklab, var(--beige) 35%, var(--white));
+    --beige-sunken: color-mix(in oklab, var(--beige) 85%, var(--graphite));
+    --graphite-raised: color-mix(in oklab, var(--graphite) 88%, var(--white));
+    --graphite-muted: color-mix(in oklab, var(--graphite) 65%, var(--beige));
+    --line: color-mix(in oklab, var(--beige) 78%, var(--graphite));
+}
+
+@theme inline {
+    --color-background: var(--beige);
+    --color-foreground: var(--graphite);
+    --color-card: var(--beige-raised);
+    --color-card-foreground: var(--graphite);
+    --color-popover: var(--beige-raised);
+    --color-popover-foreground: var(--graphite);
+    --color-muted: var(--beige-sunken);
+    --color-muted-foreground: var(--graphite-muted);
+    --color-border: var(--line);
+    --color-input: var(--line);
+    --color-ring: var(--terracotta);
+    --color-primary: var(--graphite);
+    --color-primary-foreground: var(--beige);
+    --color-secondary: var(--beige-sunken);
+    --color-secondary-foreground: var(--graphite);
+    --color-accent: var(--terracotta);
+    --color-accent-foreground: var(--beige);
+    --color-destructive: var(--danger);
+    --color-destructive-foreground: var(--white);
+    --color-positive: var(--success);
+    --color-positive-foreground: var(--white);
+    --color-negative: var(--danger);
+    --color-negative-foreground: var(--white);
+    --color-warning: var(--warning);
+    --color-warning-foreground: var(--white);
+    --color-overlay: color-mix(in oklab, var(--graphite) 60%, transparent);
+    --color-sidebar: var(--graphite);
+    --color-sidebar-foreground: var(--beige);
+    --color-sidebar-muted: var(--graphite-raised);
+    --color-sidebar-primary: var(--terracotta);
+    --color-sidebar-primary-foreground: var(--beige);
+    --color-sidebar-border: var(--graphite-raised);
+
+    /* Raios (convenções 7.3) */
+    --radius-sm: 6px;
+    --radius-md: 10px;
+    --radius-lg: 16px;
+    --radius-xl: 24px;
+
+    /* Fontes (variável definida pelo next/font no layout) */
+    --font-sans: var(--font-outfit), ui-sans-serif, system-ui, sans-serif;
+    --font-display: var(--font-outfit), ui-sans-serif, system-ui, sans-serif;
+}
+
+@layer base {
+    *,
+    ::after,
+    ::before {
+        border-color: var(--color-border);
+    }
+
+    body {
+        background-color: var(--color-background);
+        color: var(--color-foreground);
+        font-family: var(--font-sans);
+        min-height: 100vh;
+    }
+}

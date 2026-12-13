@@ -1,0 +1,59 @@
+# web-nodu
+
+Frontend da **NODU by Presencia**: gestão de agência com os painéis Comercial, Operacional e Tráfego pago e o portal do cliente. Next.js 16 (App Router) como BFF, React 19, TypeScript `strict` e Tailwind CSS 4, no padrão do `convencoes.md` (referência: `web-kontal`).
+
+Substitui as telas do ERP legado (`luizantoniotrx/erp-presencia`). A API é a [api-nodu](https://github.com/usepresencia/api-nodu), onde ficam o [plano de migração](https://github.com/usepresencia/api-nodu/blob/develop/docs/plano-de-migracao.md), o [registro mestre de requisitos](https://github.com/usepresencia/api-nodu/blob/develop/docs/requisitos.md) e o [levantamento do legado](https://github.com/usepresencia/api-nodu/tree/develop/docs/legado). Quadro: [NODU: Reescrita do ERP](https://github.com/orgs/usepresencia/projects/7).
+
+## Situação
+
+Estrutura inicial: tema NODU, fonte Outfit, página provisória, rota de saúde e checagem de tokens. Login, sessão e telas chegam pelas milestones desta repo.
+
+## Arquitetura de pastas
+
+```
+src/
+  app/
+    (auth)/                          entrada: convites, acesso negado, sem ambiente
+    (app)/<rota>/
+      _components/ _utils/ _hooks/   exclusivo da rota
+    (dev)/design                     conferência do tema (só em desenvolvimento)
+    api/auth/                        login e callback no auth
+    c/[codigo]/                      portal do cliente por link (ADR 0002)
+  actions/                           Server Actions (tudo que escreve na API)
+  config/                            env.server.ts e env.client.ts (zod)
+  lib/
+    _components/ _utils/ _hooks/     compartilhado entre rotas
+    api/                             cliente server-only + schemas zod das respostas
+    auth/ security/                  sessão, CSP, cabeçalhos
+  proxy.ts
+```
+
+Exclusivo de uma rota fica em `app/<rota>/_*`; usado por mais de uma rota vai para `lib/_*`; usado por mais de um produto vai para um pacote `@usepresencia/*`.
+
+## Rodando localmente
+
+```bash
+cp .env.example .env.local
+npm install
+npm run dev                # http://localhost:3000
+```
+
+Para instalar pacotes `@usepresencia/*`, defina `NODE_AUTH_TOKEN` com escopo `read:packages`.
+
+## Tema e tokens
+
+O tema fica em `src/app/globals.css` em duas camadas: marca NODU (grafite `#27292B`, bege `#EDE8D0`, terracota `#E35336`, oliva `#636B2F`), único lugar com cor literal, e semântica compartilhada (`bg-background`, `text-primary`...), com os nomes do Penpot. Fonte Outfit (`design-system/tipografia`). O `npm run lint` roda `scripts/check-tokens.ts` e falha com qualquer cor fora do tema. As cores de estado são provisórias.
+
+## Qualidade
+
+`npm run lint`, `npm run typecheck`, `npm test`, `npm run knip` e `npm run format:check` rodam no CI, junto com o build e `npm audit --omit=dev --audit-level=high`.
+
+## Como contribuir
+
+- Branch por milestone a partir de `develop`: `milestone/<numero>-<nome>`; o PR só é aberto quando a milestone fecha, de `milestone/...` para `develop`.
+- Commits com `npm run commit`: Conventional Commits, só a linha de título, escopo em português. O `commitlint` barra corpo, rodapé e travessões.
+- `develop` → `main` na publicação; `npm run release` gera a versão e o `CHANGELOG.md`.
+
+## Deploy
+
+O CD publica a imagem no GHCR e atualiza a VPS depois do CI na `main`. Ele só roda com a variável `DEPLOY_ENABLED=true` e os secrets `VPS_HOST`, `VPS_USER`, `VPS_SSH_KEY` e `APP_DOMAIN`.
