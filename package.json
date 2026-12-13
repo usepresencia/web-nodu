@@ -1,6 +1,6 @@
 {
     "name": "web-nodu",
-    "version": "0.0.0",
+    "version": "0.0.1",
     "description": "Frontend da NODU (BFF Next.js): Comercial, Operacional, Tráfego e Portal do cliente",
     "author": "presencia.com.br",
     "private": true,
