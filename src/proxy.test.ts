@@ -1,0 +1,54 @@
+/**
+ * Testes do proxy de sessão.
+ *
+ * @module proxy.test
+ * @author presencia.com.br
+ */
+import { NextRequest } from 'next/server';
+import { describe, expect, it, vi } from 'vitest';
+
+vi.mock('server-only', () => ({}));
+vi.mock('@/config/env.server', () => ({
+    serverEnv: () => ({ APP_URL: 'http://localhost:3000', AUTH_CLIENT_ID: 'web-nodu' }),
+}));
+
+const { proxy } = await import('./proxy');
+
+const visit = (path: string, withSession = false) => {
+    const request = new NextRequest(`http://localhost:3000${path}`);
+    if (withSession) request.cookies.set('web-nodu-session', 'sid');
+    return proxy(request);
+};
+
+describe('proxy', () => {
+    it('RF-005: rota interna sem sessão vai para o login levando o caminho', () => {
+        const response = visit('/operacional?x=1');
+        expect(response.headers.get('location')).toBe(
+            'http://localhost:3000/api/auth/login?returnTo=%2Foperacional%3Fx%3D1',
+        );
+    });
+
+    it.each([
+        '/c/abc',
+        '/api/auth/login',
+        '/api/health',
+        '/sessao-expirada',
+        '/acesso-negado',
+        '/erro-de-acesso',
+        '/brand/logo.svg',
+    ])('deixa passar %s sem sessão', path => {
+        expect(visit(path).headers.get('location')).toBeNull();
+    });
+
+    it('caminho que começa com // não vira returnTo', () => {
+        expect(visit('//exemplo.com').headers.get('location')).toBe(
+            'http://localhost:3000/api/auth/login',
+        );
+    });
+
+    it('com o cookie de sessão a página segue e recebe o caminho pedido', () => {
+        const response = visit('/inicio?aba=1', true);
+        expect(response.headers.get('location')).toBeNull();
+        expect(response.headers.get('x-middleware-request-x-nodu-path')).toBe('/inicio?aba=1');
+    });
+});

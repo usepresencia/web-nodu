@@ -25,8 +25,9 @@ export async function sessionEndedFromHere(): Promise<string> {
  * @throws ApiError 503 se o login central ou o Redis estiverem indisponíveis
  */
 export async function accessToken(): Promise<string> {
+    const store = await cookies();
     const auth = webAuth();
-    const sessionId = (await cookies()).get(auth.sessionCookieName)?.value;
+    const sessionId = store.get(auth.sessionCookieName)?.value;
     try {
         return await auth.getAccessToken(sessionId);
     } catch (error) {
