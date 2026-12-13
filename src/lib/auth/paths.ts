@@ -30,9 +30,14 @@ const withQuery = (path: string, query: Record<string, string | undefined>) => {
     return entries.length ? `${path}?${new URLSearchParams(entries).toString()}` : path;
 };
 
-/** Indica se o caminho é interno à NODU (evita redirecionar para outro site). */
+const INTERNAL_PATH = /^\/(?!\/)[^\\\p{Cc}]*$/u;
+
+/**
+ * Indica se o caminho é interno à NODU (evita redirecionar para outro site): começa com uma
+ * única `/` e não tem barra invertida nem caractere de controle, como o filtro do login central.
+ */
 export function isSafeInternalPath(path: string): boolean {
-    return path.startsWith('/') && !path.startsWith('//') && !path.startsWith('/\\');
+    return INTERNAL_PATH.test(path);
 }
 
 /** Rota de login levando o caminho de volta. */

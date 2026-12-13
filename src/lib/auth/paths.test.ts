@@ -27,10 +27,16 @@ describe('paths', () => {
         expect(isSafeInternalPath(path)).toBe(true);
     });
 
-    it.each(['//exemplo.com', '/\\exemplo.com', 'https://exemplo.com', 'inicio', ''])(
-        'recusa %j',
-        path => {
-            expect(isSafeInternalPath(path)).toBe(false);
-        },
-    );
+    it.each([
+        '//exemplo.com',
+        '/\\exemplo.com',
+        'https://exemplo.com',
+        'inicio',
+        '',
+        '/\t/exemplo.com',
+        '/\n/exemplo.com',
+        '/inicio\\..\\exemplo',
+    ])('recusa %j', path => {
+        expect(isSafeInternalPath(path)).toBe(false);
+    });
 });
