@@ -1,0 +1,44 @@
+/**
+ * Testes da sessão exigida pelas páginas.
+ *
+ * @module session.test
+ * @author presencia.com.br
+ */
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+const apiFetch = vi.fn();
+const redirect = vi.fn((url: string) => {
+    throw new Error(`REDIRECT:${url}`);
+});
+vi.mock('server-only', () => ({}));
+vi.mock('react', async importOriginal => ({
+    ...(await importOriginal<typeof import('react')>()),
+    cache: <T>(fn: T) => fn,
+}));
+vi.mock('next/navigation', () => ({ redirect }));
+vi.mock('@/lib/api/client', () => ({ apiFetch }));
+
+const { ApiError } = await import('@/lib/api/errors');
+const { requireSession } = await import('./session');
+
+describe('requireSession', () => {
+    beforeEach(() => {
+        apiFetch.mockReset();
+    });
+
+    it('devolve o perfil da API', async () => {
+        apiFetch.mockResolvedValue({ name: 'Ana' });
+        await expect(requireSession()).resolves.toEqual({ name: 'Ana' });
+        expect(apiFetch).toHaveBeenCalledWith('/me', expect.anything());
+    });
+
+    it('RF-006: acesso não liberado leva a /acesso-negado', async () => {
+        apiFetch.mockRejectedValue(new ApiError(403, 'ACCESS_NOT_GRANTED', 'x'));
+        await expect(requireSession()).rejects.toThrow('REDIRECT:/acesso-negado');
+    });
+
+    it('outros erros sobem sem redirecionar', async () => {
+        apiFetch.mockRejectedValue(new ApiError(503, 'AUTH_UNAVAILABLE', 'x'));
+        await expect(requireSession()).rejects.toMatchObject({ code: 'AUTH_UNAVAILABLE' });
+    });
+});
