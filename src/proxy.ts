@@ -8,6 +8,7 @@ import { serverEnv } from '@/config/env.server';
 import {
     ACCESS_DENIED_PATH,
     ACCESS_ERROR_PATH,
+    CONFIRM_EMAIL_PATH,
     LOGIN_PATH,
     loginPath,
     REQUEST_PATH_HEADER,
@@ -23,6 +24,7 @@ const PUBLIC_PREFIXES = [
     SESSION_ENDED_PATH,
     ACCESS_ERROR_PATH,
     ACCESS_DENIED_PATH,
+    CONFIRM_EMAIL_PATH,
     '/brand/',
     '/robots.txt',
     '/icon.svg',

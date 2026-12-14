@@ -23,6 +23,9 @@ export const NO_ENVIRONMENT_PATH = '/sem-ambiente';
 /** Página de acesso ainda não liberado. */
 export const ACCESS_DENIED_PATH = '/acesso-negado';
 
+/** Página que orienta a confirmar o e-mail pelo "Esqueci minha senha" do login central. */
+export const CONFIRM_EMAIL_PATH = '/confirmar-email';
+
 /** Página de falha no login ou na saída. */
 export const ACCESS_ERROR_PATH = '/erro-de-acesso';
 

@@ -33,6 +33,7 @@ describe('proxy', () => {
         '/api/health',
         '/sessao-expirada',
         '/acesso-negado',
+        '/confirmar-email',
         '/erro-de-acesso',
         '/brand/logo.svg',
     ])('deixa passar %s sem sessão', path => {

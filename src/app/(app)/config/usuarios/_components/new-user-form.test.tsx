@@ -38,7 +38,39 @@ describe('NewUserForm', () => {
         const sent = registerUserAction.mock.calls[0]![1] as FormData;
         expect(sent.get('name')).toBe('Bia');
         expect(sent.getAll('roles')).toEqual(['sales']);
-        expect((screen.getByLabelText('Nome') as HTMLInputElement).value).toBe('');
+        await waitFor(() =>
+            expect((screen.getByLabelText('Nome') as HTMLInputElement).value).toBe(''),
+        );
+    });
+
+    it('o envio usa a Server Action no atributo action, para postar também sem hidratação', () => {
+        const { container } = render(<NewUserForm />);
+        const form = container.querySelector('form')!;
+        // O React troca a função por este marcador; sem o atributo o navegador faria GET com os dados na URL.
+        expect(form.getAttribute('action')).toMatch(/^javascript:/);
+        expect(form.hasAttribute('method')).toBe(false);
+    });
+
+    it('erro de validação mantém o que a pessoa digitou', async () => {
+        registerUserAction.mockResolvedValue({
+            ok: false,
+            message: 'Dados inválidos',
+            fieldErrors: { email: ['E-mail inválido'] },
+            values: { name: ['Bia'], email: ['bia@presencia'], roles: ['sales'] },
+        });
+        render(<NewUserForm />);
+        fireEvent.change(screen.getByLabelText('Nome'), { target: { value: 'Bia' } });
+        fireEvent.change(screen.getByLabelText('E-mail'), { target: { value: 'bia@presencia' } });
+        fireEvent.click(screen.getByLabelText('Comercial'));
+        fireEvent.click(screen.getByRole('button', { name: 'Cadastrar' }));
+        await screen.findByText('E-mail inválido');
+        await waitFor(() => {
+            expect((screen.getByLabelText('Nome') as HTMLInputElement).value).toBe('Bia');
+            expect((screen.getByLabelText('E-mail') as HTMLInputElement).value).toBe(
+                'bia@presencia',
+            );
+            expect((screen.getByLabelText('Comercial') as HTMLInputElement).checked).toBe(true);
+        });
     });
 
     it('erro de campo aparece junto do campo', async () => {

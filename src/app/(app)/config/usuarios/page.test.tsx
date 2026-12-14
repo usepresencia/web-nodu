@@ -34,6 +34,17 @@ describe('Tela de usuários e acessos', () => {
         vi.clearAllMocks();
     });
 
+    it('o total de ativas usa o singular para uma pessoa e o plural para as demais', async () => {
+        requireRoles.mockResolvedValue({});
+        apiFetch.mockResolvedValue({ users: [], activeCount: 1 });
+        const { unmount } = render(await UsersPage());
+        expect(screen.getByText('1 pessoa ativa')).toBeTruthy();
+        unmount();
+        apiFetch.mockResolvedValue({ users: [], activeCount: 0 });
+        render(await UsersPage());
+        expect(screen.getByText('0 pessoas ativas')).toBeTruthy();
+    });
+
     it('RF-010: lista por nome com o total de ativas e a legenda', async () => {
         requireRoles.mockResolvedValue({});
         apiFetch.mockResolvedValue({

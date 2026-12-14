@@ -8,6 +8,9 @@
 /** Código da api-nodu para perfil sem acesso liberado. */
 export const ACCESS_NOT_GRANTED = 'ACCESS_NOT_GRANTED';
 
+/** Código da api-nodu para e-mail ainda não confirmado no login central. */
+export const EMAIL_NOT_VERIFIED = 'EMAIL_NOT_VERIFIED';
+
 /** Erro da api-nodu com status e código. */
 export class ApiError extends Error {
     constructor(

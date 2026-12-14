@@ -132,6 +132,20 @@ describe('GET /api/auth/callback', () => {
         );
     });
 
+    it('e-mail não verificado leva a /confirmar-email, com ou sem caminho pedido', async () => {
+        fetchMock.mockImplementation(() =>
+            Promise.resolve(reply(403, { code: 'EMAIL_NOT_VERIFIED' })),
+        );
+        finishLogin.mockResolvedValue({ sessionId: 'sid', cookies: [] });
+        expect((await callback()).headers.get('location')).toBe(
+            'http://localhost:3000/confirmar-email',
+        );
+        finishLogin.mockResolvedValue({ sessionId: 'sid', returnTo: '/operacional', cookies: [] });
+        expect((await callback()).headers.get('location')).toBe(
+            'http://localhost:3000/confirmar-email',
+        );
+    });
+
     it('RN-036: falha no registro não muda o destino', async () => {
         finishLogin.mockResolvedValue({ sessionId: 'sid', cookies: [] });
         fetchMock.mockRejectedValue(new TypeError('fetch failed'));

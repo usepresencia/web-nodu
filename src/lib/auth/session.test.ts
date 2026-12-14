@@ -37,6 +37,11 @@ describe('requireSession', () => {
         await expect(requireSession()).rejects.toThrow('REDIRECT:/acesso-negado');
     });
 
+    it('e-mail não verificado leva a /confirmar-email', async () => {
+        apiFetch.mockRejectedValue(new ApiError(403, 'EMAIL_NOT_VERIFIED', 'x'));
+        await expect(requireSession()).rejects.toThrow('REDIRECT:/confirmar-email');
+    });
+
     it('outros erros sobem sem redirecionar', async () => {
         apiFetch.mockRejectedValue(new ApiError(503, 'AUTH_UNAVAILABLE', 'x'));
         await expect(requireSession()).rejects.toMatchObject({ code: 'AUTH_UNAVAILABLE' });

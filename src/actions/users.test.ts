@@ -57,13 +57,18 @@ describe('registerUserAction', () => {
             ok: false,
             message: 'Dados inválidos',
             fieldErrors: { email: ['E-mail inválido'] },
+            values: {
+                name: ['Bia'],
+                email: ['bia@presencia.com.br'],
+                roles: ['sales', 'strategy'],
+            },
         });
         expect(revalidatePath).not.toHaveBeenCalled();
     });
 
     it('erro inesperado vira a mensagem genérica', async () => {
         apiSend.mockRejectedValue(new Error('rede'));
-        await expect(registerUserAction(null, form())).resolves.toEqual({
+        await expect(registerUserAction(null, form())).resolves.toMatchObject({
             ok: false,
             message: 'Não foi possível concluir esta operação.',
         });
@@ -127,13 +132,14 @@ describe('updateUserAccessAction', () => {
         await expect(updateUserAccessAction(ID, null, accessForm())).resolves.toEqual({
             ok: false,
             message: 'Você não pode tirar o seu próprio acesso de administrador.',
+            values: { roles: ['admin', 'sales'], active: ['on'], hiddenScreens: ['financial'] },
         });
         expect(revalidatePath).not.toHaveBeenCalled();
     });
 
     it('erro inesperado vira a mensagem genérica', async () => {
         apiSend.mockRejectedValue(new Error('rede'));
-        await expect(updateUserAccessAction(ID, null, accessForm())).resolves.toEqual({
+        await expect(updateUserAccessAction(ID, null, accessForm())).resolves.toMatchObject({
             ok: false,
             message: 'Não foi possível concluir esta operação.',
         });

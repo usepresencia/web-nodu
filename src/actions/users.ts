@@ -16,22 +16,44 @@ import { redirect } from 'next/navigation';
 
 /** Resultado de uma ação de usuários: sucesso, ou mensagem e erros por campo. */
 export type UserActionState =
-    { ok: true } | { ok: false; message: string; fieldErrors?: Record<string, string[]> };
+    | { ok: true }
+    | {
+          ok: false;
+          message: string;
+          fieldErrors?: Record<string, string[]>;
+          /** O que foi enviado (campo a campo), para o formulário manter as marcações. */
+          values?: Record<string, string[]>;
+      };
 
 const text = (form: FormData, key: string) => {
     const value = form.get(key);
     return typeof value === 'string' ? value : '';
 };
 
+/** Os valores de texto enviados, por campo; ficam no estado de erro para o formulário não perdê-los. */
+function echo(form: FormData): Record<string, string[]> {
+    const values: Record<string, string[]> = {};
+    for (const [key, value] of form.entries()) {
+        if (typeof value === 'string') (values[key] ??= []).push(value);
+    }
+    return values;
+}
+
 /** Converte uma falha da API em estado da ação; erro inesperado vira mensagem genérica. */
-function failure(error: unknown, context: string): UserActionState {
+function failure(error: unknown, context: string, form?: FormData): UserActionState {
+    const values = form ? { values: echo(form) } : {};
     if (error instanceof ApiError) {
         const fieldErrors =
             Object.keys(error.fieldErrors).length > 0 ? error.fieldErrors : undefined;
-        return { ok: false, message: error.message, ...(fieldErrors ? { fieldErrors } : {}) };
+        return {
+            ok: false,
+            message: error.message,
+            ...(fieldErrors ? { fieldErrors } : {}),
+            ...values,
+        };
     }
     console.error(`Falha ao ${context}: ${(error as Error).name}`);
-    return { ok: false, message: 'Não foi possível concluir esta operação.' };
+    return { ok: false, message: 'Não foi possível concluir esta operação.', ...values };
 }
 
 const NOT_FOUND: UserActionState = { ok: false, message: 'Pessoa não encontrada.' };
@@ -52,7 +74,7 @@ export async function registerUserAction(
     try {
         await apiSend('/users', userSchema, { method: 'POST', body });
     } catch (error) {
-        return failure(error, 'cadastrar pessoa');
+        return failure(error, 'cadastrar pessoa', form);
     }
     revalidatePath(LIST_PATH);
     return { ok: true };
@@ -74,7 +96,7 @@ export async function updateUserAccessAction(
     try {
         await apiSend(`/users/${encodeURIComponent(id)}`, userSchema, { method: 'PATCH', body });
     } catch (error) {
-        return failure(error, 'salvar acessos');
+        return failure(error, 'salvar acessos', form);
     }
     revalidatePath(LIST_PATH);
     return { ok: true };

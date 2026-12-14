@@ -6,11 +6,12 @@
  */
 import { serverEnv } from '@/config/env.server';
 import { requestApi, toApiError } from '@/lib/api/client';
-import { ACCESS_NOT_GRANTED } from '@/lib/api/errors';
+import { ACCESS_NOT_GRANTED, EMAIL_NOT_VERIFIED } from '@/lib/api/errors';
 import {
     ACCESS_DENIED_PATH,
     accessErrorPath,
     authProductsUrl,
+    CONFIRM_EMAIL_PATH,
     safeReturnTo,
 } from '@/lib/auth/paths';
 import { webAuth } from '@/lib/auth/web-auth';
@@ -41,19 +42,23 @@ function accessOrigin(request: NextRequest): { ip?: string; userAgent?: string }
 /**
  * Registra na api-nodu o login de quem acabou de entrar (IP e navegador), o que também confirma o
  * acesso, cria o perfil e grava o membro da NODU que a tela de produtos do auth lê. Devolve se o
- * acesso foi negado. Só isso muda o destino: qualquer outra falha é registrada pelo nome do erro
- * e ignorada, e a pessoa segue normalmente (RN-036).
+ * acesso foi negado ou o e-mail ainda não foi confirmado (página de destino). Só isso muda o
+ * destino: qualquer outra falha é registrada pelo nome do erro e ignorada, e a pessoa segue
+ * normalmente (RN-036).
  */
-async function recordLogin(sessionId: string, request: NextRequest): Promise<boolean> {
+async function recordLogin(sessionId: string, request: NextRequest): Promise<string | null> {
     try {
         const response = await requestApi('/accesses', await webAuth().getAccessToken(sessionId), {
             method: 'POST',
             body: accessOrigin(request),
         });
-        return !response.ok && (await toApiError(response)).code === ACCESS_NOT_GRANTED;
+        if (response.ok) return null;
+        const { code } = await toApiError(response);
+        if (code === ACCESS_NOT_GRANTED) return ACCESS_DENIED_PATH;
+        return code === EMAIL_NOT_VERIFIED ? CONFIRM_EMAIL_PATH : null;
     } catch (error) {
         console.error(`Falha ao registrar o login: ${(error as Error).name}`);
-        return false;
+        return null;
     }
 }
 
@@ -75,8 +80,9 @@ export async function GET(request: NextRequest) {
             ),
         });
         const requested = requestedPath(returnTo);
-        const destination = (await recordLogin(sessionId, request))
-            ? new URL(ACCESS_DENIED_PATH, appUrl)
+        const blocked = await recordLogin(sessionId, request);
+        const destination = blocked
+            ? new URL(blocked, appUrl)
             : requested
               ? new URL(requested, appUrl)
               : authProductsUrl(AUTH_ISSUER);

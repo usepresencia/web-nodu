@@ -57,6 +57,35 @@ describe('AccessForm', () => {
         expect(await screen.findByText('Acessos salvos.')).toBeTruthy();
     });
 
+    it('o envio usa a Server Action no atributo action, para postar também sem hidratação', () => {
+        const { container } = render(<AccessForm user={person} />);
+        const forms = container.querySelectorAll('form');
+        expect(forms).toHaveLength(1);
+        expect(forms[0]!.getAttribute('action')).toMatch(/^javascript:/);
+    });
+
+    it('recusa da API mantém as marcações que a pessoa fez', async () => {
+        updateUserAccessAction.mockResolvedValue({
+            ok: false,
+            message: 'Você não pode tirar o seu próprio acesso de administrador.',
+            values: { roles: ['sales'], hiddenScreens: ['financial'] },
+        });
+        render(<AccessForm user={{ ...person, roles: ['admin'] }} />);
+        fireEvent.click(screen.getByLabelText('Ativa'));
+        fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
+        await screen.findByRole('alert');
+        await waitFor(() => {
+            expect((screen.getByLabelText('Ativa') as HTMLInputElement).checked).toBe(false);
+            expect(
+                (
+                    screen.getByLabelText('Comercial', {
+                        selector: '[name=roles]',
+                    }) as HTMLInputElement
+                ).checked,
+            ).toBe(true);
+        });
+    });
+
     it('RN-007: mostra a recusa da API ao tirar o próprio admin', async () => {
         updateUserAccessAction.mockResolvedValue({
             ok: false,

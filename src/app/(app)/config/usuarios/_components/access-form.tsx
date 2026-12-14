@@ -11,28 +11,30 @@ import { Button } from '@/lib/_components/ui/button';
 import { Checkbox } from '@/lib/_components/ui/checkbox';
 import { Label } from '@/lib/_components/ui/label';
 import type { userSchema } from '@/lib/api/schemas/users';
-import { useActionState, useState, useTransition, type FormEvent } from 'react';
+import { useActionState, useState, useTransition } from 'react';
 import type { z } from 'zod';
 import { ROLE_LABELS, ROLES } from '../_utils/role-labels';
 import { SCREEN_LABELS, SCREENS } from '../_utils/screen-labels';
 
 /** Edita os acessos da pessoa e a arquiva depois de uma confirmação; erros da API vão ao topo. */
 export function AccessForm({ user }: { user: z.infer<typeof userSchema> }) {
-    const [saveState, save] = useActionState(updateUserAccessAction.bind(null, user.id), null);
+    const [saveState, save, saving] = useActionState(
+        updateUserAccessAction.bind(null, user.id),
+        null,
+    );
     const [archiveState, archive] = useActionState(archiveUserAction.bind(null, user.id), null);
-    const [saving, startSave] = useTransition();
     const [archiving, startArchive] = useTransition();
     const [confirming, setConfirming] = useState(false);
 
-    const submit = (event: FormEvent<HTMLFormElement>) => {
-        event.preventDefault();
-        const data = new FormData(event.currentTarget);
-        startSave(() => save(data));
-    };
     const confirmArchive = () => {
         setConfirming(false);
         startArchive(() => archive(new FormData()));
     };
+
+    // Se a API recusou, o React limpa o formulário; `values` devolve as marcações da pessoa.
+    const kept = saveState?.ok === false ? saveState.values : undefined;
+    const isChecked = (field: string, value: string, saved: boolean) =>
+        kept ? (kept[field] ?? []).includes(value) : saved;
 
     const failure = [saveState, archiveState].find(state => state?.ok === false);
 
@@ -46,7 +48,7 @@ export function AccessForm({ user }: { user: z.infer<typeof userSchema> }) {
                 </p>
             )}
             {saveState?.ok === true && <p role="status">Acessos salvos.</p>}
-            <form onSubmit={submit} className="flex flex-col gap-4">
+            <form action={save} className="flex flex-col gap-4">
                 <fieldset className="flex flex-col gap-2">
                     <legend className="text-sm font-medium">Papéis</legend>
                     {ROLES.map(role => (
@@ -54,7 +56,7 @@ export function AccessForm({ user }: { user: z.infer<typeof userSchema> }) {
                             <Checkbox
                                 name="roles"
                                 value={role}
-                                defaultChecked={user.roles.includes(role)}
+                                defaultChecked={isChecked('roles', role, user.roles.includes(role))}
                             />
                             {ROLE_LABELS[role]}
                         </Label>
@@ -63,7 +65,10 @@ export function AccessForm({ user }: { user: z.infer<typeof userSchema> }) {
                 <fieldset className="flex flex-col gap-2">
                     <legend className="text-sm font-medium">Situação</legend>
                     <Label className="flex items-center gap-2 font-normal">
-                        <Checkbox name="active" defaultChecked={user.active} />
+                        <Checkbox
+                            name="active"
+                            defaultChecked={isChecked('active', 'on', user.active)}
+                        />
                         Ativa
                     </Label>
                 </fieldset>
@@ -74,7 +79,11 @@ export function AccessForm({ user }: { user: z.infer<typeof userSchema> }) {
                             <Checkbox
                                 name="hiddenScreens"
                                 value={screen}
-                                defaultChecked={user.hiddenScreens.includes(screen)}
+                                defaultChecked={isChecked(
+                                    'hiddenScreens',
+                                    screen,
+                                    user.hiddenScreens.includes(screen),
+                                )}
                             />
                             {SCREEN_LABELS[screen]}
                         </Label>
