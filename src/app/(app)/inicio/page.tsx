@@ -5,6 +5,7 @@
  * @author presencia.com.br
  */
 import { logoutAction } from '@/actions/session';
+import { Button } from '@/lib/_components/ui/button';
 import type { Me } from '@/lib/api/schemas/me';
 import { requireSession } from '@/lib/auth/session';
 import type { Metadata } from 'next';
@@ -36,12 +37,9 @@ export default async function HomePage() {
                     preload
                 />
                 <form action={logoutAction}>
-                    <button
-                        type="submit"
-                        className="border-border hover:bg-muted focus-visible:ring-ring h-10 rounded-md border px-4 text-sm font-medium focus-visible:ring-2 focus-visible:outline-none"
-                    >
+                    <Button type="submit" variant="outline">
                         Sair
-                    </button>
+                    </Button>
                 </form>
             </header>
             <h1 className="text-2xl font-semibold">Olá, {me.name}</h1>

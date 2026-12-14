@@ -4,9 +4,7 @@
  * @module notice-page
  * @author presencia.com.br
  */
-
-const ACTION_CLASS =
-    'bg-primary text-primary-foreground focus-visible:ring-ring inline-flex h-10 items-center rounded-md px-4 text-sm font-medium hover:opacity-90 focus-visible:ring-2 focus-visible:outline-none';
+import { Button } from './ui/button';
 
 /** Ação do aviso: um link ou um formulário que chama uma Server Action. */
 type NoticeAction =
@@ -27,14 +25,12 @@ export function NoticePage({ title, message, action }: NoticePageProps) {
                 <h1 className="text-2xl font-semibold">{title}</h1>
                 <p className="text-muted-foreground">{message}</p>
                 {'href' in action ? (
-                    <a href={action.href} className={ACTION_CLASS}>
-                        {action.label}
-                    </a>
+                    <Button asChild>
+                        <a href={action.href}>{action.label}</a>
+                    </Button>
                 ) : (
                     <form action={action.submit}>
-                        <button type="submit" className={ACTION_CLASS}>
-                            {action.label}
-                        </button>
+                        <Button type="submit">{action.label}</Button>
                     </form>
                 )}
             </div>

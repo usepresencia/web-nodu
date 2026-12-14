@@ -4,6 +4,8 @@
  * @module vitest.setup
  * @author presencia.com.br
  */
-import { configure } from '@testing-library/react';
+import { cleanup, configure } from '@testing-library/react';
+import { afterEach } from 'vitest';
 
 configure({ asyncUtilTimeout: 10_000 });
+afterEach(cleanup);
