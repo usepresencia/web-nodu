@@ -20,7 +20,7 @@ vi.mock('@/lib/auth/current-session', () => ({
     sessionEndedFromHere: async () => '/sessao-expirada?returnTo=%2Finicio',
 }));
 
-const { apiFetch } = await import('./client');
+const { apiFetch, apiSend } = await import('./client');
 const { ApiError } = await import('./errors');
 
 const fetchMock = vi.fn();
@@ -75,6 +75,69 @@ describe('apiFetch', () => {
         await expect(apiFetch('/me', z.unknown())).rejects.toMatchObject({
             status: 502,
             code: 'INVALID_RESPONSE',
+        });
+    });
+});
+
+describe('apiSend', () => {
+    beforeEach(() => {
+        vi.stubGlobal('fetch', fetchMock);
+        fetchMock.mockReset();
+    });
+
+    afterEach(() => {
+        vi.unstubAllGlobals();
+    });
+
+    it('envia corpo JSON nas escritas', async () => {
+        fetchMock.mockResolvedValue(reply(201, { id: '1' }));
+        const result = await apiSend('/users', z.object({ id: z.string() }), {
+            method: 'POST',
+            body: { name: 'Ana' },
+        });
+        expect(result).toEqual({ id: '1' });
+        const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+        expect(url).toBe('http://api.test/api/v1/users');
+        expect(init.method).toBe('POST');
+        expect(init.body).toBe(JSON.stringify({ name: 'Ana' }));
+        const headers = init.headers as Record<string, string>;
+        expect(headers['Content-Type']).toBe('application/json');
+        expect(headers.Authorization).toBe('Bearer tok');
+    });
+
+    it('aceita 204 sem corpo com z.undefined()', async () => {
+        fetchMock.mockResolvedValue(reply(204));
+        await expect(
+            apiSend('/users/1', z.undefined(), { method: 'PATCH' }),
+        ).resolves.toBeUndefined();
+        const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+        expect(init.body).toBeUndefined();
+        expect((init.headers as Record<string, string>)['Content-Type']).toBeUndefined();
+    });
+
+    it('401 leva à página de sessão encerrada', async () => {
+        fetchMock.mockResolvedValue(reply(401, { code: 'UNAUTHORIZED' }));
+        await expect(apiSend('/users', z.unknown(), { method: 'POST' })).rejects.toThrow(
+            'REDIRECT:/sessao-expirada?returnTo=%2Finicio',
+        );
+    });
+
+    it('erro da API vira ApiError com erros por campo', async () => {
+        fetchMock.mockResolvedValue(
+            reply(400, {
+                code: 'VALIDATION_ERROR',
+                message: 'Revise as informações.',
+                errors: { name: ['Nome curto'], email: ['Inválido', 3] },
+            }),
+        );
+        const error = await apiSend('/users', z.unknown(), { method: 'POST', body: {} }).catch(
+            (e: unknown) => e,
+        );
+        expect(error).toBeInstanceOf(ApiError);
+        expect(error).toMatchObject({
+            status: 400,
+            code: 'VALIDATION_ERROR',
+            fieldErrors: { name: ['Nome curto'], email: ['Inválido'] },
         });
     });
 });
