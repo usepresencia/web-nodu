@@ -8,8 +8,11 @@
 /** Rota que inicia o login no login central. */
 export const LOGIN_PATH = '/api/auth/login';
 
-/** Página inicial depois do login. */
+/** Página inicial da área logada. */
 export const HOME_PATH = '/inicio';
+
+/** Tela de produtos do login central, aonde a pessoa vai depois de entrar sem um caminho pedido. */
+export const authProductsUrl = (issuer: string) => new URL('/produtos', issuer).toString();
 
 /** Página que avisa que a sessão terminou. */
 export const SESSION_ENDED_PATH = '/sessao-expirada';
