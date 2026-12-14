@@ -5,10 +5,10 @@
  * @author presencia.com.br
  */
 import { NoticePage, type NoticePageProps } from '@/lib/_components/notice-page';
-import { LOGIN_PATH } from '@/lib/auth/paths';
+import { HOME_PATH, LOGIN_PATH } from '@/lib/auth/paths';
 import type { Metadata } from 'next';
 
-export const metadata: Metadata = { title: 'Acesso' };
+export const metadata: Metadata = { title: 'Erro de acesso' };
 
 const RETRY_LOGIN = { href: LOGIN_PATH, label: 'Entrar de novo' };
 
@@ -27,7 +27,7 @@ const PROBLEMS: Record<string, NoticePageProps> = {
     saida: {
         title: 'Não foi possível sair',
         message: 'Sua sessão continua aberta. Tente sair de novo em instantes.',
-        action: { href: '/', label: 'Voltar à NODU' },
+        action: { href: HOME_PATH, label: 'Voltar à NODU' },
     },
 };
 

@@ -5,17 +5,18 @@
  * @author presencia.com.br
  */
 import { logoutAction } from '@/actions/session';
+import type { Me } from '@/lib/api/schemas/me';
 import { requireSession } from '@/lib/auth/session';
 import type { Metadata } from 'next';
 import Image from 'next/image';
 
 export const metadata: Metadata = { title: 'Início' };
 
-const PANEL_LABELS = {
+const PANEL_LABELS: Record<keyof Me['panels'], string> = {
     sales: 'Comercial',
     operations: 'Operacional',
     traffic: 'Tráfego pago',
-} as const;
+};
 
 /** Cumprimenta a pessoa, lista os painéis liberados e oferece sair. */
 export default async function HomePage() {
@@ -32,7 +33,7 @@ export default async function HomePage() {
                     alt="NODU by Presencia"
                     width={138}
                     height={58}
-                    priority
+                    preload
                 />
                 <form action={logoutAction}>
                     <button

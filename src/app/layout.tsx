@@ -15,7 +15,7 @@ const outfit = localFont({
 });
 
 export const metadata: Metadata = {
-    title: 'NODU',
+    title: { default: 'NODU', template: '%s | NODU' },
     description: 'Gestão da agência: Comercial, Operacional, Tráfego e Portal do cliente.',
     robots: { index: false, follow: false },
 };

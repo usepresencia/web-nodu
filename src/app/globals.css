@@ -6,6 +6,9 @@
  * Camada 1 (marca): os valores da paleta NODU. Único lugar com cor literal.
  * Camada 2 (semântica): o que os componentes usam (bg-background, text-primary...).
  * Os nomes seguem o arquivo NODU Design System do Penpot.
+ *
+ * @module globals
+ * @author presencia.com.br
  */
 
 :root {
@@ -27,6 +30,10 @@
     --graphite-raised: color-mix(in oklab, var(--graphite) 88%, var(--white));
     --graphite-muted: color-mix(in oklab, var(--graphite) 65%, var(--beige));
     --line: color-mix(in oklab, var(--beige) 78%, var(--graphite));
+
+    /* Folhas do símbolo */
+    --symbol-leaf-top: var(--olive);
+    --symbol-leaf-bottom: var(--terracotta);
 }
 
 @theme inline {

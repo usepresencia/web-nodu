@@ -7,12 +7,12 @@
 'use client';
 
 import { NoticePage } from '@/lib/_components/notice-page';
-import { HOME_PATH } from '@/lib/auth/paths';
 import { useEffect } from 'react';
 
-/** Mostra a mensagem padrão de falha e oferece voltar ao início. */
+/** Mostra a mensagem padrão de falha e oferece tentar carregar a página de novo. */
 export default function ErrorPage({
     error,
+    reset,
 }: {
     error: Error & { digest?: string };
     reset: () => void;
@@ -25,7 +25,7 @@ export default function ErrorPage({
         <NoticePage
             title="Não foi possível carregar esta página"
             message="Não foi possível concluir esta operação."
-            action={{ href: HOME_PATH, label: 'Tentar de novo' }}
+            action={{ submit: async () => reset(), label: 'Tentar de novo' }}
         />
     );
 }
