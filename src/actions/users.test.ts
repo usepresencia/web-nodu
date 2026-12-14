@@ -10,12 +10,15 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const requireRoles = vi.fn();
 const apiSend = vi.fn();
 const revalidatePath = vi.fn();
+const redirect = vi.fn();
 vi.mock('server-only', () => ({}));
 vi.mock('@/lib/auth/require-roles', () => ({ requireRoles }));
 vi.mock('@/lib/api/client', () => ({ apiSend }));
 vi.mock('next/cache', () => ({ revalidatePath }));
+vi.mock('next/navigation', () => ({ redirect }));
 
-const { registerUserAction } = await import('./users');
+const { registerUserAction, updateUserAccessAction, archiveUserAction, restoreUserAction } =
+    await import('./users');
 
 const form = () => {
     const data = new FormData();
@@ -69,6 +72,139 @@ describe('registerUserAction', () => {
     it('não chama a API sem o papel admin', async () => {
         requireRoles.mockRejectedValue(new Error('NOT_FOUND'));
         await expect(registerUserAction(null, form())).rejects.toThrow('NOT_FOUND');
+        expect(apiSend).not.toHaveBeenCalled();
+    });
+});
+
+const accessForm = () => {
+    const data = new FormData();
+    data.append('roles', 'admin');
+    data.append('roles', 'sales');
+    data.set('active', 'on');
+    data.append('hiddenScreens', 'financial');
+    return data;
+};
+
+const ID = '6f1c2d3e-4a5b-4c6d-8e7f-901a2b3c4d01';
+
+describe('updateUserAccessAction', () => {
+    beforeEach(() => {
+        vi.clearAllMocks();
+        requireRoles.mockResolvedValue({});
+        vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    });
+
+    it('RF-009: exige admin, envia papéis, situação e telas ocultas e revalida a lista', async () => {
+        apiSend.mockResolvedValue({});
+        await expect(updateUserAccessAction(ID, null, accessForm())).resolves.toEqual({
+            ok: true,
+        });
+        expect(requireRoles).toHaveBeenCalledWith('admin');
+        expect(apiSend).toHaveBeenCalledWith(`/users/${ID}`, expect.anything(), {
+            method: 'PATCH',
+            body: { roles: ['admin', 'sales'], active: true, hiddenScreens: ['financial'] },
+        });
+        expect(revalidatePath).toHaveBeenCalledWith('/config/usuarios');
+    });
+
+    it('RF-009: caixa Ativa desmarcada envia active false', async () => {
+        apiSend.mockResolvedValue({});
+        const data = accessForm();
+        data.delete('active');
+        await updateUserAccessAction(ID, null, data);
+        expect(apiSend.mock.calls[0]![2].body.active).toBe(false);
+    });
+
+    it('RN-007: a recusa 409 da API volta como mensagem', async () => {
+        apiSend.mockRejectedValue(
+            new ApiError(
+                409,
+                'CONFLICT',
+                'Você não pode tirar o seu próprio acesso de administrador.',
+                {},
+            ),
+        );
+        await expect(updateUserAccessAction(ID, null, accessForm())).resolves.toEqual({
+            ok: false,
+            message: 'Você não pode tirar o seu próprio acesso de administrador.',
+        });
+        expect(revalidatePath).not.toHaveBeenCalled();
+    });
+
+    it('erro inesperado vira a mensagem genérica', async () => {
+        apiSend.mockRejectedValue(new Error('rede'));
+        await expect(updateUserAccessAction(ID, null, accessForm())).resolves.toEqual({
+            ok: false,
+            message: 'Não foi possível concluir esta operação.',
+        });
+    });
+
+    it('não chama a API sem o papel admin', async () => {
+        requireRoles.mockRejectedValue(new Error('NOT_FOUND'));
+        await expect(updateUserAccessAction(ID, null, accessForm())).rejects.toThrow('NOT_FOUND');
+        expect(apiSend).not.toHaveBeenCalled();
+    });
+});
+
+describe('archiveUserAction', () => {
+    beforeEach(() => {
+        vi.clearAllMocks();
+        requireRoles.mockResolvedValue({});
+        vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    });
+
+    it('RF-061: arquiva, revalida as duas listas e volta para a lista', async () => {
+        apiSend.mockResolvedValue({});
+        redirect.mockImplementation(() => {
+            throw new Error('NEXT_REDIRECT');
+        });
+        await expect(archiveUserAction(ID, null, new FormData())).rejects.toThrow('NEXT_REDIRECT');
+        expect(requireRoles).toHaveBeenCalledWith('admin');
+        expect(apiSend).toHaveBeenCalledWith(`/users/${ID}/archive`, expect.anything(), {
+            method: 'POST',
+        });
+        expect(revalidatePath).toHaveBeenCalledWith('/config/usuarios');
+        expect(revalidatePath).toHaveBeenCalledWith('/config/usuarios/arquivadas');
+        expect(redirect).toHaveBeenCalledWith('/config/usuarios');
+    });
+
+    it('RN-007: recusa da API volta como mensagem, sem redirecionar', async () => {
+        apiSend.mockRejectedValue(
+            new ApiError(
+                409,
+                'CONFLICT',
+                'Você não pode tirar o seu próprio acesso de administrador.',
+                {},
+            ),
+        );
+        await expect(archiveUserAction(ID, null, new FormData())).resolves.toEqual({
+            ok: false,
+            message: 'Você não pode tirar o seu próprio acesso de administrador.',
+        });
+        expect(redirect).not.toHaveBeenCalled();
+    });
+});
+
+describe('restoreUserAction', () => {
+    beforeEach(() => {
+        vi.clearAllMocks();
+        requireRoles.mockResolvedValue({});
+    });
+
+    it('RF-061: restaura e revalida as duas listas', async () => {
+        apiSend.mockResolvedValue({});
+        await expect(restoreUserAction(ID, null, new FormData())).resolves.toEqual({ ok: true });
+        expect(requireRoles).toHaveBeenCalledWith('admin');
+        expect(apiSend).toHaveBeenCalledWith(`/users/${ID}/restore`, expect.anything(), {
+            method: 'POST',
+        });
+        expect(revalidatePath).toHaveBeenCalledWith('/config/usuarios');
+        expect(revalidatePath).toHaveBeenCalledWith('/config/usuarios/arquivadas');
+    });
+
+    it('não chama a API sem o papel admin', async () => {
+        requireRoles.mockRejectedValue(new Error('NOT_FOUND'));
+        await expect(restoreUserAction(ID, null, new FormData())).rejects.toThrow('NOT_FOUND');
         expect(apiSend).not.toHaveBeenCalled();
     });
 });

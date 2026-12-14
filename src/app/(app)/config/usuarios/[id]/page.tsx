@@ -1,0 +1,31 @@
+/**
+ * Tela de acessos de uma pessoa (só admin).
+ *
+ * @module page
+ * @author presencia.com.br
+ */
+import { apiFetch } from '@/lib/api/client';
+import { usersSchema } from '@/lib/api/schemas/users';
+import { requireRoles } from '@/lib/auth/require-roles';
+import type { Metadata } from 'next';
+import { notFound } from 'next/navigation';
+import { z } from 'zod';
+import { AccessForm } from '../_components/access-form';
+
+export const metadata: Metadata = { title: 'Acessos da pessoa' };
+
+/** Carrega a pessoa ativa pelo id (a API não tem busca individual); 404 se não existir. */
+export default async function UserAccessPage({ params }: { params: Promise<{ id: string }> }) {
+    await requireRoles('admin');
+    const { id } = await params;
+    if (!z.uuid().safeParse(id).success) notFound();
+    const { users } = await apiFetch('/users?archived=false', usersSchema);
+    const user = users.find(candidate => candidate.id === id);
+    if (!user) notFound();
+
+    return (
+        <main className="mx-auto flex min-h-screen max-w-2xl flex-col gap-6 p-6">
+            <AccessForm user={user} />
+        </main>
+    );
+}

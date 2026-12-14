@@ -1,0 +1,101 @@
+/**
+ * Testes do formulário de acessos de uma pessoa.
+ *
+ * @module access-form.test
+ * @author presencia.com.br
+ * @vitest-environment jsdom
+ */
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+const updateUserAccessAction = vi.fn();
+const archiveUserAction = vi.fn();
+vi.mock('@/actions/users', () => ({ updateUserAccessAction, archiveUserAction }));
+
+const { AccessForm } = await import('./access-form');
+
+const ID = '6f1c2d3e-4a5b-4c6d-8e7f-901a2b3c4d01';
+const person = {
+    id: ID,
+    email: 'ana@presencia.com.br',
+    name: 'Ana',
+    roles: ['sales' as const],
+    active: true,
+    archivedAt: null,
+    hiddenScreens: ['financial' as const],
+    pending: false,
+};
+
+describe('AccessForm', () => {
+    afterEach(() => {
+        cleanup();
+        vi.clearAllMocks();
+    });
+
+    it('RF-009: salva papéis, situação e telas ocultas', async () => {
+        updateUserAccessAction.mockResolvedValue({ ok: true });
+        render(<AccessForm user={person} />);
+        expect(screen.getByRole('heading', { name: 'Acessos de Ana' })).toBeTruthy();
+        expect(
+            (screen.getByLabelText('Comercial', { selector: '[name=roles]' }) as HTMLInputElement)
+                .checked,
+        ).toBe(true);
+        expect((screen.getByLabelText('Financeiro') as HTMLInputElement).checked).toBe(true);
+        expect((screen.getByLabelText('Ativa') as HTMLInputElement).checked).toBe(true);
+
+        fireEvent.click(screen.getByLabelText('Admin'));
+        fireEvent.click(screen.getByLabelText('Ativa'));
+        fireEvent.click(screen.getByLabelText('Tráfego pago'));
+        fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
+
+        await waitFor(() => expect(updateUserAccessAction).toHaveBeenCalled());
+        const [id, , sent] = updateUserAccessAction.mock.calls[0] as [string, unknown, FormData];
+        expect(id).toBe(ID);
+        expect(sent.getAll('roles')).toEqual(['admin', 'sales']);
+        expect(sent.get('active')).toBeNull();
+        expect(sent.getAll('hiddenScreens')).toEqual(['traffic', 'financial']);
+        expect(await screen.findByText('Acessos salvos.')).toBeTruthy();
+    });
+
+    it('RN-007: mostra a recusa da API ao tirar o próprio admin', async () => {
+        updateUserAccessAction.mockResolvedValue({
+            ok: false,
+            message: 'Você não pode tirar o seu próprio acesso de administrador.',
+        });
+        render(<AccessForm user={{ ...person, roles: ['admin'] }} />);
+        fireEvent.click(screen.getByLabelText('Admin'));
+        fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
+        expect((await screen.findByRole('alert')).textContent).toBe(
+            'Você não pode tirar o seu próprio acesso de administrador.',
+        );
+    });
+
+    it('RF-061: arquivar pede confirmação antes de chamar a ação', async () => {
+        archiveUserAction.mockResolvedValue({ ok: true });
+        render(<AccessForm user={person} />);
+        fireEvent.click(screen.getByRole('button', { name: 'Arquivar pessoa' }));
+        expect(
+            screen.getByText('Arquivar Ana? Ela deixa de entrar na NODU e sai da lista.'),
+        ).toBeTruthy();
+        expect(archiveUserAction).not.toHaveBeenCalled();
+
+        fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
+        expect(screen.queryByText(/Ela deixa de entrar/)).toBeNull();
+
+        fireEvent.click(screen.getByRole('button', { name: 'Arquivar pessoa' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Confirmar' }));
+        await waitFor(() => expect(archiveUserAction).toHaveBeenCalledTimes(1));
+        expect(archiveUserAction.mock.calls[0]![0]).toBe(ID);
+    });
+
+    it('RN-007: recusa ao arquivar a si mesmo aparece no topo', async () => {
+        archiveUserAction.mockResolvedValue({
+            ok: false,
+            message: 'Você não pode tirar o seu próprio acesso de administrador.',
+        });
+        render(<AccessForm user={person} />);
+        fireEvent.click(screen.getByRole('button', { name: 'Arquivar pessoa' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Confirmar' }));
+        expect((await screen.findByRole('alert')).textContent).toContain('próprio acesso');
+    });
+});

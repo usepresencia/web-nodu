@@ -11,6 +11,7 @@ import { ApiError } from '@/lib/api/errors';
 import { userSchema } from '@/lib/api/schemas/users';
 import { requireRoles } from '@/lib/auth/require-roles';
 import { revalidatePath } from 'next/cache';
+import { redirect } from 'next/navigation';
 
 /** Resultado de uma ação de usuários: sucesso, ou mensagem e erros por campo. */
 export type UserActionState =
@@ -20,6 +21,20 @@ const text = (form: FormData, key: string) => {
     const value = form.get(key);
     return typeof value === 'string' ? value : '';
 };
+
+/** Converte uma falha da API em estado da ação; erro inesperado vira mensagem genérica. */
+function failure(error: unknown, context: string): UserActionState {
+    if (error instanceof ApiError) {
+        const fieldErrors =
+            Object.keys(error.fieldErrors).length > 0 ? error.fieldErrors : undefined;
+        return { ok: false, message: error.message, ...(fieldErrors ? { fieldErrors } : {}) };
+    }
+    console.error(`Falha ao ${context}: ${(error as Error).name}`);
+    return { ok: false, message: 'Não foi possível concluir esta operação.' };
+}
+
+const LIST_PATH = '/config/usuarios';
+const ARCHIVED_PATH = '/config/usuarios/arquivadas';
 
 /** Pré-cadastra uma pessoa (só admin) com nome, e-mail e papéis marcados. */
 export async function registerUserAction(
@@ -35,14 +50,67 @@ export async function registerUserAction(
     try {
         await apiSend('/users', userSchema, { method: 'POST', body });
     } catch (error) {
-        if (error instanceof ApiError) {
-            const fieldErrors =
-                Object.keys(error.fieldErrors).length > 0 ? error.fieldErrors : undefined;
-            return { ok: false, message: error.message, ...(fieldErrors ? { fieldErrors } : {}) };
-        }
-        console.error(`Falha ao cadastrar pessoa: ${(error as Error).name}`);
-        return { ok: false, message: 'Não foi possível concluir esta operação.' };
+        return failure(error, 'cadastrar pessoa');
     }
-    revalidatePath('/config/usuarios');
+    revalidatePath(LIST_PATH);
+    return { ok: true };
+}
+
+/** Salva papéis, situação (caixa Ativa) e telas ocultas de uma pessoa (só admin). */
+export async function updateUserAccessAction(
+    id: string,
+    _previous: UserActionState | null,
+    form: FormData,
+): Promise<UserActionState> {
+    await requireRoles('admin');
+    const body = {
+        roles: form.getAll('roles').filter(role => typeof role === 'string'),
+        active: form.has('active'),
+        hiddenScreens: form.getAll('hiddenScreens').filter(screen => typeof screen === 'string'),
+    };
+    try {
+        await apiSend(`/users/${id}`, userSchema, { method: 'PATCH', body });
+    } catch (error) {
+        return failure(error, 'salvar acessos');
+    }
+    revalidatePath(LIST_PATH);
+    return { ok: true };
+}
+
+/** Arquiva uma pessoa (só admin) e volta para a lista da equipe. */
+export async function archiveUserAction(
+    id: string,
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars -- assinatura do useActionState
+    _previous: UserActionState | null,
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars -- assinatura do useActionState
+    _form: FormData,
+): Promise<UserActionState> {
+    await requireRoles('admin');
+    try {
+        await apiSend(`/users/${id}/archive`, userSchema, { method: 'POST' });
+    } catch (error) {
+        return failure(error, 'arquivar pessoa');
+    }
+    revalidatePath(LIST_PATH);
+    revalidatePath(ARCHIVED_PATH);
+    redirect(LIST_PATH);
+}
+
+/** Restaura uma pessoa arquivada (só admin). */
+export async function restoreUserAction(
+    id: string,
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars -- assinatura do useActionState
+    _previous: UserActionState | null,
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars -- assinatura do useActionState
+    _form: FormData,
+): Promise<UserActionState> {
+    await requireRoles('admin');
+    try {
+        await apiSend(`/users/${id}/restore`, userSchema, { method: 'POST' });
+    } catch (error) {
+        return failure(error, 'restaurar pessoa');
+    }
+    revalidatePath(LIST_PATH);
+    revalidatePath(ARCHIVED_PATH);
     return { ok: true };
 }
