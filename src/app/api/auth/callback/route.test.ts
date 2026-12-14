@@ -27,8 +27,8 @@ const reply = (status: number, body?: unknown) =>
     new Response(body === undefined ? null : JSON.stringify(body), { status });
 const PRODUCTS = 'http://localhost:3340/produtos';
 
-const callback = () =>
-    GET(new NextRequest('http://localhost:3000/api/auth/callback?code=c&state=s'));
+const callback = (headers: Record<string, string> = {}) =>
+    GET(new NextRequest('http://localhost:3000/api/auth/callback?code=c&state=s', { headers }));
 
 describe('GET /api/auth/callback', () => {
     beforeEach(() => {
@@ -58,18 +58,46 @@ describe('GET /api/auth/callback', () => {
         expect(response.cookies.get('web-nodu-session')?.value).toBe('sid');
     });
 
-    it('sem caminho pedido, confirma o acesso na api-nodu e vai à tela de produtos do auth', async () => {
+    it('RF-026: registra o login com o IP de x-forwarded-for e o user-agent', async () => {
         finishLogin.mockResolvedValue({
             sessionId: 'sid',
             cookies: [{ name: 'web-nodu-session', value: 'sid', options: { httpOnly: true } }],
         });
-        const response = await callback();
+        const response = await callback({
+            'x-forwarded-for': ' 203.0.113.7 , 10.0.0.1',
+            'user-agent': 'Mozilla/5.0 teste',
+        });
         expect(getAccessToken).toHaveBeenCalledWith('sid');
         const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
-        expect(url).toBe('http://api.test/api/v1/me');
+        expect(url).toBe('http://api.test/api/v1/accesses');
+        expect(init.method).toBe('POST');
+        expect(JSON.parse(init.body as string)).toEqual({
+            ip: '203.0.113.7',
+            userAgent: 'Mozilla/5.0 teste',
+        });
         expect((init.headers as Record<string, string>).Authorization).toBe('Bearer tok');
         expect(response.headers.get('location')).toBe(PRODUCTS);
         expect(response.cookies.get('web-nodu-session')?.value).toBe('sid');
+    });
+
+    it('RF-026: registra o login também quando há caminho pedido', async () => {
+        finishLogin.mockResolvedValue({ sessionId: 'sid', returnTo: '/operacional', cookies: [] });
+        const response = await callback();
+        expect(fetchMock).toHaveBeenCalledTimes(1);
+        expect(response.headers.get('location')).toBe('http://localhost:3000/operacional');
+    });
+
+    it('RF-026: omite IP e user-agent ausentes e corta os valores nos limites da API', async () => {
+        finishLogin.mockResolvedValue({ sessionId: 'sid', cookies: [] });
+        await callback({ 'x-forwarded-for': ' ' });
+        expect(
+            JSON.parse((fetchMock.mock.calls[0] as [string, RequestInit])[1].body as string),
+        ).toEqual({});
+        fetchMock.mockClear();
+        await callback({ 'x-forwarded-for': 'a'.repeat(100), 'user-agent': 'b'.repeat(600) });
+        expect(
+            JSON.parse((fetchMock.mock.calls[0] as [string, RequestInit])[1].body as string),
+        ).toEqual({ ip: 'a'.repeat(64), userAgent: 'b'.repeat(512) });
     });
 
     it('a raiz do site também vai à tela de produtos do auth', async () => {
@@ -90,18 +118,30 @@ describe('GET /api/auth/callback', () => {
         expect(response.headers.get('location')).toBe(PRODUCTS);
     });
 
-    it('acesso não liberado na api-nodu leva a /acesso-negado', async () => {
+    it('acesso não liberado continua levando a /acesso-negado, com ou sem caminho pedido', async () => {
+        fetchMock.mockImplementation(() =>
+            Promise.resolve(reply(403, { code: 'ACCESS_NOT_GRANTED' })),
+        );
         finishLogin.mockResolvedValue({ sessionId: 'sid', cookies: [] });
-        fetchMock.mockResolvedValue(reply(403, { code: 'ACCESS_NOT_GRANTED' }));
-        const response = await callback();
-        expect(response.headers.get('location')).toBe('http://localhost:3000/acesso-negado');
+        expect((await callback()).headers.get('location')).toBe(
+            'http://localhost:3000/acesso-negado',
+        );
+        finishLogin.mockResolvedValue({ sessionId: 'sid', returnTo: '/operacional', cookies: [] });
+        expect((await callback()).headers.get('location')).toBe(
+            'http://localhost:3000/acesso-negado',
+        );
     });
 
-    it('api-nodu indisponível não impede a ida à tela de produtos', async () => {
+    it('RN-036: falha no registro não muda o destino', async () => {
         finishLogin.mockResolvedValue({ sessionId: 'sid', cookies: [] });
         fetchMock.mockRejectedValue(new TypeError('fetch failed'));
-        const response = await callback();
-        expect(response.headers.get('location')).toBe(PRODUCTS);
+        expect((await callback()).headers.get('location')).toBe(PRODUCTS);
+        fetchMock.mockResolvedValue(reply(500, { code: 'INTERNAL' }));
+        expect((await callback()).headers.get('location')).toBe(PRODUCTS);
+        finishLogin.mockResolvedValue({ sessionId: 'sid', returnTo: '/operacional', cookies: [] });
+        expect((await callback()).headers.get('location')).toBe(
+            'http://localhost:3000/operacional',
+        );
     });
 
     it('LOGIN_INVALID leva a motivo=login', async () => {

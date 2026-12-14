@@ -25,17 +25,34 @@ function failurePath(error: unknown): string {
     return accessErrorPath('indisponivel');
 }
 
+const MAX_IP = 64;
+const MAX_USER_AGENT = 512;
+
+/** Dados da requisição que a api-nodu guarda com o login; o que faltar é omitido. */
+function accessOrigin(request: NextRequest): { ip?: string; userAgent?: string } {
+    const ip = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim();
+    const userAgent = request.headers.get('user-agent');
+    return {
+        ...(ip ? { ip: ip.slice(0, MAX_IP) } : {}),
+        ...(userAgent ? { userAgent: userAgent.slice(0, MAX_USER_AGENT) } : {}),
+    };
+}
+
 /**
- * Confirma na api-nodu o acesso de quem acabou de entrar, o que também cria o perfil e grava o
- * membro da NODU que a tela de produtos do auth lê. Só o acesso negado muda o destino: com a API
- * fora do ar, a pessoa segue para a tela de produtos.
+ * Registra na api-nodu o login de quem acabou de entrar (IP e navegador), o que também confirma o
+ * acesso, cria o perfil e grava o membro da NODU que a tela de produtos do auth lê. Devolve se o
+ * acesso foi negado. Só isso muda o destino: qualquer outra falha é registrada pelo nome do erro
+ * e ignorada, e a pessoa segue normalmente (RN-036).
  */
-async function accessDenied(sessionId: string): Promise<boolean> {
+async function recordLogin(sessionId: string, request: NextRequest): Promise<boolean> {
     try {
-        const response = await requestApi('/me', await webAuth().getAccessToken(sessionId));
+        const response = await requestApi('/accesses', await webAuth().getAccessToken(sessionId), {
+            method: 'POST',
+            body: accessOrigin(request),
+        });
         return !response.ok && (await toApiError(response)).code === ACCESS_NOT_GRANTED;
     } catch (error) {
-        console.error(`Falha ao confirmar o acesso depois do login: ${(error as Error).name}`);
+        console.error(`Falha ao registrar o login: ${(error as Error).name}`);
         return false;
     }
 }
@@ -45,7 +62,7 @@ const requestedPath = (returnTo: string | undefined) =>
     returnTo === '/' ? undefined : safeReturnTo(returnTo);
 
 /**
- * Conclui o login e grava os cookies da sessão. Volta para a página pedida; sem uma, vai à tela
+ * Conclui o login e grava os cookies da sessão. Registra o login na api-nodu. Volta para a página pedida; sem uma, vai à tela
  * de produtos do login central, onde a pessoa escolhe a empresa e abre a NODU.
  */
 export async function GET(request: NextRequest) {
@@ -58,10 +75,10 @@ export async function GET(request: NextRequest) {
             ),
         });
         const requested = requestedPath(returnTo);
-        const destination = requested
-            ? new URL(requested, appUrl)
-            : (await accessDenied(sessionId))
-              ? new URL(ACCESS_DENIED_PATH, appUrl)
+        const destination = (await recordLogin(sessionId, request))
+            ? new URL(ACCESS_DENIED_PATH, appUrl)
+            : requested
+              ? new URL(requested, appUrl)
               : authProductsUrl(AUTH_ISSUER);
         const response = NextResponse.redirect(destination);
         cookies.forEach(({ name, value, options }) => response.cookies.set(name, value, options));
