@@ -22,6 +22,7 @@ const me = (panels: Record<string, 'full' | 'read' | null>) => ({
     panels,
     financial: false,
     hiddenScreens: [],
+    workspace: { id: 'presencia', name: 'Presencia' },
 });
 
 describe('Página inicial', () => {

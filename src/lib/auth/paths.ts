@@ -17,6 +17,9 @@ export const authProductsUrl = (issuer: string) => `${issuer.replace(/\/+$/, '')
 /** Página que avisa que a sessão terminou. */
 export const SESSION_ENDED_PATH = '/sessao-expirada';
 
+/** Página que avisa que a empresa escolhida na tela de produtos não usa a NODU. */
+export const NO_ENVIRONMENT_PATH = '/sem-ambiente';
+
 /** Página de acesso ainda não liberado. */
 export const ACCESS_DENIED_PATH = '/acesso-negado';
 

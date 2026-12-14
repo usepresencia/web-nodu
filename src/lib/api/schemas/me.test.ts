@@ -15,6 +15,7 @@ const me = {
     panels: { sales: 'read', operations: 'full', traffic: 'read' },
     financial: true,
     hiddenScreens: [],
+    workspace: { id: 'presencia', name: 'Presencia' },
 };
 
 describe('meSchema', () => {
@@ -33,5 +34,9 @@ describe('meSchema', () => {
 
     it('recusa papel desconhecido', () => {
         expect(meSchema.safeParse({ ...me, roles: ['root'] }).success).toBe(false);
+    });
+
+    it('recusa perfil sem a empresa da NODU', () => {
+        expect(meSchema.safeParse({ ...me, workspace: undefined }).success).toBe(false);
     });
 });
