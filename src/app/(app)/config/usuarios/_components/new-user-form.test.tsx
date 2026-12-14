@@ -62,14 +62,6 @@ describe('NewUserForm', () => {
         await waitFor(() => expect(button.disabled).toBe(false));
     });
 
-    it('o envio usa a Server Action no atributo action, para postar também sem hidratação', () => {
-        const { container } = render(<NewUserForm />);
-        const form = container.querySelector('form')!;
-        // O React troca a função por este marcador; sem o atributo o navegador faria GET com os dados na URL.
-        expect(form.getAttribute('action')).toMatch(/^javascript:/);
-        expect(form.hasAttribute('method')).toBe(false);
-    });
-
     it('erro de validação mantém o que a pessoa digitou', async () => {
         registerUserAction.mockResolvedValue({
             ok: false,

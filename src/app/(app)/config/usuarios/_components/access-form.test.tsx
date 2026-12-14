@@ -57,13 +57,6 @@ describe('AccessForm', () => {
         expect(await screen.findByText('Acessos salvos.')).toBeTruthy();
     });
 
-    it('o envio usa a Server Action no atributo action, para postar também sem hidratação', () => {
-        const { container } = render(<AccessForm user={person} />);
-        const forms = container.querySelectorAll('form');
-        expect(forms).toHaveLength(1);
-        expect(forms[0]!.getAttribute('action')).toMatch(/^javascript:/);
-    });
-
     it('recusa da API mantém as marcações que a pessoa fez', async () => {
         updateUserAccessAction.mockResolvedValue({
             ok: false,

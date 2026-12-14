@@ -20,11 +20,9 @@ import { SCREEN_LABELS, SCREENS } from '../_utils/screen-labels';
 export function AccessForm({ user }: { user: z.infer<typeof userSchema> }) {
     // Só a falha da operação mais recente fica na tela.
     const [last, setLast] = useState<'save' | 'archive'>('save');
+    // A própria Server Action vai ao `useActionState`: assim o formulário posta mesmo antes da hidratação.
     const [saveState, save, saving] = useActionState(
-        (previous: UserActionState | null, data: FormData) => {
-            setLast('save');
-            return updateUserAccessAction(user.id, previous, data);
-        },
+        updateUserAccessAction.bind(null, user.id),
         null,
     );
     const [archiveState, setArchiveState] = useState<UserActionState | null>(null);
@@ -54,7 +52,7 @@ export function AccessForm({ user }: { user: z.infer<typeof userSchema> }) {
                 </p>
             )}
             {saveState?.ok === true && <p role="status">Acessos salvos.</p>}
-            <form action={save} className="flex flex-col gap-4">
+            <form action={save} onSubmit={() => setLast('save')} className="flex flex-col gap-4">
                 <fieldset className="flex flex-col gap-2">
                     <legend className="text-sm font-medium">Papéis</legend>
                     {ROLES.map(role => (
