@@ -7,7 +7,7 @@
 import type { Change } from '@/lib/api/schemas/audit';
 
 const OBJECTS: Record<string, string> = { profiles: 'um usuário' };
-const ACTIONS: Record<string, string> = { insert: 'criou', update: 'alterou' };
+const ACTIONS: Record<string, string> = { insert: 'criou', update: 'alterou', delete: 'removeu' };
 /** Campos técnicos que mudam sozinhos e não interessam a ninguém (RN-035). */
 const NOISE = new Set(['updatedAt', 'createdAt', 'authSub', 'firebaseUid']);
 const FIELD_LABELS: Record<string, string> = {
@@ -55,8 +55,8 @@ export function auditSentence(
 ): { sentence: string; detail: string } | null {
     const object = OBJECTS[change.entity] ?? change.entity.replaceAll('_', ' ');
     const action = ACTIONS[change.action] ?? change.action;
-    const data = change.after ?? change.before ?? {};
-    const name = data.name ? ` “${String(data.name).slice(0, 60)}”` : '';
+    const label = change.after?.name ?? change.before?.name;
+    const name = label ? ` “${String(label).slice(0, 60)}”` : '';
     const sentence = `${action} ${object}${name}`;
     if (change.action !== 'update') return { sentence, detail: '' };
     const fields = changedFields(change.before, change.after);

@@ -99,6 +99,28 @@ describe('Tradução das alterações do registro', () => {
         expect(r?.detail).toBe('a b: 1 → 2; c: 2 → 3');
     });
 
+    it('RN-035: ignora mudança só em updatedAt, authSub e firebaseUid', () => {
+        expect(
+            auditSentence({
+                entity: 'profiles',
+                action: 'update',
+                before: { updatedAt: 'a', authSub: 'x', firebaseUid: 'u1' },
+                after: { updatedAt: 'b', authSub: 'y', firebaseUid: 'u2' },
+            }),
+        ).toBeNull();
+    });
+
+    it('RNF-014: remoção vira "removeu" com o nome', () => {
+        expect(
+            auditSentence({
+                entity: 'profiles',
+                action: 'delete',
+                before: { name: 'Ana' },
+                after: {},
+            }),
+        ).toEqual({ sentence: 'removeu um usuário “Ana”', detail: '' });
+    });
+
     it('RNF-014: campos alterados vazio sem os dois lados', () => {
         expect(changedFields(null, { a: 1 })).toEqual([]);
     });
