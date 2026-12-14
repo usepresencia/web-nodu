@@ -14,11 +14,11 @@ vi.mock('@/actions/session', () => ({ logoutAction: vi.fn() }));
 
 const { default: HomePage } = await import('./page');
 
-const me = (panels: Record<string, 'full' | 'read' | null>) => ({
+const me = (panels: Record<string, 'full' | 'read' | null>, roles: string[] = []) => ({
     id: '6f1c2d3e-4a5b-4c6d-8e7f-901a2b3c4d5e',
     email: 'ana@presencia.com.br',
     name: 'Ana',
-    roles: [],
+    roles,
     panels,
     financial: false,
     hiddenScreens: [],
@@ -46,5 +46,18 @@ describe('Página inicial', () => {
                 'Seu acesso está ativo, mas ainda não há painéis liberados. Fale com o administrador.',
             ),
         ).toBeTruthy();
+    });
+
+    it.each([
+        ['admin', ['admin'], true, true],
+        ['strategy', ['strategy'], false, true],
+        ['sales', ['sales'], false, false],
+    ])('RF-010: links de administração para %s', async (_name, roles, users, log) => {
+        requireSession.mockResolvedValue(
+            me({ sales: null, operations: null, traffic: null }, roles),
+        );
+        render(await HomePage());
+        expect(!!screen.queryByRole('link', { name: 'Usuários e acessos' })).toBe(users);
+        expect(!!screen.queryByRole('link', { name: 'Registro do sistema' })).toBe(log);
     });
 });

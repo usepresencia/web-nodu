@@ -10,6 +10,7 @@ import type { Me } from '@/lib/api/schemas/me';
 import { requireSession } from '@/lib/auth/session';
 import type { Metadata } from 'next';
 import Image from 'next/image';
+import Link from 'next/link';
 
 export const metadata: Metadata = { title: 'Início' };
 
@@ -25,6 +26,9 @@ export default async function HomePage() {
     const panels = (Object.keys(PANEL_LABELS) as (keyof typeof PANEL_LABELS)[]).filter(
         panel => me.panels[panel] !== null,
     );
+
+    const isAdmin = me.roles.includes('admin');
+    const canSeeLog = isAdmin || me.roles.includes('strategy');
 
     return (
         <main className="mx-auto flex min-h-screen max-w-2xl flex-col gap-6 p-6">
@@ -43,6 +47,20 @@ export default async function HomePage() {
                 </form>
             </header>
             <h1 className="text-2xl font-semibold">Olá, {me.name}</h1>
+            {(isAdmin || canSeeLog) && (
+                <nav className="flex flex-wrap gap-3">
+                    {isAdmin && (
+                        <Button asChild variant="outline">
+                            <Link href="/config/usuarios">Usuários e acessos</Link>
+                        </Button>
+                    )}
+                    {canSeeLog && (
+                        <Button asChild variant="outline">
+                            <Link href="/config/registro">Registro do sistema</Link>
+                        </Button>
+                    )}
+                </nav>
+            )}
             {panels.length === 0 ? (
                 <p className="text-muted-foreground">
                     Seu acesso está ativo, mas ainda não há painéis liberados. Fale com o
