@@ -42,9 +42,15 @@ function echo(form: FormData): Record<string, string[]> {
 /** Converte uma falha da API em estado da ação; erro inesperado vira mensagem genérica. */
 function failure(error: unknown, context: string, form?: FormData): UserActionState {
     const values = form ? { values: echo(form) } : {};
-    if (error instanceof ApiError) {
+    // Resposta fora do contrato traz o caminho da API na mensagem: não vai para a tela.
+    if (error instanceof ApiError && error.code !== 'INVALID_RESPONSE') {
+        // O domínio não manda `errors` neste caso; o nome inválido é mostrado junto do campo.
         const fieldErrors =
-            Object.keys(error.fieldErrors).length > 0 ? error.fieldErrors : undefined;
+            error.code === 'PROFILE_NAME_INVALID'
+                ? { name: [error.message] }
+                : Object.keys(error.fieldErrors).length > 0
+                  ? error.fieldErrors
+                  : undefined;
         return {
             ok: false,
             message: error.message,
@@ -52,7 +58,7 @@ function failure(error: unknown, context: string, form?: FormData): UserActionSt
             ...values,
         };
     }
-    console.error(`Falha ao ${context}: ${(error as Error).name}`);
+    console.error(`Falha ao ${context}: ${error instanceof Error ? error.name : typeof error}`);
     return { ok: false, message: 'Não foi possível concluir esta operação.', ...values };
 }
 
@@ -103,13 +109,7 @@ export async function updateUserAccessAction(
 }
 
 /** Arquiva uma pessoa (só admin) e volta para a lista da equipe. */
-export async function archiveUserAction(
-    id: string,
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars -- assinatura do useActionState
-    _previous: UserActionState | null,
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars -- assinatura do useActionState
-    _form: FormData,
-): Promise<UserActionState> {
+export async function archiveUserAction(id: string): Promise<UserActionState> {
     await requireRoles('admin');
     if (!isUuid(id)) return NOT_FOUND;
     try {
@@ -123,13 +123,7 @@ export async function archiveUserAction(
 }
 
 /** Restaura uma pessoa arquivada (só admin). */
-export async function restoreUserAction(
-    id: string,
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars -- assinatura do useActionState
-    _previous: UserActionState | null,
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars -- assinatura do useActionState
-    _form: FormData,
-): Promise<UserActionState> {
+export async function restoreUserAction(id: string): Promise<UserActionState> {
     await requireRoles('admin');
     if (!isUuid(id)) return NOT_FOUND;
     try {

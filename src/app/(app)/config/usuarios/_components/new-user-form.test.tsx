@@ -43,6 +43,25 @@ describe('NewUserForm', () => {
         );
     });
 
+    it('o botão Cadastrar fica desabilitado enquanto a ação roda', async () => {
+        let finish: (value: { ok: true }) => void = () => undefined;
+        registerUserAction.mockReturnValue(
+            new Promise(resolve => {
+                finish = resolve;
+            }),
+        );
+        render(<NewUserForm />);
+        fireEvent.change(screen.getByLabelText('Nome'), { target: { value: 'Bia' } });
+        fireEvent.change(screen.getByLabelText('E-mail'), {
+            target: { value: 'bia@presencia.com.br' },
+        });
+        const button = screen.getByRole('button', { name: 'Cadastrar' }) as HTMLButtonElement;
+        fireEvent.click(button);
+        await waitFor(() => expect(button.disabled).toBe(true));
+        finish({ ok: true });
+        await waitFor(() => expect(button.disabled).toBe(false));
+    });
+
     it('o envio usa a Server Action no atributo action, para postar também sem hidratação', () => {
         const { container } = render(<NewUserForm />);
         const form = container.querySelector('form')!;

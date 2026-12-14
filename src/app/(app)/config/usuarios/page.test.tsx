@@ -45,7 +45,7 @@ describe('Tela de usuários e acessos', () => {
         expect(screen.getByText('0 pessoas ativas')).toBeTruthy();
     });
 
-    it('RF-010: lista por nome com o total de ativas e a legenda', async () => {
+    it('RF-010: lista na ordem da API (por nome) com o total de ativas e a legenda', async () => {
         requireRoles.mockResolvedValue({});
         apiFetch.mockResolvedValue({
             users: [

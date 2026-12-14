@@ -66,6 +66,36 @@ describe('registerUserAction', () => {
         expect(revalidatePath).not.toHaveBeenCalled();
     });
 
+    it('PROFILE_NAME_INVALID aparece junto do campo Nome', async () => {
+        apiSend.mockRejectedValue(
+            new ApiError(400, 'PROFILE_NAME_INVALID', 'O nome precisa ter de 2 a 80 caracteres.'),
+        );
+        await expect(registerUserAction(null, form())).resolves.toMatchObject({
+            ok: false,
+            fieldErrors: { name: ['O nome precisa ter de 2 a 80 caracteres.'] },
+        });
+    });
+
+    it('resposta fora do contrato não mostra o caminho da API', async () => {
+        apiSend.mockRejectedValue(
+            new ApiError(502, 'INVALID_RESPONSE', 'Resposta inesperada de /users'),
+        );
+        await expect(registerUserAction(null, form())).resolves.toMatchObject({
+            ok: false,
+            message: 'Não foi possível concluir esta operação.',
+        });
+    });
+
+    it('403 da API volta como mensagem', async () => {
+        apiSend.mockRejectedValue(
+            new ApiError(403, 'FORBIDDEN', 'Você não tem acesso a esta funcionalidade.'),
+        );
+        await expect(registerUserAction(null, form())).resolves.toMatchObject({
+            ok: false,
+            message: 'Você não tem acesso a esta funcionalidade.',
+        });
+    });
+
     it('erro inesperado vira a mensagem genérica', async () => {
         apiSend.mockRejectedValue(new Error('rede'));
         await expect(registerUserAction(null, form())).resolves.toMatchObject({
@@ -164,7 +194,7 @@ describe('archiveUserAction', () => {
         redirect.mockImplementation(() => {
             throw new Error('NEXT_REDIRECT');
         });
-        await expect(archiveUserAction(ID, null, new FormData())).rejects.toThrow('NEXT_REDIRECT');
+        await expect(archiveUserAction(ID)).rejects.toThrow('NEXT_REDIRECT');
         expect(requireRoles).toHaveBeenCalledWith('admin');
         expect(apiSend).toHaveBeenCalledWith(`/users/${ID}/archive`, expect.anything(), {
             method: 'POST',
@@ -183,7 +213,7 @@ describe('archiveUserAction', () => {
                 {},
             ),
         );
-        await expect(archiveUserAction(ID, null, new FormData())).resolves.toEqual({
+        await expect(archiveUserAction(ID)).resolves.toEqual({
             ok: false,
             message: 'Você não pode tirar o seu próprio acesso de administrador.',
         });
@@ -199,7 +229,7 @@ describe('restoreUserAction', () => {
 
     it('RF-061: restaura e revalida as duas listas', async () => {
         apiSend.mockResolvedValue({});
-        await expect(restoreUserAction(ID, null, new FormData())).resolves.toEqual({ ok: true });
+        await expect(restoreUserAction(ID)).resolves.toEqual({ ok: true });
         expect(requireRoles).toHaveBeenCalledWith('admin');
         expect(apiSend).toHaveBeenCalledWith(`/users/${ID}/restore`, expect.anything(), {
             method: 'POST',
@@ -210,7 +240,7 @@ describe('restoreUserAction', () => {
 
     it('não chama a API sem o papel admin', async () => {
         requireRoles.mockRejectedValue(new Error('NOT_FOUND'));
-        await expect(restoreUserAction(ID, null, new FormData())).rejects.toThrow('NOT_FOUND');
+        await expect(restoreUserAction(ID)).rejects.toThrow('NOT_FOUND');
         expect(apiSend).not.toHaveBeenCalled();
     });
 });
@@ -223,12 +253,29 @@ describe('id da pessoa inválido', () => {
 
     it.each([
         ['updateUserAccessAction', () => updateUserAccessAction('../x', null, accessForm())],
-        ['archiveUserAction', () => archiveUserAction('../x', null, new FormData())],
-        ['restoreUserAction', () => restoreUserAction('x?y#z', null, new FormData())],
+        ['archiveUserAction', () => archiveUserAction('../x')],
+        ['restoreUserAction', () => restoreUserAction('x?y#z')],
     ])('%s recusa id que não é UUID sem chamar a API', async (_name, run) => {
         await expect(run()).resolves.toEqual({ ok: false, message: 'Pessoa não encontrada.' });
         expect(requireRoles).toHaveBeenCalledWith('admin');
         expect(apiSend).not.toHaveBeenCalled();
         expect(redirect).not.toHaveBeenCalled();
+    });
+});
+
+describe('id inválido nas ações de arquivar e restaurar', () => {
+    beforeEach(() => {
+        vi.clearAllMocks();
+        requireRoles.mockResolvedValue({});
+    });
+
+    it('não chama a API e responde que a pessoa não foi encontrada', async () => {
+        for (const action of [archiveUserAction, restoreUserAction]) {
+            await expect(action('../x')).resolves.toEqual({
+                ok: false,
+                message: 'Pessoa não encontrada.',
+            });
+        }
+        expect(apiSend).not.toHaveBeenCalled();
     });
 });

@@ -140,4 +140,14 @@ describe('apiSend', () => {
             fieldErrors: { name: ['Nome curto'], email: ['Inválido'] },
         });
     });
+
+    it('2xx vazio que não é 204 vale undefined para z.undefined() e 502 para um objeto', async () => {
+        fetchMock.mockResolvedValue(reply(200));
+        await expect(
+            apiSend('/users/1', z.undefined(), { method: 'PATCH' }),
+        ).resolves.toBeUndefined();
+        await expect(
+            apiSend('/users/1', z.object({ id: z.string() }), { method: 'PATCH' }),
+        ).rejects.toMatchObject({ status: 502, code: 'INVALID_RESPONSE' });
+    });
 });

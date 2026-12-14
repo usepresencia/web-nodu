@@ -6,7 +6,7 @@
  */
 'use client';
 
-import { archiveUserAction, updateUserAccessAction } from '@/actions/users';
+import { archiveUserAction, updateUserAccessAction, type UserActionState } from '@/actions/users';
 import { Button } from '@/lib/_components/ui/button';
 import { Checkbox } from '@/lib/_components/ui/checkbox';
 import { Label } from '@/lib/_components/ui/label';
@@ -18,17 +18,23 @@ import { SCREEN_LABELS, SCREENS } from '../_utils/screen-labels';
 
 /** Edita os acessos da pessoa e a arquiva depois de uma confirmação; erros da API vão ao topo. */
 export function AccessForm({ user }: { user: z.infer<typeof userSchema> }) {
+    // Só a falha da operação mais recente fica na tela.
+    const [last, setLast] = useState<'save' | 'archive'>('save');
     const [saveState, save, saving] = useActionState(
-        updateUserAccessAction.bind(null, user.id),
+        (previous: UserActionState | null, data: FormData) => {
+            setLast('save');
+            return updateUserAccessAction(user.id, previous, data);
+        },
         null,
     );
-    const [archiveState, archive] = useActionState(archiveUserAction.bind(null, user.id), null);
+    const [archiveState, setArchiveState] = useState<UserActionState | null>(null);
     const [archiving, startArchive] = useTransition();
     const [confirming, setConfirming] = useState(false);
 
     const confirmArchive = () => {
         setConfirming(false);
-        startArchive(() => archive(new FormData()));
+        setLast('archive');
+        startArchive(async () => setArchiveState(await archiveUserAction(user.id)));
     };
 
     // Se a API recusou, o React limpa o formulário; `values` devolve as marcações da pessoa.
@@ -36,7 +42,7 @@ export function AccessForm({ user }: { user: z.infer<typeof userSchema> }) {
     const isChecked = (field: string, value: string, saved: boolean) =>
         kept ? (kept[field] ?? []).includes(value) : saved;
 
-    const failure = [saveState, archiveState].find(state => state?.ok === false);
+    const failure = last === 'save' ? saveState : archiveState;
 
     return (
         <div className="flex flex-col gap-6">

@@ -146,6 +146,20 @@ describe('GET /api/auth/callback', () => {
         );
     });
 
+    it('RN-036: user-agent sozinho é enviado sem IP', async () => {
+        finishLogin.mockResolvedValue({ sessionId: 'sid', cookies: [] });
+        await callback({ 'user-agent': 'Mozilla/5.0 teste' });
+        expect(
+            JSON.parse((fetchMock.mock.calls[0] as [string, RequestInit])[1].body as string),
+        ).toEqual({ userAgent: 'Mozilla/5.0 teste' });
+    });
+
+    it('RN-036: 401 no registro também não muda o destino', async () => {
+        finishLogin.mockResolvedValue({ sessionId: 'sid', cookies: [] });
+        fetchMock.mockResolvedValue(reply(401, { code: 'UNAUTHORIZED' }));
+        expect((await callback()).headers.get('location')).toBe(PRODUCTS);
+    });
+
     it('RN-036: falha no registro não muda o destino', async () => {
         finishLogin.mockResolvedValue({ sessionId: 'sid', cookies: [] });
         fetchMock.mockRejectedValue(new TypeError('fetch failed'));

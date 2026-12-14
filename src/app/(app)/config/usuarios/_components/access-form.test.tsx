@@ -117,6 +117,47 @@ describe('AccessForm', () => {
         expect(archiveUserAction.mock.calls[0]![0]).toBe(ID);
     });
 
+    it('mostra só a falha da última operação: salvar com êxito apaga a recusa de arquivar', async () => {
+        archiveUserAction.mockResolvedValue({ ok: false, message: 'Não foi possível arquivar.' });
+        updateUserAccessAction.mockResolvedValue({ ok: true });
+        render(<AccessForm user={person} />);
+        fireEvent.click(screen.getByRole('button', { name: 'Arquivar pessoa' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Confirmar' }));
+        expect((await screen.findByRole('alert')).textContent).toBe('Não foi possível arquivar.');
+
+        fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
+        await screen.findByText('Acessos salvos.');
+        expect(screen.queryByRole('alert')).toBeNull();
+    });
+
+    it('a falha mais recente vence a anterior', async () => {
+        updateUserAccessAction.mockResolvedValue({ ok: false, message: 'Falha ao salvar.' });
+        archiveUserAction.mockResolvedValue({ ok: false, message: 'Falha ao arquivar.' });
+        render(<AccessForm user={person} />);
+        fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
+        expect((await screen.findByRole('alert')).textContent).toBe('Falha ao salvar.');
+        fireEvent.click(screen.getByRole('button', { name: 'Arquivar pessoa' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Confirmar' }));
+        await waitFor(() =>
+            expect(screen.getByRole('alert').textContent).toBe('Falha ao arquivar.'),
+        );
+    });
+
+    it('o botão Salvar fica desabilitado enquanto a ação roda', async () => {
+        let finish: (value: { ok: true }) => void = () => undefined;
+        updateUserAccessAction.mockReturnValue(
+            new Promise(resolve => {
+                finish = resolve;
+            }),
+        );
+        render(<AccessForm user={person} />);
+        const button = screen.getByRole('button', { name: 'Salvar' }) as HTMLButtonElement;
+        fireEvent.click(button);
+        await waitFor(() => expect(button.disabled).toBe(true));
+        finish({ ok: true });
+        await waitFor(() => expect(button.disabled).toBe(false));
+    });
+
     it('RN-007: recusa ao arquivar a si mesmo aparece no topo', async () => {
         archiveUserAction.mockResolvedValue({
             ok: false,

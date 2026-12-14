@@ -42,7 +42,7 @@ const change = (id: string, extra: Record<string, unknown> = {}) => ({
     ...extra,
 });
 
-const render_ = async (aba?: string) =>
+const renderPage = async (aba?: string) =>
     render(await RegistryPage({ searchParams: Promise.resolve({ aba }) }));
 
 describe('Tela Registro do sistema', () => {
@@ -54,7 +54,7 @@ describe('Tela Registro do sistema', () => {
     it('RF-023: admin vê as duas abas e a de acessos por padrão', async () => {
         requireRoles.mockResolvedValue({ roles: ['admin'] });
         apiFetch.mockResolvedValue([access(), access({ id: 'a2', profile: null, ipPrefix: null })]);
-        await render_();
+        await renderPage();
         expect(requireRoles).toHaveBeenCalledWith('admin', 'strategy');
         expect(apiFetch).toHaveBeenCalledWith('/audit/accesses', expect.anything());
         expect(screen.getByRole('heading', { name: 'Registro do sistema' })).toBeTruthy();
@@ -74,7 +74,7 @@ describe('Tela Registro do sistema', () => {
     it('RF-023: strategy vê só a aba de acessos, mesmo pedindo alterações', async () => {
         requireRoles.mockResolvedValue({ roles: ['strategy'] });
         apiFetch.mockResolvedValue([]);
-        await render_('alteracoes');
+        await renderPage('alteracoes');
         expect(screen.queryByRole('link', { name: 'Alterações' })).toBeNull();
         expect(apiFetch).toHaveBeenCalledTimes(1);
         expect(apiFetch).toHaveBeenCalledWith('/audit/accesses', expect.anything());
@@ -88,7 +88,7 @@ describe('Tela Registro do sistema', () => {
             change('c2', { actor: null, action: 'insert', before: null, after: { name: 'Caio' } }),
             change('c3', { before: { updatedAt: 'a' }, after: { updatedAt: 'b' } }),
         ]);
-        await render_('alteracoes');
+        await renderPage('alteracoes');
         expect(apiFetch).toHaveBeenCalledWith('/audit/changes', expect.anything());
         expect(screen.getByText('Bia alterou um usuário “Ana”')).toBeTruthy();
         expect(screen.getByText('ativo: true → false')).toBeTruthy();
@@ -99,7 +99,7 @@ describe('Tela Registro do sistema', () => {
     it('lista vazia mostra o aviso', async () => {
         requireRoles.mockResolvedValue({ roles: ['admin'] });
         apiFetch.mockResolvedValue([]);
-        await render_('alteracoes');
+        await renderPage('alteracoes');
         expect(screen.getByText('Nada registrado ainda.')).toBeTruthy();
     });
 
@@ -109,5 +109,15 @@ describe('Tela Registro do sistema', () => {
             'NEXT_NOT_FOUND',
         );
         expect(apiFetch).not.toHaveBeenCalled();
+    });
+
+    it('aba desconhecida cai nos acessos', async () => {
+        requireRoles.mockResolvedValue({ roles: ['admin'] });
+        apiFetch.mockResolvedValue([]);
+        await renderPage('qualquer');
+        expect(apiFetch).toHaveBeenCalledWith('/audit/accesses', expect.anything());
+        expect(screen.getByRole('link', { name: 'Acessos' }).getAttribute('aria-current')).toBe(
+            'page',
+        );
     });
 });

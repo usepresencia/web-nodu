@@ -44,6 +44,7 @@ export async function toApiError(response: Response): Promise<ApiError> {
     );
 }
 
+/** Mensagens por campo de uma resposta 400; ignora o que não for texto e qualquer outro formato. */
 function toFieldErrors(errors: unknown): Record<string, string[]> {
     if (typeof errors !== 'object' || errors === null || Array.isArray(errors)) return {};
     const result: Record<string, string[]> = {};

@@ -29,7 +29,11 @@ function failurePath(error: unknown): string {
 const MAX_IP = 64;
 const MAX_USER_AGENT = 512;
 
-/** Dados da requisição que a api-nodu guarda com o login; o que faltar é omitido. */
+/**
+ * Dados da requisição que a api-nodu guarda com o login; o que faltar é omitido. O IP é o primeiro
+ * valor de `x-forwarded-for` (o Traefik sobrescreve o que vem de origem não confiável) e serve só
+ * como informação do registro: nenhuma decisão de acesso depende dele.
+ */
 function accessOrigin(request: NextRequest): { ip?: string; userAgent?: string } {
     const ip = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim();
     const userAgent = request.headers.get('user-agent');
@@ -67,8 +71,9 @@ const requestedPath = (returnTo: string | undefined) =>
     returnTo === '/' ? undefined : safeReturnTo(returnTo);
 
 /**
- * Conclui o login e grava os cookies da sessão. Registra o login na api-nodu. Volta para a página pedida; sem uma, vai à tela
- * de produtos do login central, onde a pessoa escolhe a empresa e abre a NODU.
+ * Conclui o login, grava os cookies da sessão e registra o login na api-nodu. Acesso não liberado e
+ * e-mail não confirmado vencem o caminho pedido e vão às suas páginas; senão volta para a página
+ * pedida ou, sem uma, para a tela de produtos do login central, onde a pessoa escolhe a empresa.
  */
 export async function GET(request: NextRequest) {
     const { APP_URL: appUrl, AUTH_ISSUER } = serverEnv();

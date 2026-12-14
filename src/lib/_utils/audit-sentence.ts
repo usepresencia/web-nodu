@@ -37,7 +37,7 @@ export function changedFields(
     after: Record<string, unknown> | null,
 ): ChangedField[] {
     if (!before || !after) return [];
-    return Object.keys(after)
+    return [...new Set([...Object.keys(before), ...Object.keys(after)])]
         .filter(
             key => !NOISE.has(key) && JSON.stringify(before[key]) !== JSON.stringify(after[key]),
         )

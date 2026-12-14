@@ -47,7 +47,7 @@ export default async function HomePage() {
                 </form>
             </header>
             <h1 className="text-2xl font-semibold">Olá, {me.name}</h1>
-            {(isAdmin || canSeeLog) && (
+            {canSeeLog && (
                 <nav className="flex flex-wrap gap-3">
                     {isAdmin && (
                         <Button asChild variant="outline">

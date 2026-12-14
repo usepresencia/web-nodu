@@ -131,4 +131,21 @@ describe('Tradução das alterações do registro', () => {
             { field: 'foo', from: '1', to: '2', technical: true },
         ]);
     });
+
+    describe('changedFields: bordas', () => {
+        it('campo que só existe no antes aparece como esvaziado', () => {
+            expect(changedFields({ name: 'Ana', apelido: 'Aninha' }, { name: 'Ana' })).toEqual([
+                { field: 'apelido', from: 'Aninha', to: 'vazio', technical: true },
+            ]);
+        });
+
+        it('valores iguais, inclusive vetores, não contam como mudança', () => {
+            expect(
+                changedFields(
+                    { roles: ['sales'], active: true },
+                    { roles: ['sales'], active: true },
+                ),
+            ).toEqual([]);
+        });
+    });
 });

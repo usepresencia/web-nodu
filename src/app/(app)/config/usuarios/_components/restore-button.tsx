@@ -6,13 +6,13 @@
  */
 'use client';
 
-import { restoreUserAction } from '@/actions/users';
+import { restoreUserAction, type UserActionState } from '@/actions/users';
 import { Button } from '@/lib/_components/ui/button';
-import { useActionState, useTransition } from 'react';
+import { useState, useTransition } from 'react';
 
 /** Restaura a pessoa arquivada e mostra a recusa da API, se houver. */
 export function RestoreButton({ id, name }: { id: string; name: string }) {
-    const [state, action] = useActionState(restoreUserAction.bind(null, id), null);
+    const [state, setState] = useState<UserActionState | null>(null);
     const [pending, startTransition] = useTransition();
 
     return (
@@ -28,7 +28,7 @@ export function RestoreButton({ id, name }: { id: string; name: string }) {
                 size="sm"
                 disabled={pending}
                 title={`Restaurar ${name}`}
-                onClick={() => startTransition(() => action(new FormData()))}
+                onClick={() => startTransition(async () => setState(await restoreUserAction(id)))}
             >
                 Restaurar
             </Button>
