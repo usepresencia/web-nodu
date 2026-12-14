@@ -11,7 +11,6 @@ export default defineConfig({
     resolve: {
         alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
     },
-    // O postcss.config está no formato do Next, que o Vite não lê; os testes não precisam do Tailwind.
     css: { postcss: {} },
     test: {
         environment: 'node',

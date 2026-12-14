@@ -2,7 +2,7 @@ name: CI
 
 on:
     push:
-        branches: ['develop', 'main']
+        branches: ['develop', 'main', 'milestone/**']
     pull_request:
         branches: ['main', 'develop']
 
@@ -42,7 +42,7 @@ jobs:
               run: npx commitlint --from "${{ github.event.pull_request.base.sha }}" --to pr --verbose
 
             - name: Check Code Formatting
-              run: npx prettier '**/*.{css,scss,yaml,yml,ts,js,jsx,tsx,json,md}' --check
+              run: npm run format:check
 
             - name: Lint
               run: npm run lint
@@ -61,8 +61,6 @@ jobs:
 
             - name: Build Next.js
               run: npm run build
-              env:
-                  SKIP_ENV_VALIDATION: 1
 
     release:
         runs-on: ubuntu-latest
