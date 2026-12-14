@@ -6,6 +6,7 @@
  */
 'use server';
 
+import { isUuid } from '@/lib/_utils/is-uuid';
 import { apiSend } from '@/lib/api/client';
 import { ApiError } from '@/lib/api/errors';
 import { userSchema } from '@/lib/api/schemas/users';
@@ -33,6 +34,7 @@ function failure(error: unknown, context: string): UserActionState {
     return { ok: false, message: 'Não foi possível concluir esta operação.' };
 }
 
+const NOT_FOUND: UserActionState = { ok: false, message: 'Pessoa não encontrada.' };
 const LIST_PATH = '/config/usuarios';
 const ARCHIVED_PATH = '/config/usuarios/arquivadas';
 
@@ -63,13 +65,14 @@ export async function updateUserAccessAction(
     form: FormData,
 ): Promise<UserActionState> {
     await requireRoles('admin');
+    if (!isUuid(id)) return NOT_FOUND;
     const body = {
         roles: form.getAll('roles').filter(role => typeof role === 'string'),
         active: form.has('active'),
         hiddenScreens: form.getAll('hiddenScreens').filter(screen => typeof screen === 'string'),
     };
     try {
-        await apiSend(`/users/${id}`, userSchema, { method: 'PATCH', body });
+        await apiSend(`/users/${encodeURIComponent(id)}`, userSchema, { method: 'PATCH', body });
     } catch (error) {
         return failure(error, 'salvar acessos');
     }
@@ -86,8 +89,9 @@ export async function archiveUserAction(
     _form: FormData,
 ): Promise<UserActionState> {
     await requireRoles('admin');
+    if (!isUuid(id)) return NOT_FOUND;
     try {
-        await apiSend(`/users/${id}/archive`, userSchema, { method: 'POST' });
+        await apiSend(`/users/${encodeURIComponent(id)}/archive`, userSchema, { method: 'POST' });
     } catch (error) {
         return failure(error, 'arquivar pessoa');
     }
@@ -105,8 +109,9 @@ export async function restoreUserAction(
     _form: FormData,
 ): Promise<UserActionState> {
     await requireRoles('admin');
+    if (!isUuid(id)) return NOT_FOUND;
     try {
-        await apiSend(`/users/${id}/restore`, userSchema, { method: 'POST' });
+        await apiSend(`/users/${encodeURIComponent(id)}/restore`, userSchema, { method: 'POST' });
     } catch (error) {
         return failure(error, 'restaurar pessoa');
     }

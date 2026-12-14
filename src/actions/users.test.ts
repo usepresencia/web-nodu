@@ -208,3 +208,21 @@ describe('restoreUserAction', () => {
         expect(apiSend).not.toHaveBeenCalled();
     });
 });
+
+describe('id da pessoa inválido', () => {
+    beforeEach(() => {
+        vi.clearAllMocks();
+        requireRoles.mockResolvedValue({});
+    });
+
+    it.each([
+        ['updateUserAccessAction', () => updateUserAccessAction('../x', null, accessForm())],
+        ['archiveUserAction', () => archiveUserAction('../x', null, new FormData())],
+        ['restoreUserAction', () => restoreUserAction('x?y#z', null, new FormData())],
+    ])('%s recusa id que não é UUID sem chamar a API', async (_name, run) => {
+        await expect(run()).resolves.toEqual({ ok: false, message: 'Pessoa não encontrada.' });
+        expect(requireRoles).toHaveBeenCalledWith('admin');
+        expect(apiSend).not.toHaveBeenCalled();
+        expect(redirect).not.toHaveBeenCalled();
+    });
+});

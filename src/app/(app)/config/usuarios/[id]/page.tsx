@@ -4,12 +4,12 @@
  * @module page
  * @author presencia.com.br
  */
+import { isUuid } from '@/lib/_utils/is-uuid';
 import { apiFetch } from '@/lib/api/client';
 import { usersSchema } from '@/lib/api/schemas/users';
 import { requireRoles } from '@/lib/auth/require-roles';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { z } from 'zod';
 import { AccessForm } from '../_components/access-form';
 
 export const metadata: Metadata = { title: 'Acessos da pessoa' };
@@ -18,7 +18,7 @@ export const metadata: Metadata = { title: 'Acessos da pessoa' };
 export default async function UserAccessPage({ params }: { params: Promise<{ id: string }> }) {
     await requireRoles('admin');
     const { id } = await params;
-    if (!z.uuid().safeParse(id).success) notFound();
+    if (!isUuid(id)) notFound();
     const { users } = await apiFetch('/users?archived=false', usersSchema);
     const user = users.find(candidate => candidate.id === id);
     if (!user) notFound();
