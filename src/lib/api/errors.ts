@@ -5,13 +5,15 @@
  * @author presencia.com.br
  */
 
-/** Erro da api-nodu com status, código e erros por campo. */
+/** Código da api-nodu para perfil sem acesso liberado. */
+export const ACCESS_NOT_GRANTED = 'ACCESS_NOT_GRANTED';
+
+/** Erro da api-nodu com status e código. */
 export class ApiError extends Error {
     constructor(
         readonly status: number,
         readonly code: string,
         message: string,
-        readonly fieldErrors: Record<string, string[]> = {},
     ) {
         super(message);
         this.name = 'ApiError';

@@ -5,7 +5,13 @@
  * @author presencia.com.br
  */
 import { describe, expect, it } from 'vitest';
-import { accessErrorPath, isSafeInternalPath, loginPath, sessionEndedPath } from './paths';
+import {
+    accessErrorPath,
+    authProductsUrl,
+    loginPath,
+    safeReturnTo,
+    sessionEndedPath,
+} from './paths';
 
 describe('paths', () => {
     it('monta o login com o caminho de volta', () => {
@@ -23,8 +29,13 @@ describe('paths', () => {
         expect(accessErrorPath('indisponivel')).toBe('/erro-de-acesso?motivo=indisponivel');
     });
 
+    it('leva à tela de produtos mantendo o caminho do emissor', () => {
+        expect(authProductsUrl('http://localhost:3340')).toBe('http://localhost:3340/produtos');
+        expect(authProductsUrl('https://x.com/auth/')).toBe('https://x.com/auth/produtos');
+    });
+
     it.each(['/inicio', '/inicio?x=1', '/c/abc'])('aceita caminho interno %s', path => {
-        expect(isSafeInternalPath(path)).toBe(true);
+        expect(safeReturnTo(path)).toBe(path);
     });
 
     it.each([
@@ -36,7 +47,9 @@ describe('paths', () => {
         '/\t/exemplo.com',
         '/\n/exemplo.com',
         '/inicio\\..\\exemplo',
+        `/${'a'.repeat(2048)}`,
+        undefined,
     ])('recusa %j', path => {
-        expect(isSafeInternalPath(path)).toBe(false);
+        expect(safeReturnTo(path)).toBeUndefined();
     });
 });

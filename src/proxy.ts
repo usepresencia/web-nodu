@@ -5,17 +5,24 @@
  * @author presencia.com.br
  */
 import { serverEnv } from '@/config/env.server';
-import { isSafeInternalPath, loginPath, REQUEST_PATH_HEADER } from '@/lib/auth/paths';
+import {
+    ACCESS_DENIED_PATH,
+    ACCESS_ERROR_PATH,
+    LOGIN_PATH,
+    loginPath,
+    REQUEST_PATH_HEADER,
+    safeReturnTo,
+    SESSION_ENDED_PATH,
+} from '@/lib/auth/paths';
 import { sessionCookieName } from '@/lib/auth/session-cookie-name';
 import { NextResponse, type NextRequest } from 'next/server';
 
 const PUBLIC_PREFIXES = [
-    '/api/auth/',
+    LOGIN_PATH.slice(0, LOGIN_PATH.lastIndexOf('/') + 1),
     '/api/health',
-    '/sessao-expirada',
-    '/erro-de-acesso',
-    '/acesso-negado',
-    '/c/',
+    SESSION_ENDED_PATH,
+    ACCESS_ERROR_PATH,
+    ACCESS_DENIED_PATH,
     '/brand/',
     '/robots.txt',
     '/icon.svg',
@@ -31,11 +38,11 @@ const isPublic = (pathname: string) => PUBLIC_PREFIXES.some(prefix => pathname.s
 export function proxy(request: NextRequest) {
     const { pathname, search } = request.nextUrl;
     const requested = pathname + search;
-    const { APP_URL, AUTH_CLIENT_ID } = serverEnv();
-
-    if (!isPublic(pathname) && !request.cookies.get(sessionCookieName(APP_URL, AUTH_CLIENT_ID))) {
-        const returnTo = isSafeInternalPath(requested) ? requested : undefined;
-        return NextResponse.redirect(new URL(loginPath(returnTo), APP_URL));
+    if (!isPublic(pathname)) {
+        const { APP_URL, AUTH_CLIENT_ID } = serverEnv();
+        if (!request.cookies.get(sessionCookieName(APP_URL, AUTH_CLIENT_ID))) {
+            return NextResponse.redirect(new URL(loginPath(safeReturnTo(requested)), APP_URL));
+        }
     }
 
     const headers = new Headers(request.headers);

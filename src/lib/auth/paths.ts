@@ -12,7 +12,7 @@ export const LOGIN_PATH = '/api/auth/login';
 export const HOME_PATH = '/inicio';
 
 /** Tela de produtos do login central, aonde a pessoa vai depois de entrar sem um caminho pedido. */
-export const authProductsUrl = (issuer: string) => new URL('/produtos', issuer).toString();
+export const authProductsUrl = (issuer: string) => `${issuer.replace(/\/+$/, '')}/produtos`;
 
 /** Página que avisa que a sessão terminou. */
 export const SESSION_ENDED_PATH = '/sessao-expirada';
@@ -33,15 +33,15 @@ const withQuery = (path: string, query: Record<string, string | undefined>) => {
     return entries.length ? `${path}?${new URLSearchParams(entries).toString()}` : path;
 };
 
+const MAX_RETURN_LENGTH = 2048;
 const INTERNAL_PATH = /^\/(?!\/)[^\\\p{Cc}]*$/u;
 
 /**
- * Indica se o caminho é interno à NODU (evita redirecionar para outro site): começa com uma
- * única `/` e não tem barra invertida nem caractere de controle, como o filtro do login central.
+ * Devolve o caminho quando ele é interno à NODU, com as mesmas regras do login central: uma única
+ * `/` no início, sem barra invertida nem caractere de controle e com até 2048 caracteres.
  */
-export function isSafeInternalPath(path: string): boolean {
-    return INTERNAL_PATH.test(path);
-}
+export const safeReturnTo = (path: string | undefined) =>
+    path && path.length <= MAX_RETURN_LENGTH && INTERNAL_PATH.test(path) ? path : undefined;
 
 /** Rota de login levando o caminho de volta. */
 export const loginPath = (returnTo?: string) => withQuery(LOGIN_PATH, { returnTo });

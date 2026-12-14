@@ -5,7 +5,7 @@
  * @author presencia.com.br
  */
 import { NoticePage } from '@/lib/_components/notice-page';
-import { isSafeInternalPath, loginPath } from '@/lib/auth/paths';
+import { loginPath, safeReturnTo } from '@/lib/auth/paths';
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = { title: 'Sessão encerrada' };
@@ -16,8 +16,7 @@ export default async function SessionEndedPage({
 }: {
     searchParams: Promise<{ returnTo?: string }>;
 }) {
-    const requested = (await searchParams).returnTo ?? '';
-    const returnTo = isSafeInternalPath(requested) ? requested : undefined;
+    const returnTo = safeReturnTo((await searchParams).returnTo);
     return (
         <NoticePage
             title="Sua sessão terminou"

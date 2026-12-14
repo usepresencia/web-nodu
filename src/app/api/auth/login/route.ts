@@ -5,14 +5,13 @@
  * @author presencia.com.br
  */
 import { serverEnv } from '@/config/env.server';
-import { accessErrorPath, isSafeInternalPath } from '@/lib/auth/paths';
+import { accessErrorPath, safeReturnTo } from '@/lib/auth/paths';
 import { webAuth } from '@/lib/auth/web-auth';
 import { NextResponse, type NextRequest } from 'next/server';
 
 /** Redireciona ao login central levando o caminho interno de volta, se houver. */
 export async function GET(request: NextRequest) {
-    const requested = request.nextUrl.searchParams.get('returnTo') ?? '';
-    const returnTo = isSafeInternalPath(requested) ? requested : undefined;
+    const returnTo = safeReturnTo(request.nextUrl.searchParams.get('returnTo') ?? undefined);
     try {
         const { url, cookie } = await webAuth().startLogin({ returnTo });
         const response = NextResponse.redirect(url);

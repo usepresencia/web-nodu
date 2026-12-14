@@ -8,9 +8,8 @@ import { NextRequest } from 'next/server';
 import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('server-only', () => ({}));
-vi.mock('@/config/env.server', () => ({
-    serverEnv: () => ({ APP_URL: 'http://localhost:3000', AUTH_CLIENT_ID: 'web-nodu' }),
-}));
+const serverEnv = vi.fn(() => ({ APP_URL: 'http://localhost:3000', AUTH_CLIENT_ID: 'web-nodu' }));
+vi.mock('@/config/env.server', () => ({ serverEnv }));
 
 const { proxy } = await import('./proxy');
 
@@ -29,8 +28,8 @@ describe('proxy', () => {
     });
 
     it.each([
-        '/c/abc',
         '/api/auth/login',
+        '/api/auth/callback',
         '/api/health',
         '/sessao-expirada',
         '/acesso-negado',
@@ -38,6 +37,18 @@ describe('proxy', () => {
         '/brand/logo.svg',
     ])('deixa passar %s sem sessão', path => {
         expect(visit(path).headers.get('location')).toBeNull();
+    });
+
+    it('rota pública não depende do ambiente', () => {
+        serverEnv.mockClear();
+        expect(visit('/api/health').headers.get('location')).toBeNull();
+        expect(serverEnv).not.toHaveBeenCalled();
+    });
+
+    it('o portal ainda não existe e pede login', () => {
+        expect(visit('/c/abc').headers.get('location')).toBe(
+            'http://localhost:3000/api/auth/login?returnTo=%2Fc%2Fabc',
+        );
     });
 
     it('caminho que começa com // não vira returnTo', () => {

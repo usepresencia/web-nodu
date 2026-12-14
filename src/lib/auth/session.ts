@@ -5,7 +5,7 @@
  * @author presencia.com.br
  */
 import { apiFetch } from '@/lib/api/client';
-import { ApiError } from '@/lib/api/errors';
+import { ACCESS_NOT_GRANTED, ApiError } from '@/lib/api/errors';
 import { meSchema, type Me } from '@/lib/api/schemas/me';
 import { redirect } from 'next/navigation';
 import { cache } from 'react';
@@ -20,7 +20,7 @@ export const requireSession = cache(async (): Promise<Me> => {
     try {
         return await apiFetch('/me', meSchema);
     } catch (error) {
-        if (error instanceof ApiError && error.code === 'ACCESS_NOT_GRANTED') {
+        if (error instanceof ApiError && error.code === ACCESS_NOT_GRANTED) {
             redirect(ACCESS_DENIED_PATH);
         }
         throw error;

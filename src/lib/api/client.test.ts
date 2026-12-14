@@ -45,17 +45,6 @@ describe('apiFetch', () => {
         expect((init.headers as Record<string, string>).Authorization).toBe('Bearer tok');
     });
 
-    it('envia corpo JSON nas escritas', async () => {
-        fetchMock.mockResolvedValue(reply(200, { ok: true }));
-        await apiFetch('/me', z.object({ ok: z.boolean() }), {
-            method: 'PATCH',
-            body: { name: 'Ana' },
-        });
-        const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
-        expect(init.method).toBe('PATCH');
-        expect(init.body).toBe('{"name":"Ana"}');
-    });
-
     it('401 leva à página de sessão encerrada', async () => {
         fetchMock.mockResolvedValue(reply(401, { code: 'UNAUTHORIZED' }));
         await expect(apiFetch('/me', z.unknown())).rejects.toThrow(
@@ -63,19 +52,14 @@ describe('apiFetch', () => {
         );
     });
 
-    it('erro da API vira ApiError com código, mensagem e erros por campo', async () => {
+    it('erro da API vira ApiError com código e mensagem', async () => {
         fetchMock.mockResolvedValue(
-            reply(400, {
-                code: 'PROFILE_NAME_INVALID',
-                message: 'Nome inválido',
-                errors: { name: ['x'] },
-            }),
+            reply(400, { code: 'PROFILE_NAME_INVALID', message: 'Nome inválido' }),
         );
         await expect(apiFetch('/me', z.unknown())).rejects.toMatchObject({
             status: 400,
             code: 'PROFILE_NAME_INVALID',
             message: 'Nome inválido',
-            fieldErrors: { name: ['x'] },
         });
     });
 
@@ -84,5 +68,13 @@ describe('apiFetch', () => {
         const error = await apiFetch('/me', z.object({ ok: z.boolean() })).catch((e: unknown) => e);
         expect(error).toBeInstanceOf(ApiError);
         expect(error).toMatchObject({ status: 502, code: 'INVALID_RESPONSE' });
+    });
+
+    it('resposta 2xx que não é JSON vira ApiError 502', async () => {
+        fetchMock.mockResolvedValue(new Response('<html>', { status: 200 }));
+        await expect(apiFetch('/me', z.unknown())).rejects.toMatchObject({
+            status: 502,
+            code: 'INVALID_RESPONSE',
+        });
     });
 });

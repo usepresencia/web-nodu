@@ -11,63 +11,47 @@ import 'server-only';
 import type { z } from 'zod';
 import { ApiError } from './errors';
 
-type ApiFetchInit = {
-    method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
-    body?: unknown;
-};
-
-function readFieldErrors(errors: unknown): Record<string, string[]> {
-    if (typeof errors !== 'object' || errors === null) return {};
-    return Object.fromEntries(
-        Object.entries(errors).filter(
-            (entry): entry is [string, string[]] =>
-                Array.isArray(entry[1]) && entry[1].every(item => typeof item === 'string'),
-        ),
-    );
+/** Faz um GET na api-nodu com o token informado e devolve a resposta sem interpretá-la. */
+export function requestApi(path: string, token: string): Promise<Response> {
+    return fetch(`${serverEnv().NODU_API_URL}${path}`, {
+        headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' },
+        cache: 'no-store',
+    });
 }
 
-async function toApiError(response: Response): Promise<ApiError> {
-    const body = (await response.json().catch(() => ({}))) as {
-        code?: unknown;
-        message?: unknown;
-        errors?: unknown;
-    };
+/** Converte uma resposta de erro da api-nodu em `ApiError`. */
+export async function toApiError(response: Response): Promise<ApiError> {
+    const body = (await response.json().catch(() => ({}))) as { code?: unknown; message?: unknown };
     return new ApiError(
         response.status,
         typeof body.code === 'string' ? body.code : `HTTP_${response.status}`,
         typeof body.message === 'string' ? body.message : response.statusText,
-        readFieldErrors(body.errors),
     );
 }
 
+const invalidResponse = (path: string) =>
+    new ApiError(502, 'INVALID_RESPONSE', `Resposta inesperada de ${path}`);
+
+function parseJson(text: string, path: string): unknown {
+    try {
+        return JSON.parse(text);
+    } catch {
+        throw invalidResponse(path);
+    }
+}
+
 /**
- * Chama a api-nodu com o token da sessão e valida a resposta com o schema.
+ * Lê um recurso da api-nodu com o token da sessão e valida a resposta com o schema.
  * Com 401 leva à página de sessão encerrada; demais erros viram `ApiError`.
  */
-export async function apiFetch<S extends z.ZodType>(
-    path: string,
-    schema: S,
-    { method = 'GET', body }: ApiFetchInit = {},
-): Promise<z.infer<S>> {
-    const headers: Record<string, string> = {
-        Authorization: `Bearer ${await accessToken()}`,
-        Accept: 'application/json',
-    };
-    if (body !== undefined) headers['Content-Type'] = 'application/json';
-
-    const response = await fetch(`${serverEnv().NODU_API_URL}${path}`, {
-        method,
-        headers,
-        body: body === undefined ? undefined : JSON.stringify(body),
-        cache: 'no-store',
-    });
+export async function apiFetch<S extends z.ZodType>(path: string, schema: S): Promise<z.infer<S>> {
+    const response = await requestApi(path, await accessToken());
 
     if (response.status === 401) redirect(await sessionEndedFromHere());
     if (!response.ok) throw await toApiError(response);
 
     const text = response.status === 204 ? '' : await response.text();
-    const parsed = schema.safeParse(text === '' ? undefined : JSON.parse(text));
-    if (!parsed.success)
-        throw new ApiError(502, 'INVALID_RESPONSE', `Resposta inesperada de ${path}`);
+    const parsed = schema.safeParse(text === '' ? undefined : parseJson(text, path));
+    if (!parsed.success) throw invalidResponse(path);
     return parsed.data;
 }

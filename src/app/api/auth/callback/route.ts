@@ -5,11 +5,13 @@
  * @author presencia.com.br
  */
 import { serverEnv } from '@/config/env.server';
+import { requestApi, toApiError } from '@/lib/api/client';
+import { ACCESS_NOT_GRANTED } from '@/lib/api/errors';
 import {
     ACCESS_DENIED_PATH,
     accessErrorPath,
     authProductsUrl,
-    isSafeInternalPath,
+    safeReturnTo,
 } from '@/lib/auth/paths';
 import { webAuth } from '@/lib/auth/web-auth';
 import { WebAuthError } from '@usepresencia/auth/web';
@@ -30,16 +32,8 @@ function failurePath(error: unknown): string {
  */
 async function accessDenied(sessionId: string): Promise<boolean> {
     try {
-        const response = await fetch(`${serverEnv().NODU_API_URL}/me`, {
-            headers: {
-                Authorization: `Bearer ${await webAuth().getAccessToken(sessionId)}`,
-                Accept: 'application/json',
-            },
-            cache: 'no-store',
-        });
-        if (response.status !== 403) return false;
-        const body = (await response.json().catch(() => ({}))) as { code?: unknown };
-        return body.code === 'ACCESS_NOT_GRANTED';
+        const response = await requestApi('/me', await webAuth().getAccessToken(sessionId));
+        return !response.ok && (await toApiError(response)).code === ACCESS_NOT_GRANTED;
     } catch (error) {
         console.error(`Falha ao confirmar o acesso depois do login: ${(error as Error).name}`);
         return false;
@@ -48,7 +42,7 @@ async function accessDenied(sessionId: string): Promise<boolean> {
 
 /** Caminho pedido antes do login, se for interno e não for a raiz do site. */
 const requestedPath = (returnTo: string | undefined) =>
-    returnTo && returnTo !== '/' && isSafeInternalPath(returnTo) ? returnTo : undefined;
+    returnTo === '/' ? undefined : safeReturnTo(returnTo);
 
 /**
  * Conclui o login e grava os cookies da sessão. Volta para a página pedida; sem uma, vai à tela
