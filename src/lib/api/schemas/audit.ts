@@ -40,3 +40,9 @@ export const changesSchema = z.array(changeSchema);
 
 /** Resposta de `GET /audit/accesses`. */
 export const accessesSchema = z.array(accessSchema);
+
+/** Alteração registrada, já validada. */
+export type Change = z.infer<typeof changeSchema>;
+
+/** Acesso registrado, já validado. */
+export type Access = z.infer<typeof accessSchema>;
