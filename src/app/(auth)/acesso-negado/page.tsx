@@ -15,7 +15,7 @@ export default function AccessDeniedPage() {
     return (
         <NoticePage
             title="Seu acesso ainda não foi liberado"
-            message="Fale com o proprietário."
+            message="Fale com o responsável pelo acesso."
             action={{ submit: logoutAction, label: 'Sair e entrar com outra conta' }}
         />
     );

@@ -43,7 +43,7 @@ describe('Página inicial', () => {
         render(await HomePage());
         expect(
             screen.getByText(
-                'Seu acesso está ativo, mas ainda não há painéis liberados. Fale com o proprietário.',
+                'Seu acesso está ativo, mas ainda não há painéis liberados. Fale com o responsável pelo acesso.',
             ),
         ).toBeTruthy();
     });

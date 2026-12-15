@@ -64,7 +64,7 @@ export default async function HomePage() {
             {panels.length === 0 ? (
                 <p className="text-muted-foreground">
                     Seu acesso está ativo, mas ainda não há painéis liberados. Fale com o
-                    proprietário.
+                    responsável pelo acesso.
                 </p>
             ) : (
                 <ul className="grid gap-3 sm:grid-cols-3">
