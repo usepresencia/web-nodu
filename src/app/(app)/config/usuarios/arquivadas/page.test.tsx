@@ -43,7 +43,7 @@ describe('Página de pessoas arquivadas', () => {
             activeCount: 0,
         });
         render(await ArchivedPage());
-        expect(requireRoles).toHaveBeenCalledWith('admin');
+        expect(requireRoles).toHaveBeenCalledWith('owner');
         expect(apiFetch).toHaveBeenCalledWith('/users?archived=true', expect.anything());
         expect(screen.getByText('Ana')).toBeTruthy();
         expect(screen.getByText('caio@presencia.com.br')).toBeTruthy();

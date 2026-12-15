@@ -1,5 +1,5 @@
 /**
- * Tela "Usuários e acessos": lista da equipe e pré-cadastro (só admin).
+ * Tela "Usuários e acessos": lista da equipe e pré-cadastro (só proprietário).
  *
  * @module page
  * @author presencia.com.br
@@ -22,7 +22,7 @@ export default async function UsersPage({
 }: {
     searchParams: Promise<{ restaurada?: string }>;
 }) {
-    await requireRoles('admin');
+    await requireRoles('owner');
     const { restaurada } = await searchParams;
     const { users, activeCount } = await apiFetch('/users?archived=false', usersSchema);
 

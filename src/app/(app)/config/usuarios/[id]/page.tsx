@@ -1,5 +1,5 @@
 /**
- * Tela de acessos de uma pessoa (só admin).
+ * Tela de acessos de uma pessoa (só proprietário).
  *
  * @module page
  * @author presencia.com.br
@@ -16,7 +16,7 @@ export const metadata: Metadata = { title: 'Acessos da pessoa' };
 
 /** Carrega a pessoa ativa pelo id (a API não tem busca individual); 404 se não existir. */
 export default async function UserAccessPage({ params }: { params: Promise<{ id: string }> }) {
-    await requireRoles('admin');
+    await requireRoles('owner');
     const { id } = await params;
     if (!isUuid(id)) notFound();
     const { users } = await apiFetch('/users?archived=false', usersSchema);

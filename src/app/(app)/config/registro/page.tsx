@@ -1,5 +1,5 @@
 /**
- * Tela "Registro do sistema": acessos recentes e, só para admin, alterações.
+ * Tela "Registro do sistema": acessos recentes e, só para proprietário, alterações.
  *
  * @module page
  * @author presencia.com.br
@@ -14,16 +14,16 @@ import { ChangesList } from './_components/changes-list';
 
 export const metadata: Metadata = { title: 'Registro do sistema' };
 
-/** Mostra a aba pedida; quem não é admin sempre vê os acessos. */
+/** Mostra a aba pedida; quem não é proprietário sempre vê os acessos. */
 export default async function RegistryPage({
     searchParams,
 }: {
     searchParams: Promise<{ aba?: string }>;
 }) {
-    const me = await requireRoles('admin', 'strategy');
+    const me = await requireRoles('owner', 'strategy');
     const { aba } = await searchParams;
-    const isAdmin = me.roles.includes('admin');
-    const showChanges = isAdmin && aba === 'alteracoes';
+    const isOwner = me.roles.includes('owner');
+    const showChanges = isOwner && aba === 'alteracoes';
     const tab = 'rounded-full px-3 py-1';
 
     return (
@@ -37,7 +37,7 @@ export default async function RegistryPage({
                 >
                     Acessos
                 </Link>
-                {isAdmin ? (
+                {isOwner ? (
                     <Link
                         href="/config/registro?aba=alteracoes"
                         aria-current={showChanges ? 'page' : undefined}

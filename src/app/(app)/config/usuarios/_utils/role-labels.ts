@@ -8,7 +8,7 @@ import type { Role } from '@/lib/api/schemas/me';
 
 /** Nome de cada papel em português. */
 export const ROLE_LABELS: Record<Role, string> = {
-    admin: 'Administrador',
+    owner: 'Proprietário',
     sales: 'Comercial',
     strategy: 'Estratégico',
     performance: 'Tráfego pago',

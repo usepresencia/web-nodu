@@ -9,7 +9,7 @@ import { z } from 'zod';
 const level = z.enum(['full', 'read']).nullable();
 
 /** Papel de uma pessoa da equipe. */
-export const roleSchema = z.enum(['admin', 'sales', 'strategy', 'performance']);
+export const roleSchema = z.enum(['owner', 'sales', 'strategy', 'performance']);
 
 /** Tela que pode ser escondida de uma pessoa. */
 export const screenSchema = z.enum(['sales', 'operations', 'traffic', 'financial', 'dashboards']);

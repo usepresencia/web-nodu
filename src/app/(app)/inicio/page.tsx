@@ -27,8 +27,8 @@ export default async function HomePage() {
         panel => me.panels[panel] !== null,
     );
 
-    const isAdmin = me.roles.includes('admin');
-    const canSeeLog = isAdmin || me.roles.includes('strategy');
+    const isOwner = me.roles.includes('owner');
+    const canSeeLog = isOwner || me.roles.includes('strategy');
 
     return (
         <main className="mx-auto flex min-h-screen max-w-2xl flex-col gap-6 p-6">
@@ -49,7 +49,7 @@ export default async function HomePage() {
             <h1 className="text-2xl font-semibold">Olá, {me.name}</h1>
             {canSeeLog && (
                 <nav className="flex flex-wrap gap-3">
-                    {isAdmin && (
+                    {isOwner && (
                         <Button asChild variant="outline">
                             <Link href="/config/usuarios">Usuários e acessos</Link>
                         </Button>
@@ -64,7 +64,7 @@ export default async function HomePage() {
             {panels.length === 0 ? (
                 <p className="text-muted-foreground">
                     Seu acesso está ativo, mas ainda não há painéis liberados. Fale com o
-                    administrador.
+                    proprietário.
                 </p>
             ) : (
                 <ul className="grid gap-3 sm:grid-cols-3">

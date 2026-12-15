@@ -1,5 +1,5 @@
 /**
- * Tela de pessoas arquivadas, com a opção de restaurar (só admin).
+ * Tela de pessoas arquivadas, com a opção de restaurar (só proprietário).
  *
  * @module page
  * @author presencia.com.br
@@ -15,7 +15,7 @@ export const metadata: Metadata = { title: 'Pessoas arquivadas' };
 
 /** Lista quem foi arquivado, com nome, e-mail e o botão Restaurar. */
 export default async function ArchivedUsersPage() {
-    await requireRoles('admin');
+    await requireRoles('owner');
     const { users } = await apiFetch('/users?archived=true', usersSchema);
 
     return (

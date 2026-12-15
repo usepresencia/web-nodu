@@ -51,11 +51,11 @@ describe('Tela Registro do sistema', () => {
         vi.clearAllMocks();
     });
 
-    it('RF-023: admin vê as duas abas e a de acessos por padrão', async () => {
-        requireRoles.mockResolvedValue({ roles: ['admin'] });
+    it('RF-023: proprietário vê as duas abas e a de acessos por padrão', async () => {
+        requireRoles.mockResolvedValue({ roles: ['owner'] });
         apiFetch.mockResolvedValue([access(), access({ id: 'a2', profile: null, ipPrefix: null })]);
         await renderPage();
-        expect(requireRoles).toHaveBeenCalledWith('admin', 'strategy');
+        expect(requireRoles).toHaveBeenCalledWith('owner', 'strategy');
         expect(apiFetch).toHaveBeenCalledWith('/audit/accesses', expect.anything());
         expect(screen.getByRole('heading', { name: 'Registro do sistema' })).toBeTruthy();
         expect(screen.getByRole('link', { name: 'Acessos' }).getAttribute('href')).toBe(
@@ -81,8 +81,8 @@ describe('Tela Registro do sistema', () => {
         expect(screen.getByText('Nada registrado ainda.')).toBeTruthy();
     });
 
-    it('RF-025: admin vê as alterações em português e sem as só de ruído', async () => {
-        requireRoles.mockResolvedValue({ roles: ['admin'] });
+    it('RF-025: proprietário vê as alterações em português e sem as só de ruído', async () => {
+        requireRoles.mockResolvedValue({ roles: ['owner'] });
         apiFetch.mockResolvedValue([
             change('c1'),
             change('c2', { actor: null, action: 'insert', before: null, after: { name: 'Caio' } }),
@@ -97,7 +97,7 @@ describe('Tela Registro do sistema', () => {
     });
 
     it('lista vazia mostra o aviso', async () => {
-        requireRoles.mockResolvedValue({ roles: ['admin'] });
+        requireRoles.mockResolvedValue({ roles: ['owner'] });
         apiFetch.mockResolvedValue([]);
         await renderPage('alteracoes');
         expect(screen.getByText('Nada registrado ainda.')).toBeTruthy();
@@ -112,7 +112,7 @@ describe('Tela Registro do sistema', () => {
     });
 
     it('aba desconhecida cai nos acessos', async () => {
-        requireRoles.mockResolvedValue({ roles: ['admin'] });
+        requireRoles.mockResolvedValue({ roles: ['owner'] });
         apiFetch.mockResolvedValue([]);
         await renderPage('qualquer');
         expect(apiFetch).toHaveBeenCalledWith('/audit/accesses', expect.anything());

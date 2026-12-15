@@ -24,14 +24,14 @@ describe('requireRoles', () => {
 
     it('requireRoles responde 404 para quem não tem o papel', async () => {
         requireSession.mockResolvedValue({ roles: ['sales'] });
-        await expect(requireRoles('admin')).rejects.toThrow('NOT_FOUND');
+        await expect(requireRoles('owner')).rejects.toThrow('NOT_FOUND');
         expect(notFound).toHaveBeenCalled();
     });
 
     it('devolve o perfil de quem tem um dos papéis', async () => {
-        const me = { roles: ['strategy', 'admin'] };
+        const me = { roles: ['strategy', 'owner'] };
         requireSession.mockResolvedValue(me);
-        await expect(requireRoles('admin', 'performance')).resolves.toBe(me);
+        await expect(requireRoles('owner', 'performance')).resolves.toBe(me);
         expect(notFound).not.toHaveBeenCalled();
     });
 });

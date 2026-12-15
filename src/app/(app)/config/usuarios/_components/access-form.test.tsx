@@ -43,7 +43,7 @@ describe('AccessForm', () => {
         expect((screen.getByLabelText('Financeiro') as HTMLInputElement).checked).toBe(true);
         expect((screen.getByLabelText('Ativa') as HTMLInputElement).checked).toBe(true);
 
-        fireEvent.click(screen.getByLabelText('Administrador'));
+        fireEvent.click(screen.getByLabelText('Proprietário'));
         fireEvent.click(screen.getByLabelText('Ativa'));
         fireEvent.click(
             screen.getByLabelText('Tráfego pago', { selector: '[name=hiddenScreens]' }),
@@ -53,7 +53,7 @@ describe('AccessForm', () => {
         await waitFor(() => expect(updateUserAccessAction).toHaveBeenCalled());
         const [id, , sent] = updateUserAccessAction.mock.calls[0] as [string, unknown, FormData];
         expect(id).toBe(ID);
-        expect(sent.getAll('roles')).toEqual(['admin', 'sales']);
+        expect(sent.getAll('roles')).toEqual(['owner', 'sales']);
         expect(sent.get('active')).toBeNull();
         expect(sent.getAll('hiddenScreens')).toEqual(['traffic', 'financial']);
         expect(await screen.findByText('Acessos salvos.')).toBeTruthy();
@@ -62,10 +62,10 @@ describe('AccessForm', () => {
     it('recusa da API mantém as marcações que a pessoa fez', async () => {
         updateUserAccessAction.mockResolvedValue({
             ok: false,
-            message: 'Você não pode tirar o seu próprio acesso de administrador.',
+            message: 'Você não pode tirar o seu próprio acesso de proprietário.',
             values: { roles: ['sales'], hiddenScreens: ['financial'] },
         });
-        render(<AccessForm user={{ ...person, roles: ['admin'] }} />);
+        render(<AccessForm user={{ ...person, roles: ['owner'] }} />);
         fireEvent.click(screen.getByLabelText('Ativa'));
         fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
         await screen.findByRole('alert');
@@ -81,16 +81,16 @@ describe('AccessForm', () => {
         });
     });
 
-    it('RN-007: mostra a recusa da API ao tirar o próprio admin', async () => {
+    it('RN-007: mostra a recusa da API ao tirar o próprio proprietário', async () => {
         updateUserAccessAction.mockResolvedValue({
             ok: false,
-            message: 'Você não pode tirar o seu próprio acesso de administrador.',
+            message: 'Você não pode tirar o seu próprio acesso de proprietário.',
         });
-        render(<AccessForm user={{ ...person, roles: ['admin'] }} />);
-        fireEvent.click(screen.getByLabelText('Administrador'));
+        render(<AccessForm user={{ ...person, roles: ['owner'] }} />);
+        fireEvent.click(screen.getByLabelText('Proprietário'));
         fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
         expect((await screen.findByRole('alert')).textContent).toBe(
-            'Você não pode tirar o seu próprio acesso de administrador.',
+            'Você não pode tirar o seu próprio acesso de proprietário.',
         );
     });
 
@@ -156,7 +156,7 @@ describe('AccessForm', () => {
     it('RN-007: recusa ao arquivar a si mesmo aparece no topo', async () => {
         archiveUserAction.mockResolvedValue({
             ok: false,
-            message: 'Você não pode tirar o seu próprio acesso de administrador.',
+            message: 'Você não pode tirar o seu próprio acesso de proprietário.',
         });
         render(<AccessForm user={person} />);
         fireEvent.click(screen.getByRole('button', { name: 'Arquivar pessoa' }));

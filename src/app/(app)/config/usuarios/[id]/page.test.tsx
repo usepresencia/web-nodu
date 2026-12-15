@@ -41,11 +41,11 @@ describe('Página de acessos de uma pessoa', () => {
         vi.clearAllMocks();
     });
 
-    it('RF-009: exige admin e mostra o formulário da pessoa encontrada na lista de ativas', async () => {
+    it('RF-009: exige proprietário e mostra o formulário da pessoa encontrada na lista de ativas', async () => {
         requireRoles.mockResolvedValue({});
         apiFetch.mockResolvedValue({ users: [ana], activeCount: 1 });
         render(await UserAccessPage({ params: Promise.resolve({ id: ID }) }));
-        expect(requireRoles).toHaveBeenCalledWith('admin');
+        expect(requireRoles).toHaveBeenCalledWith('owner');
         expect(apiFetch).toHaveBeenCalledWith('/users?archived=false', expect.anything());
         expect(screen.getByRole('heading', { name: 'Acessos de Ana' })).toBeTruthy();
     });
@@ -66,7 +66,7 @@ describe('Página de acessos de uma pessoa', () => {
         );
     });
 
-    it('sem admin não chama a API', async () => {
+    it('sem proprietário não chama a API', async () => {
         requireRoles.mockRejectedValue(new Error('NEXT_NOT_FOUND'));
         await expect(UserAccessPage({ params: Promise.resolve({ id: ID }) })).rejects.toThrow();
         expect(apiFetch).not.toHaveBeenCalled();

@@ -18,7 +18,7 @@ describe('Página de acesso negado', () => {
         expect(
             screen.getByRole('heading', { name: 'Seu acesso ainda não foi liberado' }),
         ).toBeTruthy();
-        expect(screen.getByText('Fale com o administrador.')).toBeTruthy();
+        expect(screen.getByText('Fale com o proprietário.')).toBeTruthy();
         expect(screen.getByRole('button', { name: 'Sair e entrar com outra conta' })).toBeTruthy();
         expect(screen.queryByRole('link')).toBeNull();
     });

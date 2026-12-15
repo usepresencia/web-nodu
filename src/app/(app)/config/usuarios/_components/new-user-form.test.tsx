@@ -104,7 +104,7 @@ describe('NewUserForm', () => {
     it('erro sem campo (conflito) aparece no topo do formulário', async () => {
         registerUserAction.mockResolvedValue({
             ok: false,
-            message: 'Já existe um perfil com este e-mail. Fale com o administrador.',
+            message: 'Já existe um perfil com este e-mail. Fale com o proprietário.',
         });
         render(<NewUserForm />);
         fireEvent.change(screen.getByLabelText('Nome'), { target: { value: 'Bia' } });
@@ -114,7 +114,7 @@ describe('NewUserForm', () => {
         fireEvent.click(screen.getByRole('button', { name: 'Cadastrar' }));
 
         expect((await screen.findByRole('alert')).textContent).toBe(
-            'Já existe um perfil com este e-mail. Fale com o administrador.',
+            'Já existe um perfil com este e-mail. Fale com o proprietário.',
         );
     });
 });

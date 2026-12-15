@@ -36,10 +36,10 @@ describe('registerUserAction', () => {
         vi.spyOn(console, 'error').mockImplementation(() => undefined);
     });
 
-    it('RF-008: exige admin, envia nome, e-mail e papéis à API e revalida a lista', async () => {
+    it('RF-008: exige proprietário, envia nome, e-mail e papéis à API e revalida a lista', async () => {
         apiSend.mockResolvedValue({});
         await expect(registerUserAction(null, form())).resolves.toEqual({ ok: true });
-        expect(requireRoles).toHaveBeenCalledWith('admin');
+        expect(requireRoles).toHaveBeenCalledWith('owner');
         expect(apiSend).toHaveBeenCalledWith('/users', expect.anything(), {
             method: 'POST',
             body: { name: 'Bia', email: 'bia@presencia.com.br', roles: ['sales', 'strategy'] },
@@ -104,7 +104,7 @@ describe('registerUserAction', () => {
         });
     });
 
-    it('não chama a API sem o papel admin', async () => {
+    it('não chama a API sem o papel owner', async () => {
         requireRoles.mockRejectedValue(new Error('NOT_FOUND'));
         await expect(registerUserAction(null, form())).rejects.toThrow('NOT_FOUND');
         expect(apiSend).not.toHaveBeenCalled();
@@ -113,7 +113,7 @@ describe('registerUserAction', () => {
 
 const accessForm = () => {
     const data = new FormData();
-    data.append('roles', 'admin');
+    data.append('roles', 'owner');
     data.append('roles', 'sales');
     data.set('active', 'on');
     data.append('hiddenScreens', 'financial');
@@ -129,15 +129,15 @@ describe('updateUserAccessAction', () => {
         vi.spyOn(console, 'error').mockImplementation(() => undefined);
     });
 
-    it('RF-009: exige admin, envia papéis, situação e telas ocultas e revalida a lista', async () => {
+    it('RF-009: exige proprietário, envia papéis, situação e telas ocultas e revalida a lista', async () => {
         apiSend.mockResolvedValue({});
         await expect(updateUserAccessAction(ID, null, accessForm())).resolves.toEqual({
             ok: true,
         });
-        expect(requireRoles).toHaveBeenCalledWith('admin');
+        expect(requireRoles).toHaveBeenCalledWith('owner');
         expect(apiSend).toHaveBeenCalledWith(`/users/${ID}`, expect.anything(), {
             method: 'PATCH',
-            body: { roles: ['admin', 'sales'], active: true, hiddenScreens: ['financial'] },
+            body: { roles: ['owner', 'sales'], active: true, hiddenScreens: ['financial'] },
         });
         expect(revalidatePath).toHaveBeenCalledWith('/config/usuarios');
     });
@@ -155,14 +155,14 @@ describe('updateUserAccessAction', () => {
             new ApiError(
                 409,
                 'CONFLICT',
-                'Você não pode tirar o seu próprio acesso de administrador.',
+                'Você não pode tirar o seu próprio acesso de proprietário.',
                 {},
             ),
         );
         await expect(updateUserAccessAction(ID, null, accessForm())).resolves.toEqual({
             ok: false,
-            message: 'Você não pode tirar o seu próprio acesso de administrador.',
-            values: { roles: ['admin', 'sales'], active: ['on'], hiddenScreens: ['financial'] },
+            message: 'Você não pode tirar o seu próprio acesso de proprietário.',
+            values: { roles: ['owner', 'sales'], active: ['on'], hiddenScreens: ['financial'] },
         });
         expect(revalidatePath).not.toHaveBeenCalled();
     });
@@ -175,7 +175,7 @@ describe('updateUserAccessAction', () => {
         });
     });
 
-    it('não chama a API sem o papel admin', async () => {
+    it('não chama a API sem o papel owner', async () => {
         requireRoles.mockRejectedValue(new Error('NOT_FOUND'));
         await expect(updateUserAccessAction(ID, null, accessForm())).rejects.toThrow('NOT_FOUND');
         expect(apiSend).not.toHaveBeenCalled();
@@ -195,7 +195,7 @@ describe('archiveUserAction', () => {
             throw new Error('NEXT_REDIRECT');
         });
         await expect(archiveUserAction(ID)).rejects.toThrow('NEXT_REDIRECT');
-        expect(requireRoles).toHaveBeenCalledWith('admin');
+        expect(requireRoles).toHaveBeenCalledWith('owner');
         expect(apiSend).toHaveBeenCalledWith(`/users/${ID}/archive`, expect.anything(), {
             method: 'POST',
         });
@@ -209,13 +209,13 @@ describe('archiveUserAction', () => {
             new ApiError(
                 409,
                 'CONFLICT',
-                'Você não pode tirar o seu próprio acesso de administrador.',
+                'Você não pode tirar o seu próprio acesso de proprietário.',
                 {},
             ),
         );
         await expect(archiveUserAction(ID)).resolves.toEqual({
             ok: false,
-            message: 'Você não pode tirar o seu próprio acesso de administrador.',
+            message: 'Você não pode tirar o seu próprio acesso de proprietário.',
         });
         expect(redirect).not.toHaveBeenCalled();
     });
@@ -233,7 +233,7 @@ describe('restoreUserAction', () => {
             throw new Error('NEXT_REDIRECT');
         });
         await expect(restoreUserAction(ID)).rejects.toThrow('NEXT_REDIRECT');
-        expect(requireRoles).toHaveBeenCalledWith('admin');
+        expect(requireRoles).toHaveBeenCalledWith('owner');
         expect(apiSend).toHaveBeenCalledWith(`/users/${ID}/restore`, expect.anything(), {
             method: 'POST',
         });
@@ -259,7 +259,7 @@ describe('restoreUserAction', () => {
         expect(redirect).not.toHaveBeenCalled();
     });
 
-    it('não chama a API sem o papel admin', async () => {
+    it('não chama a API sem o papel owner', async () => {
         requireRoles.mockRejectedValue(new Error('NOT_FOUND'));
         await expect(restoreUserAction(ID)).rejects.toThrow('NOT_FOUND');
         expect(apiSend).not.toHaveBeenCalled();
@@ -278,7 +278,7 @@ describe('id da pessoa inválido', () => {
         ['restoreUserAction', () => restoreUserAction('x?y#z')],
     ])('%s recusa id que não é UUID sem chamar a API', async (_name, run) => {
         await expect(run()).resolves.toEqual({ ok: false, message: 'Pessoa não encontrada.' });
-        expect(requireRoles).toHaveBeenCalledWith('admin');
+        expect(requireRoles).toHaveBeenCalledWith('owner');
         expect(apiSend).not.toHaveBeenCalled();
         expect(redirect).not.toHaveBeenCalled();
     });

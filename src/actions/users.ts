@@ -66,12 +66,12 @@ const NOT_FOUND: UserActionState = { ok: false, message: 'Pessoa não encontrada
 const LIST_PATH = '/config/usuarios';
 const ARCHIVED_PATH = '/config/usuarios/arquivadas';
 
-/** Pré-cadastra uma pessoa (só admin) com nome, e-mail e papéis marcados. */
+/** Pré-cadastra uma pessoa (só proprietário) com nome, e-mail e papéis marcados. */
 export async function registerUserAction(
     _previous: UserActionState | null,
     form: FormData,
 ): Promise<UserActionState> {
-    await requireRoles('admin');
+    await requireRoles('owner');
     const body = {
         name: text(form, 'name'),
         email: text(form, 'email'),
@@ -86,13 +86,13 @@ export async function registerUserAction(
     return { ok: true };
 }
 
-/** Salva papéis, situação (caixa Ativa) e telas ocultas de uma pessoa (só admin). */
+/** Salva papéis, situação (caixa Ativa) e telas ocultas de uma pessoa (só proprietário). */
 export async function updateUserAccessAction(
     id: string,
     _previous: UserActionState | null,
     form: FormData,
 ): Promise<UserActionState> {
-    await requireRoles('admin');
+    await requireRoles('owner');
     if (!isUuid(id)) return NOT_FOUND;
     const body = {
         roles: form.getAll('roles').filter(role => typeof role === 'string'),
@@ -108,9 +108,9 @@ export async function updateUserAccessAction(
     return { ok: true };
 }
 
-/** Arquiva uma pessoa (só admin) e volta para a lista da equipe. */
+/** Arquiva uma pessoa (só proprietário) e volta para a lista da equipe. */
 export async function archiveUserAction(id: string): Promise<UserActionState> {
-    await requireRoles('admin');
+    await requireRoles('owner');
     if (!isUuid(id)) return NOT_FOUND;
     try {
         await apiSend(`/users/${encodeURIComponent(id)}/archive`, userSchema, { method: 'POST' });
@@ -122,9 +122,9 @@ export async function archiveUserAction(id: string): Promise<UserActionState> {
     redirect(LIST_PATH);
 }
 
-/** Restaura uma pessoa arquivada (só admin) e volta à lista da equipe com o aviso de restaurada. */
+/** Restaura uma pessoa arquivada (só proprietário) e volta à lista da equipe com o aviso de restaurada. */
 export async function restoreUserAction(id: string): Promise<UserActionState> {
-    await requireRoles('admin');
+    await requireRoles('owner');
     if (!isUuid(id)) return NOT_FOUND;
     try {
         await apiSend(`/users/${encodeURIComponent(id)}/restore`, userSchema, { method: 'POST' });

@@ -60,19 +60,19 @@ describe('Tela de usuários e acessos', () => {
         requireRoles.mockResolvedValue({});
         apiFetch.mockResolvedValue({
             users: [
-                user('6f1c2d3e-4a5b-4c6d-8e7f-901a2b3c4d01', 'Ana', { roles: ['admin', 'sales'] }),
+                user('6f1c2d3e-4a5b-4c6d-8e7f-901a2b3c4d01', 'Ana', { roles: ['owner', 'sales'] }),
                 user('6f1c2d3e-4a5b-4c6d-8e7f-901a2b3c4d02', 'Caio', { pending: true }),
                 user('6f1c2d3e-4a5b-4c6d-8e7f-901a2b3c4d03', 'Davi', { active: false }),
             ],
             activeCount: 2,
         });
         render(await UsersPage(props()));
-        expect(requireRoles).toHaveBeenCalledWith('admin');
+        expect(requireRoles).toHaveBeenCalledWith('owner');
         expect(apiFetch).toHaveBeenCalledWith('/users?archived=false', expect.anything());
         expect(screen.getByRole('heading', { name: 'Usuários e acessos' })).toBeTruthy();
         expect(screen.getByText('2 pessoas ativas')).toBeTruthy();
         const legend = within(screen.getByLabelText('Legenda dos papéis'));
-        for (const label of ['Administrador', 'Comercial', 'Estratégico', 'Tráfego pago']) {
+        for (const label of ['Proprietário', 'Comercial', 'Estratégico', 'Tráfego pago']) {
             expect(legend.getByText(label)).toBeTruthy();
         }
         const links = screen.getAllByRole('link', { name: /@presencia/ });

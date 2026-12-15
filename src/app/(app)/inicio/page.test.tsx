@@ -43,13 +43,13 @@ describe('Página inicial', () => {
         render(await HomePage());
         expect(
             screen.getByText(
-                'Seu acesso está ativo, mas ainda não há painéis liberados. Fale com o administrador.',
+                'Seu acesso está ativo, mas ainda não há painéis liberados. Fale com o proprietário.',
             ),
         ).toBeTruthy();
     });
 
     it.each([
-        ['admin', ['admin'], true, true],
+        ['owner', ['owner'], true, true],
         ['strategy', ['strategy'], false, true],
         ['sales', ['sales'], false, false],
     ])('RF-010: links de administração para %s', async (_name, roles, users, log) => {

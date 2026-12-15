@@ -13,12 +13,12 @@ describe('Checkbox', () => {
     it('Checkbox marcado envia o valor no formulário', () => {
         render(
             <form data-testid="form">
-                <Checkbox name="roles" value="admin" defaultChecked aria-label="Administrador" />
+                <Checkbox name="roles" value="owner" defaultChecked aria-label="Proprietário" />
                 <Checkbox name="roles" value="sales" aria-label="Vendas" />
             </form>,
         );
         const data = new FormData(screen.getByTestId('form') as HTMLFormElement);
-        expect(data.getAll('roles')).toEqual(['admin']);
+        expect(data.getAll('roles')).toEqual(['owner']);
     });
 
     it('é uma caixa de seleção nativa com a classe recebida', () => {
