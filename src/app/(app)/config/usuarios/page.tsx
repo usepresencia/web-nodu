@@ -10,6 +10,7 @@ import { requireRoles } from '@/lib/auth/require-roles';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { NewUserForm } from './_components/new-user-form';
+import { RestoredNotice } from './_components/restored-notice';
 import { UsersTable } from './_components/users-table';
 import { ROLE_LABELS, ROLES } from './_utils/role-labels';
 
@@ -28,7 +29,7 @@ export default async function UsersPage({
     return (
         <main className="mx-auto flex min-h-screen max-w-2xl flex-col gap-6 p-6">
             <h1 className="text-2xl font-semibold">Usuários e acessos</h1>
-            {restaurada === '1' && <p role="status">Pessoa restaurada.</p>}
+            <RestoredNotice show={restaurada === '1'} />
             <p className="text-muted-foreground">
                 {activeCount} {activeCount === 1 ? 'pessoa ativa' : 'pessoas ativas'}
             </p>

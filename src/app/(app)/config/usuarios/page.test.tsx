@@ -13,6 +13,13 @@ const apiFetch = vi.fn();
 vi.mock('@/lib/auth/require-roles', () => ({ requireRoles }));
 vi.mock('@/lib/api/client', () => ({ apiFetch }));
 vi.mock('@/actions/users', () => ({ registerUserAction: vi.fn() }));
+const notice = vi.fn();
+vi.mock('./_components/restored-notice', () => ({
+    RestoredNotice: (props: { show: boolean }) => {
+        notice(props);
+        return <p role="status" />;
+    },
+}));
 
 const { default: UsersPage } = await import('./page');
 
@@ -87,13 +94,14 @@ describe('Tela de usuários e acessos', () => {
         expect(apiFetch).not.toHaveBeenCalled();
     });
 
-    it('RF-061: depois de restaurar mostra o aviso acessível; sem o parâmetro, nada', async () => {
+    it('RF-061: a página entrega a região de status e o pedido do aviso ao componente', async () => {
         requireRoles.mockResolvedValue({});
         apiFetch.mockResolvedValue({ users: [], activeCount: 0 });
-        const { unmount } = render(await UsersPage(props()));
-        expect(screen.queryByRole('status')).toBeNull();
-        unmount();
         render(await UsersPage(props('1')));
-        expect(screen.getByRole('status').textContent).toBe('Pessoa restaurada.');
+        expect(screen.getByRole('status').textContent).toBe('');
+        expect(notice).toHaveBeenLastCalledWith({ show: true });
+        cleanup();
+        render(await UsersPage(props()));
+        expect(notice).toHaveBeenLastCalledWith({ show: false });
     });
 });
