@@ -72,7 +72,7 @@ describe('Tela de usuários e acessos', () => {
         expect(screen.getByRole('heading', { name: 'Usuários e acessos' })).toBeTruthy();
         expect(screen.getByText('2 pessoas ativas')).toBeTruthy();
         const legend = within(screen.getByLabelText('Legenda dos papéis'));
-        for (const label of ['Admin', 'Comercial', 'Estratégia', 'Performance']) {
+        for (const label of ['Administrador', 'Comercial', 'Estratégico', 'Tráfego pago']) {
             expect(legend.getByText(label)).toBeTruthy();
         }
         const links = screen.getAllByRole('link', { name: /@presencia/ });

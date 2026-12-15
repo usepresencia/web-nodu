@@ -8,10 +8,10 @@ import type { Role } from '@/lib/api/schemas/me';
 
 /** Nome de cada papel em português. */
 export const ROLE_LABELS: Record<Role, string> = {
-    admin: 'Admin',
+    admin: 'Administrador',
     sales: 'Comercial',
-    strategy: 'Estratégia',
-    performance: 'Performance',
+    strategy: 'Estratégico',
+    performance: 'Tráfego pago',
 };
 
 /** Papéis na ordem em que a legenda e o formulário os mostram. */

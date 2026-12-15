@@ -43,9 +43,11 @@ describe('AccessForm', () => {
         expect((screen.getByLabelText('Financeiro') as HTMLInputElement).checked).toBe(true);
         expect((screen.getByLabelText('Ativa') as HTMLInputElement).checked).toBe(true);
 
-        fireEvent.click(screen.getByLabelText('Admin'));
+        fireEvent.click(screen.getByLabelText('Administrador'));
         fireEvent.click(screen.getByLabelText('Ativa'));
-        fireEvent.click(screen.getByLabelText('Tráfego pago'));
+        fireEvent.click(
+            screen.getByLabelText('Tráfego pago', { selector: '[name=hiddenScreens]' }),
+        );
         fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
 
         await waitFor(() => expect(updateUserAccessAction).toHaveBeenCalled());
@@ -85,7 +87,7 @@ describe('AccessForm', () => {
             message: 'Você não pode tirar o seu próprio acesso de administrador.',
         });
         render(<AccessForm user={{ ...person, roles: ['admin'] }} />);
-        fireEvent.click(screen.getByLabelText('Admin'));
+        fireEvent.click(screen.getByLabelText('Administrador'));
         fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
         expect((await screen.findByRole('alert')).textContent).toBe(
             'Você não pode tirar o seu próprio acesso de administrador.',
