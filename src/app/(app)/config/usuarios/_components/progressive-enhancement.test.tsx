@@ -22,13 +22,16 @@ function serverAction(fn: (...args: unknown[]) => unknown = vi.fn()) {
 }
 
 vi.mock('@/actions/users', () => ({
-    registerUserAction: serverAction(),
+    inviteUserAction: serverAction(),
+    resendInvitationAction: serverAction(),
+    cancelInvitationAction: serverAction(),
     updateUserAccessAction: serverAction(),
     archiveUserAction: vi.fn(),
 }));
 
 const { NewUserForm } = await import('./new-user-form');
 const { AccessForm } = await import('./access-form');
+const { PendingInvitations } = await import('./pending-invitations');
 
 const person = {
     id: '6f1c2d3e-4a5b-4c6d-8e7f-901a2b3c4d01',
@@ -38,13 +41,13 @@ const person = {
     active: true,
     archivedAt: null,
     hiddenScreens: [],
-    pending: false,
+    identityId: null,
 };
 
 const formTag = (html: string) => /<form[^>]*>/.exec(html)?.[0] ?? '';
 
 describe('envio progressivo (HTML do servidor)', () => {
-    it('cadastro: o formulário faz POST para a Server Action, nunca GET nem javascript:', () => {
+    it('convite: o formulário faz POST para a Server Action, nunca GET nem javascript:', () => {
         const tag = formTag(renderToString(<NewUserForm />));
         expect(tag).toContain('method="POST"');
         expect(tag).toContain('action="/_acao"');
@@ -56,5 +59,21 @@ describe('envio progressivo (HTML do servidor)', () => {
         expect(tag).toContain('method="POST"');
         expect(tag).toContain('action="/_acao"');
         expect(tag).not.toContain('javascript:');
+    });
+
+    it('convites pendentes: Reenviar e Cancelar fazem POST para a Server Action', () => {
+        const html = renderToString(
+            <PendingInvitations
+                invitations={[
+                    { id: 'c1', email: 'a@b.c', roleLabel: 'Comercial', validity: 'expirado' },
+                ]}
+            />,
+        );
+        const tags = html.match(/<form[^>]*>/g) ?? [];
+        expect(tags).toHaveLength(2);
+        for (const tag of tags) {
+            expect(tag).toContain('method="POST"');
+            expect(tag).toContain('action="/_acao"');
+        }
     });
 });

@@ -16,7 +16,8 @@ export const userSchema = z.object({
     active: z.boolean(),
     archivedAt: z.string().nullable(),
     hiddenScreens: z.array(screenSchema),
-    pending: z.boolean(),
+    /** A pessoa no login central; nulo para quem ainda não entrou depois da troca de login. */
+    identityId: z.uuid().nullable(),
 });
 
 /** Resposta de `GET /users`: as pessoas e quantas estão ativas. */

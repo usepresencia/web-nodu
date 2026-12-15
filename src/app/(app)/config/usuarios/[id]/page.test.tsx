@@ -32,7 +32,7 @@ const ana = {
     active: true,
     archivedAt: null,
     hiddenScreens: [],
-    pending: false,
+    identityId: null,
 };
 
 describe('Página de acessos de uma pessoa', () => {

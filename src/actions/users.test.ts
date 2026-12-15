@@ -1,5 +1,5 @@
 /**
- * Testes da ação de cadastro de pessoa.
+ * Testes das ações de usuários: convite e acesso pelo login central, detalhes da NODU na api-nodu.
  *
  * @module users.test
  * @author presencia.com.br
@@ -11,191 +11,246 @@ const requireRoles = vi.fn();
 const apiSend = vi.fn();
 const revalidatePath = vi.fn();
 const redirect = vi.fn();
+const auth = {
+    invite: vi.fn(),
+    resend: vi.fn(),
+    cancel: vi.fn(),
+    changeMember: vi.fn(),
+};
+const accessManagement = vi.fn(() => auth);
 vi.mock('server-only', () => ({}));
 vi.mock('@/lib/auth/require-roles', () => ({ requireRoles }));
 vi.mock('@/lib/api/client', () => ({ apiSend }));
+vi.mock('@/lib/auth/current-session', () => ({ accessToken: async () => 'tok' }));
+vi.mock('@/lib/auth/access-management', () => ({
+    accessManagement,
+    AUTH_UNAVAILABLE_MESSAGE: 'Não foi possível falar com o login central. Tente de novo.',
+}));
 vi.mock('next/cache', () => ({ revalidatePath }));
 vi.mock('next/navigation', () => ({ redirect }));
 
-const { registerUserAction, updateUserAccessAction, archiveUserAction, restoreUserAction } =
-    await import('./users');
+const {
+    inviteUserAction,
+    updateUserAccessAction,
+    archiveUserAction,
+    restoreUserAction,
+    resendInvitationAction,
+    cancelInvitationAction,
+} = await import('./users');
 
-const form = () => {
+const ID = '6f1c2d3e-4a5b-4c6d-8e7f-901a2b3c4d01';
+const IDENTITY = '0b1c2d3e-4a5b-4c6d-8e7f-901a2b3c4d99';
+const INVITATION = '1a1c2d3e-4a5b-4c6d-8e7f-901a2b3c4d55';
+const unavailable = () =>
+    new ApiError(
+        503,
+        'AUTH_UNAVAILABLE',
+        'Não foi possível falar com o login central. Tente de novo.',
+    );
+const lastOwner = () =>
+    new ApiError(409, 'LAST_OWNER', 'O workspace precisa manter pelo menos um proprietário ativo.');
+
+const inviteForm = (overrides: Record<string, string> = {}) => {
     const data = new FormData();
-    data.set('name', 'Bia');
-    data.set('email', 'bia@presencia.com.br');
-    data.append('roles', 'sales');
-    data.append('roles', 'strategy');
+    const fields = {
+        name: 'Bia Souza',
+        email: 'Bia@Presencia.com.br',
+        role: 'strategy',
+        ...overrides,
+    };
+    Object.entries(fields).forEach(([key, value]) => data.set(key, value));
     return data;
 };
 
-describe('registerUserAction', () => {
-    beforeEach(() => {
-        vi.clearAllMocks();
-        requireRoles.mockResolvedValue({});
-        vi.spyOn(console, 'error').mockImplementation(() => undefined);
-    });
-
-    it('RF-008: exige proprietário, envia nome, e-mail e papéis à API e revalida a lista', async () => {
-        apiSend.mockResolvedValue({});
-        await expect(registerUserAction(null, form())).resolves.toEqual({ ok: true });
-        expect(requireRoles).toHaveBeenCalledWith('owner');
-        expect(apiSend).toHaveBeenCalledWith('/users', expect.anything(), {
-            method: 'POST',
-            body: { name: 'Bia', email: 'bia@presencia.com.br', roles: ['sales', 'strategy'] },
-        });
-        expect(revalidatePath).toHaveBeenCalledWith('/config/usuarios');
-    });
-
-    it('RF-008: erro da API volta com a mensagem e os erros por campo', async () => {
-        apiSend.mockRejectedValue(
-            new ApiError(400, 'VALIDATION_ERROR', 'Dados inválidos', {
-                email: ['E-mail inválido'],
-            }),
-        );
-        await expect(registerUserAction(null, form())).resolves.toEqual({
-            ok: false,
-            message: 'Dados inválidos',
-            fieldErrors: { email: ['E-mail inválido'] },
-            values: {
-                name: ['Bia'],
-                email: ['bia@presencia.com.br'],
-                roles: ['sales', 'strategy'],
-            },
-        });
-        expect(revalidatePath).not.toHaveBeenCalled();
-    });
-
-    it('PROFILE_NAME_INVALID aparece junto do campo Nome', async () => {
-        apiSend.mockRejectedValue(
-            new ApiError(400, 'PROFILE_NAME_INVALID', 'O nome precisa ter de 2 a 80 caracteres.'),
-        );
-        await expect(registerUserAction(null, form())).resolves.toMatchObject({
-            ok: false,
-            fieldErrors: { name: ['O nome precisa ter de 2 a 80 caracteres.'] },
-        });
-    });
-
-    it('resposta fora do contrato não mostra o caminho da API', async () => {
-        apiSend.mockRejectedValue(
-            new ApiError(502, 'INVALID_RESPONSE', 'Resposta inesperada de /users'),
-        );
-        await expect(registerUserAction(null, form())).resolves.toMatchObject({
-            ok: false,
-            message: 'Não foi possível concluir esta operação.',
-        });
-    });
-
-    it('403 da API volta como mensagem', async () => {
-        apiSend.mockRejectedValue(
-            new ApiError(403, 'FORBIDDEN', 'Você não tem acesso a esta funcionalidade.'),
-        );
-        await expect(registerUserAction(null, form())).resolves.toMatchObject({
-            ok: false,
-            message: 'Você não tem acesso a esta funcionalidade.',
-        });
-    });
-
-    it('erro inesperado vira a mensagem genérica', async () => {
-        apiSend.mockRejectedValue(new Error('rede'));
-        await expect(registerUserAction(null, form())).resolves.toMatchObject({
-            ok: false,
-            message: 'Não foi possível concluir esta operação.',
-        });
-    });
-
-    it('não chama a API sem o papel owner', async () => {
-        requireRoles.mockRejectedValue(new Error('NOT_FOUND'));
-        await expect(registerUserAction(null, form())).rejects.toThrow('NOT_FOUND');
-        expect(apiSend).not.toHaveBeenCalled();
-    });
-});
-
-const accessForm = () => {
+const accessForm = (roles: string[], active = true) => {
     const data = new FormData();
-    data.append('roles', 'owner');
-    data.append('roles', 'sales');
-    data.set('active', 'on');
+    roles.forEach(role => data.append('roles', role));
+    if (active) data.set('active', 'on');
     data.append('hiddenScreens', 'financial');
     return data;
 };
 
-const ID = '6f1c2d3e-4a5b-4c6d-8e7f-901a2b3c4d01';
+beforeEach(() => {
+    vi.clearAllMocks();
+    requireRoles.mockResolvedValue({});
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+});
 
-describe('updateUserAccessAction', () => {
-    beforeEach(() => {
-        vi.clearAllMocks();
-        requireRoles.mockResolvedValue({});
-        vi.spyOn(console, 'error').mockImplementation(() => undefined);
-    });
-
-    it('RF-009: exige proprietário, envia papéis, situação e telas ocultas e revalida a lista', async () => {
-        apiSend.mockResolvedValue({});
-        await expect(updateUserAccessAction(ID, null, accessForm())).resolves.toEqual({
+describe('inviteUserAction', () => {
+    it('convidar chama o auth com o papel e mostra "Convite enviado."', async () => {
+        auth.invite.mockResolvedValue({ id: INVITATION, emailSent: true });
+        await expect(inviteUserAction(null, inviteForm())).resolves.toEqual({
             ok: true,
+            message: 'Convite enviado.',
         });
         expect(requireRoles).toHaveBeenCalledWith('owner');
-        expect(apiSend).toHaveBeenCalledWith(`/users/${ID}`, expect.anything(), {
-            method: 'PATCH',
-            body: { roles: ['owner', 'sales'], active: true, hiddenScreens: ['financial'] },
+        expect(accessManagement).toHaveBeenCalledWith('tok');
+        expect(auth.invite).toHaveBeenCalledWith({
+            name: 'Bia Souza',
+            email: 'bia@presencia.com.br',
+            role: 'strategy',
         });
+        expect(apiSend).not.toHaveBeenCalled();
         expect(revalidatePath).toHaveBeenCalledWith('/config/usuarios');
     });
 
-    it('RF-009: caixa Ativa desmarcada envia active false', async () => {
-        apiSend.mockResolvedValue({});
-        const data = accessForm();
-        data.delete('active');
-        await updateUserAccessAction(ID, null, data);
-        expect(apiSend.mock.calls[0]![2].body.active).toBe(false);
+    it('convite criado sem e-mail avisa para reenviar', async () => {
+        auth.invite.mockResolvedValue({ id: INVITATION, emailSent: false });
+        await expect(inviteUserAction(null, inviteForm())).resolves.toEqual({
+            ok: true,
+            message: 'Convite criado, mas o e-mail não saiu. Use Reenviar nos convites pendentes.',
+        });
     });
 
-    it('RN-007: a recusa 409 da API volta como mensagem', async () => {
+    it.each([
+        [{ name: 'B' }, 'name', 'O nome precisa ter de 2 a 80 caracteres.'],
+        [{ email: 'bia@' }, 'email', 'Informe um e-mail válido.'],
+        [{ role: 'admin' }, 'role', 'Escolha o papel da pessoa.'],
+    ])('valida antes de chamar o auth (%j)', async (overrides, field, message) => {
+        const result = await inviteUserAction(null, inviteForm(overrides));
+        expect(result).toMatchObject({
+            ok: false,
+            message: 'Revise as informações e tente novamente.',
+            fieldErrors: { [field]: [message] },
+        });
+        expect(auth.invite).not.toHaveBeenCalled();
+    });
+
+    it('auth indisponível ao convidar mostra a mensagem e mantém os campos', async () => {
+        auth.invite.mockRejectedValue(unavailable());
+        await expect(inviteUserAction(null, inviteForm())).resolves.toEqual({
+            ok: false,
+            message: 'Não foi possível falar com o login central. Tente de novo.',
+            values: { name: ['Bia Souza'], email: ['Bia@Presencia.com.br'], role: ['strategy'] },
+        });
+        expect(revalidatePath).not.toHaveBeenCalled();
+    });
+
+    it('recusa do auth (já tem acesso) volta com a mensagem dele', async () => {
+        auth.invite.mockRejectedValue(
+            new ApiError(409, 'ALREADY_MEMBER', 'Esta pessoa já tem acesso.'),
+        );
+        await expect(inviteUserAction(null, inviteForm())).resolves.toMatchObject({
+            ok: false,
+            message: 'Esta pessoa já tem acesso.',
+        });
+    });
+
+    it('não chama o auth sem o papel owner', async () => {
+        requireRoles.mockRejectedValue(new Error('NEXT_NOT_FOUND'));
+        await expect(inviteUserAction(null, inviteForm())).rejects.toThrow('NEXT_NOT_FOUND');
+        expect(auth.invite).not.toHaveBeenCalled();
+    });
+});
+
+describe('updateUserAccessAction', () => {
+    it('RF-009: muda o vínculo no auth com o papel principal e depois salva na NODU', async () => {
+        auth.changeMember.mockResolvedValue({});
+        apiSend.mockResolvedValue({});
+        await expect(
+            updateUserAccessAction(ID, IDENTITY, null, accessForm(['sales', 'strategy'])),
+        ).resolves.toEqual({ ok: true });
+        expect(auth.changeMember).toHaveBeenCalledWith(IDENTITY, {
+            role: 'strategy',
+            status: 'active',
+        });
+        expect(apiSend).toHaveBeenCalledWith(`/users/${ID}`, expect.anything(), {
+            method: 'PATCH',
+            body: { roles: ['sales', 'strategy'], active: true, hiddenScreens: ['financial'] },
+        });
+        expect(auth.changeMember.mock.invocationCallOrder[0]).toBeLessThan(
+            apiSend.mock.invocationCallOrder[0]!,
+        );
+        expect(revalidatePath).toHaveBeenCalledWith('/config/usuarios');
+    });
+
+    it('caixa Ativa desmarcada desativa no auth', async () => {
+        auth.changeMember.mockResolvedValue({});
+        apiSend.mockResolvedValue({});
+        await updateUserAccessAction(ID, IDENTITY, null, accessForm(['sales'], false));
+        expect(auth.changeMember).toHaveBeenCalledWith(IDENTITY, {
+            role: 'sales',
+            status: 'disabled',
+        });
+    });
+
+    it('sem papéis marcados muda só a situação no auth', async () => {
+        auth.changeMember.mockResolvedValue({});
+        apiSend.mockResolvedValue({});
+        await updateUserAccessAction(ID, IDENTITY, null, accessForm([]));
+        expect(auth.changeMember).toHaveBeenCalledWith(IDENTITY, { status: 'active' });
+    });
+
+    it('salvar acessos com recusa do auth (LAST_OWNER) mostra a mensagem do auth e não chama a api-nodu', async () => {
+        auth.changeMember.mockRejectedValue(lastOwner());
+        await expect(
+            updateUserAccessAction(ID, IDENTITY, null, accessForm(['sales'], false)),
+        ).resolves.toMatchObject({
+            ok: false,
+            message: 'O workspace precisa manter pelo menos um proprietário ativo.',
+        });
+        expect(apiSend).not.toHaveBeenCalled();
+        expect(revalidatePath).not.toHaveBeenCalled();
+    });
+
+    it('auth indisponível ao salvar não grava nada na NODU', async () => {
+        auth.changeMember.mockRejectedValue(unavailable());
+        await expect(
+            updateUserAccessAction(ID, IDENTITY, null, accessForm(['sales'])),
+        ).resolves.toMatchObject({
+            ok: false,
+            message: 'Não foi possível falar com o login central. Tente de novo.',
+        });
+        expect(apiSend).not.toHaveBeenCalled();
+    });
+
+    it('pessoa sem login no auth (identityId nulo) salva só na NODU', async () => {
+        apiSend.mockResolvedValue({});
+        await expect(
+            updateUserAccessAction(ID, null, null, accessForm(['sales'])),
+        ).resolves.toEqual({ ok: true });
+        expect(auth.changeMember).not.toHaveBeenCalled();
+        expect(apiSend).toHaveBeenCalled();
+    });
+
+    it('recusa da api-nodu depois do auth volta como mensagem', async () => {
+        auth.changeMember.mockResolvedValue({});
         apiSend.mockRejectedValue(
             new ApiError(
                 409,
                 'CONFLICT',
                 'Você não pode tirar o seu próprio acesso de proprietário.',
-                {},
             ),
         );
-        await expect(updateUserAccessAction(ID, null, accessForm())).resolves.toEqual({
+        await expect(
+            updateUserAccessAction(ID, IDENTITY, null, accessForm(['sales'])),
+        ).resolves.toMatchObject({
             ok: false,
             message: 'Você não pode tirar o seu próprio acesso de proprietário.',
-            values: { roles: ['owner', 'sales'], active: ['on'], hiddenScreens: ['financial'] },
-        });
-        expect(revalidatePath).not.toHaveBeenCalled();
-    });
-
-    it('erro inesperado vira a mensagem genérica', async () => {
-        apiSend.mockRejectedValue(new Error('rede'));
-        await expect(updateUserAccessAction(ID, null, accessForm())).resolves.toMatchObject({
-            ok: false,
-            message: 'Não foi possível concluir esta operação.',
         });
     });
 
-    it('não chama a API sem o papel owner', async () => {
-        requireRoles.mockRejectedValue(new Error('NOT_FOUND'));
-        await expect(updateUserAccessAction(ID, null, accessForm())).rejects.toThrow('NOT_FOUND');
-        expect(apiSend).not.toHaveBeenCalled();
-    });
+    it.each([
+        ['id', 'x', IDENTITY],
+        ['identityId', ID, 'x'],
+    ])(
+        '%s inválido não chama nada e responde que a pessoa não foi encontrada',
+        async (_n, id, identity) => {
+            await expect(
+                updateUserAccessAction(id, identity, null, accessForm(['sales'])),
+            ).resolves.toEqual({ ok: false, message: 'Pessoa não encontrada.' });
+            expect(auth.changeMember).not.toHaveBeenCalled();
+            expect(apiSend).not.toHaveBeenCalled();
+        },
+    );
 });
 
-describe('archiveUserAction', () => {
-    beforeEach(() => {
-        vi.clearAllMocks();
-        requireRoles.mockResolvedValue({});
-        vi.spyOn(console, 'error').mockImplementation(() => undefined);
-    });
-
-    it('RF-061: arquiva, revalida as duas listas e volta para a lista', async () => {
+describe('archiveUserAction e restoreUserAction', () => {
+    it('RF-061: arquivar desativa no auth, arquiva na NODU, revalida e volta para a lista', async () => {
+        auth.changeMember.mockResolvedValue({});
         apiSend.mockResolvedValue({});
-        redirect.mockImplementation(() => {
-            throw new Error('NEXT_REDIRECT');
-        });
-        await expect(archiveUserAction(ID)).rejects.toThrow('NEXT_REDIRECT');
-        expect(requireRoles).toHaveBeenCalledWith('owner');
+        await archiveUserAction(ID, IDENTITY);
+        expect(auth.changeMember).toHaveBeenCalledWith(IDENTITY, { status: 'disabled' });
         expect(apiSend).toHaveBeenCalledWith(`/users/${ID}/archive`, expect.anything(), {
             method: 'POST',
         });
@@ -204,99 +259,96 @@ describe('archiveUserAction', () => {
         expect(redirect).toHaveBeenCalledWith('/config/usuarios');
     });
 
-    it('RN-007: recusa da API volta como mensagem, sem redirecionar', async () => {
-        apiSend.mockRejectedValue(
-            new ApiError(
-                409,
-                'CONFLICT',
-                'Você não pode tirar o seu próprio acesso de proprietário.',
-                {},
-            ),
-        );
-        await expect(archiveUserAction(ID)).resolves.toEqual({
+    it('arquivar com recusa do auth não arquiva na NODU', async () => {
+        auth.changeMember.mockRejectedValue(lastOwner());
+        await expect(archiveUserAction(ID, IDENTITY)).resolves.toMatchObject({
             ok: false,
-            message: 'Você não pode tirar o seu próprio acesso de proprietário.',
+            message: 'O workspace precisa manter pelo menos um proprietário ativo.',
         });
+        expect(apiSend).not.toHaveBeenCalled();
         expect(redirect).not.toHaveBeenCalled();
     });
-});
 
-describe('restoreUserAction', () => {
-    beforeEach(() => {
-        vi.clearAllMocks();
-        requireRoles.mockResolvedValue({});
-    });
-
-    it('RF-061: restaura e revalida as duas listas', async () => {
+    it('RF-061: restaurar reativa no auth, restaura na NODU e volta com o aviso', async () => {
+        auth.changeMember.mockResolvedValue({});
         apiSend.mockResolvedValue({});
-        redirect.mockImplementation(() => {
-            throw new Error('NEXT_REDIRECT');
-        });
-        await expect(restoreUserAction(ID)).rejects.toThrow('NEXT_REDIRECT');
-        expect(requireRoles).toHaveBeenCalledWith('owner');
+        await restoreUserAction(ID, IDENTITY);
+        expect(auth.changeMember).toHaveBeenCalledWith(IDENTITY, { status: 'active' });
         expect(apiSend).toHaveBeenCalledWith(`/users/${ID}/restore`, expect.anything(), {
             method: 'POST',
         });
-        expect(revalidatePath).toHaveBeenCalledWith('/config/usuarios');
-        expect(revalidatePath).toHaveBeenCalledWith('/config/usuarios/arquivadas');
-    });
-
-    it('RF-061: depois de restaurar volta à lista com o aviso de pessoa restaurada', async () => {
-        apiSend.mockResolvedValue({});
-        redirect.mockImplementation(() => {
-            throw new Error('NEXT_REDIRECT');
-        });
-        await expect(restoreUserAction(ID)).rejects.toThrow('NEXT_REDIRECT');
         expect(redirect).toHaveBeenCalledWith('/config/usuarios?restaurada=1');
     });
 
-    it('recusa da API volta como mensagem, sem redirecionar', async () => {
-        apiSend.mockRejectedValue(new ApiError(404, 'NOT_FOUND', 'Pessoa não encontrada.'));
-        await expect(restoreUserAction(ID)).resolves.toEqual({
+    it('restaurar com o auth indisponível não restaura na NODU', async () => {
+        auth.changeMember.mockRejectedValue(unavailable());
+        await expect(restoreUserAction(ID, IDENTITY)).resolves.toMatchObject({ ok: false });
+        expect(apiSend).not.toHaveBeenCalled();
+    });
+
+    it('ids inválidos não chamam nada', async () => {
+        await expect(archiveUserAction('x', IDENTITY)).resolves.toEqual({
             ok: false,
             message: 'Pessoa não encontrada.',
         });
-        expect(redirect).not.toHaveBeenCalled();
-    });
-
-    it('não chama a API sem o papel owner', async () => {
-        requireRoles.mockRejectedValue(new Error('NOT_FOUND'));
-        await expect(restoreUserAction(ID)).rejects.toThrow('NOT_FOUND');
-        expect(apiSend).not.toHaveBeenCalled();
+        await expect(restoreUserAction(ID, 'x')).resolves.toEqual({
+            ok: false,
+            message: 'Pessoa não encontrada.',
+        });
+        expect(auth.changeMember).not.toHaveBeenCalled();
     });
 });
 
-describe('id da pessoa inválido', () => {
-    beforeEach(() => {
-        vi.clearAllMocks();
-        requireRoles.mockResolvedValue({});
-    });
-
-    it.each([
-        ['updateUserAccessAction', () => updateUserAccessAction('../x', null, accessForm())],
-        ['archiveUserAction', () => archiveUserAction('../x')],
-        ['restoreUserAction', () => restoreUserAction('x?y#z')],
-    ])('%s recusa id que não é UUID sem chamar a API', async (_name, run) => {
-        await expect(run()).resolves.toEqual({ ok: false, message: 'Pessoa não encontrada.' });
+describe('convites pendentes', () => {
+    it('reenviar chama o auth e confirma o envio', async () => {
+        auth.resend.mockResolvedValue({ id: INVITATION, emailSent: true });
+        await expect(resendInvitationAction(INVITATION)).resolves.toEqual({
+            ok: true,
+            message: 'Convite reenviado.',
+        });
         expect(requireRoles).toHaveBeenCalledWith('owner');
-        expect(apiSend).not.toHaveBeenCalled();
-        expect(redirect).not.toHaveBeenCalled();
-    });
-});
-
-describe('id inválido nas ações de arquivar e restaurar', () => {
-    beforeEach(() => {
-        vi.clearAllMocks();
-        requireRoles.mockResolvedValue({});
+        expect(auth.resend).toHaveBeenCalledWith(INVITATION);
+        expect(revalidatePath).toHaveBeenCalledWith('/config/usuarios');
     });
 
-    it('não chama a API e responde que a pessoa não foi encontrada', async () => {
-        for (const action of [archiveUserAction, restoreUserAction]) {
-            await expect(action('../x')).resolves.toEqual({
-                ok: false,
-                message: 'Pessoa não encontrada.',
-            });
-        }
-        expect(apiSend).not.toHaveBeenCalled();
+    it('reenviar antes de 60 s mostra a mensagem do auth', async () => {
+        auth.resend.mockRejectedValue(
+            new ApiError(429, 'INVITATION_COOLDOWN', 'Aguarde um minuto para reenviar o convite.'),
+        );
+        await expect(resendInvitationAction(INVITATION)).resolves.toEqual({
+            ok: false,
+            message: 'Aguarde um minuto para reenviar o convite.',
+        });
+    });
+
+    it('reenvio sem e-mail avisa', async () => {
+        auth.resend.mockResolvedValue({ id: INVITATION, emailSent: false });
+        await expect(resendInvitationAction(INVITATION)).resolves.toEqual({
+            ok: false,
+            message: 'O convite foi renovado, mas o e-mail não saiu. Tente de novo mais tarde.',
+        });
+    });
+
+    it('cancelar chama o auth e revalida a lista', async () => {
+        auth.cancel.mockResolvedValue(undefined);
+        await expect(cancelInvitationAction(INVITATION)).resolves.toEqual({
+            ok: true,
+            message: 'Convite cancelado.',
+        });
+        expect(auth.cancel).toHaveBeenCalledWith(INVITATION);
+        expect(revalidatePath).toHaveBeenCalledWith('/config/usuarios');
+    });
+
+    it('id de convite inválido não chama o auth', async () => {
+        await expect(cancelInvitationAction('x')).resolves.toEqual({
+            ok: false,
+            message: 'Convite não encontrado.',
+        });
+        await expect(resendInvitationAction('x')).resolves.toEqual({
+            ok: false,
+            message: 'Convite não encontrado.',
+        });
+        expect(auth.cancel).not.toHaveBeenCalled();
+        expect(auth.resend).not.toHaveBeenCalled();
     });
 });

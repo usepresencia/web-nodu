@@ -24,7 +24,7 @@ const archived = (id: string, name: string) => ({
     active: false,
     archivedAt: '2026-12-01T10:00:00.000Z',
     hiddenScreens: [],
-    pending: false,
+    identityId: null,
 });
 
 describe('Página de pessoas arquivadas', () => {

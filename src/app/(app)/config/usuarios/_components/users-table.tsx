@@ -25,11 +25,6 @@ export function UsersTable({ users }: { users: z.infer<typeof userSchema>[] }) {
                             {user.roles.map(role => (
                                 <span key={role}>{ROLE_LABELS[role]}</span>
                             ))}
-                            {user.pending && (
-                                <span className="bg-secondary rounded-full px-2 py-0.5 text-xs">
-                                    Aguardando primeiro acesso
-                                </span>
-                            )}
                             {!user.active && (
                                 <span className="text-muted-foreground text-xs">Inativa</span>
                             )}

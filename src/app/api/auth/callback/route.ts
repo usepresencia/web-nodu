@@ -6,12 +6,11 @@
  */
 import { serverEnv } from '@/config/env.server';
 import { requestApi, toApiError } from '@/lib/api/client';
-import { ACCESS_NOT_GRANTED, EMAIL_NOT_VERIFIED } from '@/lib/api/errors';
+import { ACCESS_NOT_GRANTED } from '@/lib/api/errors';
 import {
     ACCESS_DENIED_PATH,
     accessErrorPath,
     authProductsUrl,
-    CONFIRM_EMAIL_PATH,
     safeReturnTo,
 } from '@/lib/auth/paths';
 import { webAuth } from '@/lib/auth/web-auth';
@@ -45,9 +44,8 @@ function accessOrigin(request: NextRequest): { ip?: string; userAgent?: string }
 
 /**
  * Registra na api-nodu o login de quem acabou de entrar (IP e navegador), o que também confirma o
- * acesso, cria o perfil e grava o membro da NODU que a tela de produtos do auth lê. Devolve se o
- * acesso foi negado ou o e-mail ainda não foi confirmado (página de destino). Só isso muda o
- * destino: qualquer outra falha é registrada pelo nome do erro e ignorada, e a pessoa segue
+ * vínculo com a NODU e cria o perfil. Devolve a página de acesso negado quando a api-nodu recusa.
+ * Só isso muda o destino: qualquer outra falha é registrada pelo nome do erro e ignorada, e a pessoa segue
  * normalmente (RN-036).
  */
 async function recordLogin(sessionId: string, request: NextRequest): Promise<string | null> {
@@ -58,8 +56,7 @@ async function recordLogin(sessionId: string, request: NextRequest): Promise<str
         });
         if (response.ok) return null;
         const { code } = await toApiError(response);
-        if (code === ACCESS_NOT_GRANTED) return ACCESS_DENIED_PATH;
-        return code === EMAIL_NOT_VERIFIED ? CONFIRM_EMAIL_PATH : null;
+        return code === ACCESS_NOT_GRANTED ? ACCESS_DENIED_PATH : null;
     } catch (error) {
         console.error(`Falha ao registrar o login: ${(error as Error).name}`);
         return null;
@@ -71,8 +68,8 @@ const requestedPath = (returnTo: string | undefined) =>
     returnTo === '/' ? undefined : safeReturnTo(returnTo);
 
 /**
- * Conclui o login, grava os cookies da sessão e registra o login na api-nodu. Acesso não liberado e
- * e-mail não confirmado vencem o caminho pedido e vão às suas páginas; senão volta para a página
+ * Conclui o login, grava os cookies da sessão e registra o login na api-nodu. Acesso não liberado
+ * vence o caminho pedido e vai à sua página; senão volta para a página
  * pedida ou, sem uma, para a tela de produtos do login central, onde a pessoa escolhe a empresa.
  */
 export async function GET(request: NextRequest) {

@@ -33,11 +33,14 @@ describe('proxy', () => {
         '/api/health',
         '/sessao-expirada',
         '/acesso-negado',
-        '/confirmar-email',
         '/erro-de-acesso',
         '/brand/logo.svg',
     ])('deixa passar %s sem sessão', path => {
         expect(visit(path).headers.get('location')).toBeNull();
+    });
+
+    it('/confirmar-email deixou de ser pública: sem sessão vai ao login', () => {
+        expect(visit('/confirmar-email').headers.get('location')).not.toBeNull();
     });
 
     it('rota pública não depende do ambiente', () => {

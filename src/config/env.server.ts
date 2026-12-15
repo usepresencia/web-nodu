@@ -17,6 +17,8 @@ const serverEnvSchema = z.object({
     REDIS_URL: z.url(),
     SESSION_KEY: z.string().min(32),
     NODU_API_URL: z.url().transform(withoutSlash),
+    /** Workspace da agência no login central (o mesmo `NODU_WORKSPACE_ID` da api-nodu). */
+    NODU_WORKSPACE_ID: z.string().regex(/^[A-Za-z0-9_-]{1,128}$/),
 });
 
 /** Variáveis do servidor já validadas. */

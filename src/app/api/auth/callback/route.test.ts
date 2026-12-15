@@ -132,18 +132,12 @@ describe('GET /api/auth/callback', () => {
         );
     });
 
-    it('e-mail não verificado leva a /confirmar-email, com ou sem caminho pedido', async () => {
+    it('o antigo EMAIL_NOT_VERIFIED não tem mais página própria: segue o destino normal', async () => {
         fetchMock.mockImplementation(() =>
             Promise.resolve(reply(403, { code: 'EMAIL_NOT_VERIFIED' })),
         );
         finishLogin.mockResolvedValue({ sessionId: 'sid', cookies: [] });
-        expect((await callback()).headers.get('location')).toBe(
-            'http://localhost:3000/confirmar-email',
-        );
-        finishLogin.mockResolvedValue({ sessionId: 'sid', returnTo: '/operacional', cookies: [] });
-        expect((await callback()).headers.get('location')).toBe(
-            'http://localhost:3000/confirmar-email',
-        );
+        expect((await callback()).headers.get('location')).toBe(PRODUCTS);
     });
 
     it('RN-036: user-agent sozinho é enviado sem IP', async () => {

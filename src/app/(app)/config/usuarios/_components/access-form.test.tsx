@@ -15,6 +15,7 @@ vi.mock('@/actions/users', () => ({ updateUserAccessAction, archiveUserAction })
 const { AccessForm } = await import('./access-form');
 
 const ID = '6f1c2d3e-4a5b-4c6d-8e7f-901a2b3c4d01';
+const IDENTITY = '0b1c2d3e-4a5b-4c6d-8e7f-901a2b3c4d99';
 const person = {
     id: ID,
     email: 'ana@presencia.com.br',
@@ -23,7 +24,7 @@ const person = {
     active: true,
     archivedAt: null,
     hiddenScreens: ['financial' as const],
-    pending: false,
+    identityId: IDENTITY,
 };
 
 describe('AccessForm', () => {
@@ -51,8 +52,14 @@ describe('AccessForm', () => {
         fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
 
         await waitFor(() => expect(updateUserAccessAction).toHaveBeenCalled());
-        const [id, , sent] = updateUserAccessAction.mock.calls[0] as [string, unknown, FormData];
+        const [id, identityId, , sent] = updateUserAccessAction.mock.calls[0] as [
+            string,
+            string,
+            unknown,
+            FormData,
+        ];
         expect(id).toBe(ID);
+        expect(identityId).toBe(IDENTITY);
         expect(sent.getAll('roles')).toEqual(['owner', 'sales']);
         expect(sent.get('active')).toBeNull();
         expect(sent.getAll('hiddenScreens')).toEqual(['traffic', 'financial']);
@@ -109,7 +116,7 @@ describe('AccessForm', () => {
         fireEvent.click(screen.getByRole('button', { name: 'Arquivar pessoa' }));
         fireEvent.click(screen.getByRole('button', { name: 'Confirmar' }));
         await waitFor(() => expect(archiveUserAction).toHaveBeenCalledTimes(1));
-        expect(archiveUserAction.mock.calls[0]![0]).toBe(ID);
+        expect(archiveUserAction.mock.calls[0]).toEqual([ID, IDENTITY]);
     });
 
     it('mostra só a falha da última operação: salvar com êxito apaga a recusa de arquivar', async () => {

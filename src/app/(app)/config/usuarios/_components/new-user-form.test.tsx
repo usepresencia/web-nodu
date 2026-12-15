@@ -1,5 +1,5 @@
 /**
- * Testes do formulário de cadastro de pessoa.
+ * Testes do formulário de convite.
  *
  * @module new-user-form.test
  * @author presencia.com.br
@@ -8,8 +8,8 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-const registerUserAction = vi.fn();
-vi.mock('@/actions/users', () => ({ registerUserAction }));
+const inviteUserAction = vi.fn();
+vi.mock('@/actions/users', () => ({ inviteUserAction }));
 
 const { NewUserForm } = await import('./new-user-form');
 
@@ -19,33 +19,27 @@ describe('NewUserForm', () => {
         vi.clearAllMocks();
     });
 
-    it('RF-008: cadastro válido chama a API e mostra a orientação de primeiro acesso', async () => {
-        registerUserAction.mockResolvedValue({ ok: true });
+    it('RF-008: convite válido envia o papel escolhido e mostra o resultado da ação', async () => {
+        inviteUserAction.mockResolvedValue({ ok: true, message: 'Convite enviado.' });
         render(<NewUserForm />);
         fireEvent.change(screen.getByLabelText('Nome'), { target: { value: 'Bia' } });
         fireEvent.change(screen.getByLabelText('E-mail'), {
             target: { value: 'bia@presencia.com.br' },
         });
         fireEvent.click(screen.getByLabelText('Comercial'));
-        fireEvent.click(screen.getByRole('button', { name: 'Cadastrar' }));
-        await waitFor(() =>
-            expect(
-                screen.getByText(
-                    'Pessoa cadastrada. Peça para ela entrar pelo login da Presencia e usar "Esqueci minha senha" no primeiro acesso.',
-                ),
-            ).toBeTruthy(),
-        );
-        const sent = registerUserAction.mock.calls[0]![1] as FormData;
+        fireEvent.click(screen.getByRole('button', { name: 'Convidar' }));
+        expect((await screen.findByRole('status')).textContent).toBe('Convite enviado.');
+        const sent = inviteUserAction.mock.calls[0]![1] as FormData;
         expect(sent.get('name')).toBe('Bia');
-        expect(sent.getAll('roles')).toEqual(['sales']);
+        expect(sent.getAll('role')).toEqual(['sales']);
         await waitFor(() =>
             expect((screen.getByLabelText('Nome') as HTMLInputElement).value).toBe(''),
         );
     });
 
-    it('o botão Cadastrar fica desabilitado enquanto a ação roda', async () => {
+    it('o botão Convidar fica desabilitado enquanto a ação roda', async () => {
         let finish: (value: { ok: true }) => void = () => undefined;
-        registerUserAction.mockReturnValue(
+        inviteUserAction.mockReturnValue(
             new Promise(resolve => {
                 finish = resolve;
             }),
@@ -55,7 +49,8 @@ describe('NewUserForm', () => {
         fireEvent.change(screen.getByLabelText('E-mail'), {
             target: { value: 'bia@presencia.com.br' },
         });
-        const button = screen.getByRole('button', { name: 'Cadastrar' }) as HTMLButtonElement;
+        fireEvent.click(screen.getByLabelText('Comercial'));
+        const button = screen.getByRole('button', { name: 'Convidar' }) as HTMLButtonElement;
         fireEvent.click(button);
         await waitFor(() => expect(button.disabled).toBe(true));
         finish({ ok: true });
@@ -63,17 +58,17 @@ describe('NewUserForm', () => {
     });
 
     it('erro de validação mantém o que a pessoa digitou', async () => {
-        registerUserAction.mockResolvedValue({
+        inviteUserAction.mockResolvedValue({
             ok: false,
             message: 'Dados inválidos',
             fieldErrors: { email: ['E-mail inválido'] },
-            values: { name: ['Bia'], email: ['bia@presencia'], roles: ['sales'] },
+            values: { name: ['Bia'], email: ['bia@presencia'], role: ['sales'] },
         });
         render(<NewUserForm />);
         fireEvent.change(screen.getByLabelText('Nome'), { target: { value: 'Bia' } });
         fireEvent.change(screen.getByLabelText('E-mail'), { target: { value: 'bia@presencia' } });
         fireEvent.click(screen.getByLabelText('Comercial'));
-        fireEvent.click(screen.getByRole('button', { name: 'Cadastrar' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Convidar' }));
         await screen.findByText('E-mail inválido');
         await waitFor(() => {
             expect((screen.getByLabelText('Nome') as HTMLInputElement).value).toBe('Bia');
@@ -84,8 +79,27 @@ describe('NewUserForm', () => {
         });
     });
 
+    it('sem papel escolhido o navegador não envia o convite', () => {
+        render(<NewUserForm />);
+        fireEvent.change(screen.getByLabelText('Nome'), { target: { value: 'Bia' } });
+        fireEvent.change(screen.getByLabelText('E-mail'), {
+            target: { value: 'bia@presencia.com.br' },
+        });
+        fireEvent.click(screen.getByRole('button', { name: 'Convidar' }));
+        expect(inviteUserAction).not.toHaveBeenCalled();
+        expect((screen.getByLabelText('Comercial') as HTMLInputElement).required).toBe(true);
+    });
+
+    it('o papel é um só: escolher outro desmarca o anterior', () => {
+        render(<NewUserForm />);
+        fireEvent.click(screen.getByLabelText('Comercial'));
+        fireEvent.click(screen.getByLabelText('Estratégico'));
+        expect((screen.getByLabelText('Comercial') as HTMLInputElement).checked).toBe(false);
+        expect((screen.getByLabelText('Estratégico') as HTMLInputElement).checked).toBe(true);
+    });
+
     it('erro de campo aparece junto do campo', async () => {
-        registerUserAction.mockResolvedValue({
+        inviteUserAction.mockResolvedValue({
             ok: false,
             message: 'Dados inválidos',
             fieldErrors: { email: ['E-mail inválido'] },
@@ -95,26 +109,26 @@ describe('NewUserForm', () => {
         fireEvent.change(screen.getByLabelText('E-mail'), {
             target: { value: 'bia@presencia.com.br' },
         });
-        fireEvent.click(screen.getByRole('button', { name: 'Cadastrar' }));
+        fireEvent.click(screen.getByLabelText('Comercial'));
+        fireEvent.click(screen.getByRole('button', { name: 'Convidar' }));
 
         const error = await screen.findByText('E-mail inválido');
         expect(screen.getByLabelText('E-mail').getAttribute('aria-describedby')).toBe(error.id);
     });
 
     it('erro sem campo (conflito) aparece no topo do formulário', async () => {
-        registerUserAction.mockResolvedValue({
+        inviteUserAction.mockResolvedValue({
             ok: false,
-            message: 'Já existe um perfil com este e-mail. Fale com o responsável pelo acesso.',
+            message: 'Esta pessoa já tem acesso.',
         });
         render(<NewUserForm />);
         fireEvent.change(screen.getByLabelText('Nome'), { target: { value: 'Bia' } });
         fireEvent.change(screen.getByLabelText('E-mail'), {
             target: { value: 'bia@presencia.com.br' },
         });
-        fireEvent.click(screen.getByRole('button', { name: 'Cadastrar' }));
+        fireEvent.click(screen.getByLabelText('Comercial'));
+        fireEvent.click(screen.getByRole('button', { name: 'Convidar' }));
 
-        expect((await screen.findByRole('alert')).textContent).toBe(
-            'Já existe um perfil com este e-mail. Fale com o responsável pelo acesso.',
-        );
+        expect((await screen.findByRole('alert')).textContent).toBe('Esta pessoa já tem acesso.');
     });
 });

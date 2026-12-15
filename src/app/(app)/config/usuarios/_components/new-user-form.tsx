@@ -1,27 +1,23 @@
 /**
- * Formulário de pré-cadastro de pessoa da equipe.
+ * Formulário de convite de pessoa da equipe pelo login central.
  *
  * @module new-user-form
  * @author presencia.com.br
  */
 'use client';
 
-import { registerUserAction } from '@/actions/users';
+import { inviteUserAction } from '@/actions/users';
 import { Button } from '@/lib/_components/ui/button';
-import { Checkbox } from '@/lib/_components/ui/checkbox';
 import { Input } from '@/lib/_components/ui/input';
 import { Label } from '@/lib/_components/ui/label';
 import { useActionState } from 'react';
 import { ROLE_LABELS, ROLES } from '../_utils/role-labels';
 
-const SUCCESS =
-    'Pessoa cadastrada. Peça para ela entrar pelo login da Presencia e usar "Esqueci minha senha" no primeiro acesso.';
-
-/** Formulário com nome, e-mail e papéis; mostra o resultado e limpa os campos ao cadastrar. */
+/** Formulário com nome, e-mail e um papel; mostra o resultado e limpa os campos ao convidar. */
 export function NewUserForm() {
     // A action no <form> faz o envio ser um POST mesmo antes da hidratação (sem dados na URL). O React
     // limpa o formulário ao fim da action; em caso de erro, `values` devolve o que foi digitado.
-    const [state, action, pending] = useActionState(registerUserAction, null);
+    const [state, action, pending] = useActionState(inviteUserAction, null);
     const kept = state?.ok === false ? (state.values ?? {}) : {};
 
     const errors = state && !state.ok ? (state.fieldErrors ?? {}) : {};
@@ -42,7 +38,7 @@ export function NewUserForm() {
                     {state.message}
                 </p>
             )}
-            {state?.ok === true && <p role="status">{SUCCESS}</p>}
+            {state?.ok === true && <p role="status">{state.message}</p>}
             <div className="flex flex-col gap-2">
                 <Label htmlFor="name">Nome</Label>
                 <Input
@@ -68,22 +64,25 @@ export function NewUserForm() {
                 />
                 {fieldError('email')}
             </div>
-            <fieldset className="flex flex-col gap-2" aria-describedby={describedBy('roles')}>
-                <legend className="text-sm font-medium">Papéis</legend>
+            <fieldset className="flex flex-col gap-2" aria-describedby={describedBy('role')}>
+                <legend className="text-sm font-medium">Papel</legend>
                 {ROLES.map(role => (
                     <Label key={role} className="flex items-center gap-2 font-normal">
-                        <Checkbox
-                            name="roles"
+                        <input
+                            type="radio"
+                            name="role"
                             value={role}
-                            defaultChecked={kept.roles?.includes(role)}
+                            required
+                            defaultChecked={kept.role?.includes(role)}
+                            className="accent-primary size-4"
                         />
                         {ROLE_LABELS[role]}
                     </Label>
                 ))}
-                {fieldError('roles')}
+                {fieldError('role')}
             </fieldset>
             <Button type="submit" disabled={pending} className="self-start">
-                Cadastrar
+                Convidar
             </Button>
         </form>
     );

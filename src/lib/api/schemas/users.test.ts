@@ -15,7 +15,7 @@ const user = {
     active: true,
     archivedAt: null,
     hiddenScreens: ['financial'],
-    pending: false,
+    identityId: '0b1c2d3e-4a5b-4c6d-8e7f-901a2b3c4d99',
 };
 
 describe('schemas de usuários', () => {
@@ -26,6 +26,12 @@ describe('schemas de usuários', () => {
     it('aceita a lista com a contagem de ativos', () => {
         const list = { users: [user], activeCount: 1 };
         expect(usersSchema.parse(list)).toEqual(list);
+    });
+
+    it('aceita pessoa sem login no auth (identityId nulo) e descarta o antigo pending', () => {
+        const parsed = userSchema.parse({ ...user, identityId: null, pending: true });
+        expect(parsed.identityId).toBeNull();
+        expect(parsed).not.toHaveProperty('pending');
     });
 
     it('recusa papel desconhecido', () => {

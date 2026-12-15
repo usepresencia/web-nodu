@@ -21,15 +21,15 @@ describe('RestoreButton', () => {
 
     it('RF-061: restaurar chama a ação com o id da pessoa', async () => {
         restoreUserAction.mockResolvedValue({ ok: false, message: 'x' });
-        render(<RestoreButton id="abc" name="Ana" />);
+        render(<RestoreButton id="abc" identityId="idt" name="Ana" />);
         fireEvent.click(screen.getByRole('button', { name: 'Restaurar' }));
         await waitFor(() => expect(restoreUserAction).toHaveBeenCalled());
-        expect(restoreUserAction.mock.calls[0]![0]).toBe('abc');
+        expect(restoreUserAction.mock.calls[0]).toEqual(['abc', 'idt']);
     });
 
     it('mostra a mensagem de erro da ação', async () => {
         restoreUserAction.mockResolvedValue({ ok: false, message: 'Pessoa não encontrada.' });
-        render(<RestoreButton id="abc" name="Ana" />);
+        render(<RestoreButton id="abc" identityId={null} name="Ana" />);
         fireEvent.click(screen.getByRole('button', { name: 'Restaurar' }));
         expect((await screen.findByRole('alert')).textContent).toBe('Pessoa não encontrada.');
     });

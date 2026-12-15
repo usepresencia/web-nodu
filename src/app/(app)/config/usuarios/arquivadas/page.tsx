@@ -31,7 +31,11 @@ export default async function ArchivedUsersPage() {
                                 <span className="font-medium">{user.name}</span>
                                 <span className="text-muted-foreground text-sm">{user.email}</span>
                             </span>
-                            <RestoreButton id={user.id} name={user.name} />
+                            <RestoreButton
+                                id={user.id}
+                                identityId={user.identityId}
+                                name={user.name}
+                            />
                         </li>
                     ))}
                 </ul>
