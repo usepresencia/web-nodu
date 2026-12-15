@@ -229,13 +229,34 @@ describe('restoreUserAction', () => {
 
     it('RF-061: restaura e revalida as duas listas', async () => {
         apiSend.mockResolvedValue({});
-        await expect(restoreUserAction(ID)).resolves.toEqual({ ok: true });
+        redirect.mockImplementation(() => {
+            throw new Error('NEXT_REDIRECT');
+        });
+        await expect(restoreUserAction(ID)).rejects.toThrow('NEXT_REDIRECT');
         expect(requireRoles).toHaveBeenCalledWith('admin');
         expect(apiSend).toHaveBeenCalledWith(`/users/${ID}/restore`, expect.anything(), {
             method: 'POST',
         });
         expect(revalidatePath).toHaveBeenCalledWith('/config/usuarios');
         expect(revalidatePath).toHaveBeenCalledWith('/config/usuarios/arquivadas');
+    });
+
+    it('RF-061: depois de restaurar volta à lista com o aviso de pessoa restaurada', async () => {
+        apiSend.mockResolvedValue({});
+        redirect.mockImplementation(() => {
+            throw new Error('NEXT_REDIRECT');
+        });
+        await expect(restoreUserAction(ID)).rejects.toThrow('NEXT_REDIRECT');
+        expect(redirect).toHaveBeenCalledWith('/config/usuarios?restaurada=1');
+    });
+
+    it('recusa da API volta como mensagem, sem redirecionar', async () => {
+        apiSend.mockRejectedValue(new ApiError(404, 'NOT_FOUND', 'Pessoa não encontrada.'));
+        await expect(restoreUserAction(ID)).resolves.toEqual({
+            ok: false,
+            message: 'Pessoa não encontrada.',
+        });
+        expect(redirect).not.toHaveBeenCalled();
     });
 
     it('não chama a API sem o papel admin', async () => {

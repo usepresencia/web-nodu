@@ -16,6 +16,10 @@ vi.mock('@/actions/users', () => ({ registerUserAction: vi.fn() }));
 
 const { default: UsersPage } = await import('./page');
 
+const props = (restaurada?: string) => ({
+    searchParams: Promise.resolve({ restaurada }),
+});
+
 const user = (id: string, name: string, extra: Record<string, unknown> = {}) => ({
     id,
     email: `${name.toLowerCase()}@presencia.com.br`,
@@ -37,11 +41,11 @@ describe('Tela de usuários e acessos', () => {
     it('o total de ativas usa o singular para uma pessoa e o plural para as demais', async () => {
         requireRoles.mockResolvedValue({});
         apiFetch.mockResolvedValue({ users: [], activeCount: 1 });
-        const { unmount } = render(await UsersPage());
+        const { unmount } = render(await UsersPage(props()));
         expect(screen.getByText('1 pessoa ativa')).toBeTruthy();
         unmount();
         apiFetch.mockResolvedValue({ users: [], activeCount: 0 });
-        render(await UsersPage());
+        render(await UsersPage(props()));
         expect(screen.getByText('0 pessoas ativas')).toBeTruthy();
     });
 
@@ -55,7 +59,7 @@ describe('Tela de usuários e acessos', () => {
             ],
             activeCount: 2,
         });
-        render(await UsersPage());
+        render(await UsersPage(props()));
         expect(requireRoles).toHaveBeenCalledWith('admin');
         expect(apiFetch).toHaveBeenCalledWith('/users?archived=false', expect.anything());
         expect(screen.getByRole('heading', { name: 'Usuários e acessos' })).toBeTruthy();
@@ -79,7 +83,17 @@ describe('Tela de usuários e acessos', () => {
 
     it('sales não vê a tela (404)', async () => {
         requireRoles.mockRejectedValue(new Error('NEXT_NOT_FOUND'));
-        await expect(UsersPage()).rejects.toThrow('NEXT_NOT_FOUND');
+        await expect(UsersPage(props())).rejects.toThrow('NEXT_NOT_FOUND');
         expect(apiFetch).not.toHaveBeenCalled();
+    });
+
+    it('RF-061: depois de restaurar mostra o aviso acessível; sem o parâmetro, nada', async () => {
+        requireRoles.mockResolvedValue({});
+        apiFetch.mockResolvedValue({ users: [], activeCount: 0 });
+        const { unmount } = render(await UsersPage(props()));
+        expect(screen.queryByRole('status')).toBeNull();
+        unmount();
+        render(await UsersPage(props('1')));
+        expect(screen.getByRole('status').textContent).toBe('Pessoa restaurada.');
     });
 });

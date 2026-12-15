@@ -20,7 +20,7 @@ describe('RestoreButton', () => {
     });
 
     it('RF-061: restaurar chama a ação com o id da pessoa', async () => {
-        restoreUserAction.mockResolvedValue({ ok: true });
+        restoreUserAction.mockResolvedValue({ ok: false, message: 'x' });
         render(<RestoreButton id="abc" name="Ana" />);
         fireEvent.click(screen.getByRole('button', { name: 'Restaurar' }));
         await waitFor(() => expect(restoreUserAction).toHaveBeenCalled());

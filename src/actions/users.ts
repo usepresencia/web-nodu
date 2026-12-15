@@ -122,7 +122,7 @@ export async function archiveUserAction(id: string): Promise<UserActionState> {
     redirect(LIST_PATH);
 }
 
-/** Restaura uma pessoa arquivada (só admin). */
+/** Restaura uma pessoa arquivada (só admin) e volta à lista da equipe com o aviso de restaurada. */
 export async function restoreUserAction(id: string): Promise<UserActionState> {
     await requireRoles('admin');
     if (!isUuid(id)) return NOT_FOUND;
@@ -133,5 +133,5 @@ export async function restoreUserAction(id: string): Promise<UserActionState> {
     }
     revalidatePath(LIST_PATH);
     revalidatePath(ARCHIVED_PATH);
-    return { ok: true };
+    redirect(`${LIST_PATH}?restaurada=1`);
 }

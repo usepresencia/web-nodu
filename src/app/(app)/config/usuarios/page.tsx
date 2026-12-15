@@ -16,13 +16,19 @@ import { ROLE_LABELS, ROLES } from './_utils/role-labels';
 export const metadata: Metadata = { title: 'Usuários e acessos' };
 
 /** Mostra a equipe ativa por nome, a legenda dos papéis e o formulário de cadastro. */
-export default async function UsersPage() {
+export default async function UsersPage({
+    searchParams,
+}: {
+    searchParams: Promise<{ restaurada?: string }>;
+}) {
     await requireRoles('admin');
+    const { restaurada } = await searchParams;
     const { users, activeCount } = await apiFetch('/users?archived=false', usersSchema);
 
     return (
         <main className="mx-auto flex min-h-screen max-w-2xl flex-col gap-6 p-6">
             <h1 className="text-2xl font-semibold">Usuários e acessos</h1>
+            {restaurada === '1' && <p role="status">Pessoa restaurada.</p>}
             <p className="text-muted-foreground">
                 {activeCount} {activeCount === 1 ? 'pessoa ativa' : 'pessoas ativas'}
             </p>
