@@ -131,6 +131,18 @@ async function changeAccess(identityId: string | null, change: MemberChange): Pr
     await accessManagement(await accessToken()).changeMember(identityId, change);
 }
 
+/**
+ * Falha da api-nodu depois de o auth aceitar: o login central já mudou, então a mensagem diz isso
+ * em vez de sugerir que nada aconteceu. Sem login no auth, a falha segue como veio.
+ */
+function afterAuth(
+    state: UserActionState,
+    identityId: string | null,
+    message: string,
+): UserActionState {
+    return identityId === null || state.ok ? state : { ...state, message };
+}
+
 const validIds = (id: string, identityId: string | null) =>
     isUuid(id) && (identityId === null || isUuid(identityId));
 
@@ -155,9 +167,17 @@ export async function updateUserAccessAction(
             ...(role ? { role } : {}),
             status: body.active ? 'active' : 'disabled',
         });
-        await apiSend(`/users/${encodeURIComponent(id)}`, userSchema, { method: 'PATCH', body });
     } catch (error) {
         return failure(error, 'salvar acessos', form);
+    }
+    try {
+        await apiSend(`/users/${encodeURIComponent(id)}`, userSchema, { method: 'PATCH', body });
+    } catch (error) {
+        return afterAuth(
+            failure(error, 'salvar acessos', form),
+            identityId,
+            'O acesso foi alterado no login central, mas a NODU não salvou os papéis e as telas ocultas. Salve de novo.',
+        );
     }
     revalidatePath(LIST_PATH);
     return { ok: true };
@@ -172,9 +192,17 @@ export async function archiveUserAction(
     if (!validIds(id, identityId)) return NOT_FOUND;
     try {
         await changeAccess(identityId, { status: 'disabled' });
-        await apiSend(`/users/${encodeURIComponent(id)}/archive`, userSchema, { method: 'POST' });
     } catch (error) {
         return failure(error, 'arquivar pessoa');
+    }
+    try {
+        await apiSend(`/users/${encodeURIComponent(id)}/archive`, userSchema, { method: 'POST' });
+    } catch (error) {
+        return afterAuth(
+            failure(error, 'arquivar pessoa'),
+            identityId,
+            'O acesso foi desativado no login central, mas a NODU não arquivou a pessoa. Tente arquivar de novo.',
+        );
     }
     revalidatePath(LIST_PATH);
     revalidatePath(ARCHIVED_PATH);
@@ -190,9 +218,17 @@ export async function restoreUserAction(
     if (!validIds(id, identityId)) return NOT_FOUND;
     try {
         await changeAccess(identityId, { status: 'active' });
-        await apiSend(`/users/${encodeURIComponent(id)}/restore`, userSchema, { method: 'POST' });
     } catch (error) {
         return failure(error, 'restaurar pessoa');
+    }
+    try {
+        await apiSend(`/users/${encodeURIComponent(id)}/restore`, userSchema, { method: 'POST' });
+    } catch (error) {
+        return afterAuth(
+            failure(error, 'restaurar pessoa'),
+            identityId,
+            'O acesso foi reativado no login central, mas a NODU não restaurou a pessoa. Tente restaurar de novo.',
+        );
     }
     revalidatePath(LIST_PATH);
     revalidatePath(ARCHIVED_PATH);

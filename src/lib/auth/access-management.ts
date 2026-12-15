@@ -20,6 +20,9 @@ const PRODUCT = 'nodu';
 const unavailable = () => new ApiError(503, 'AUTH_UNAVAILABLE', AUTH_UNAVAILABLE_MESSAGE);
 
 /** Mudança de vínculo aceita pelo login central. */
+/** Quanto esperar o auth antes de tratá-lo como indisponível (um auth travado não prende a tela). */
+const AUTH_TIMEOUT_MS = 5_000;
+
 export type MemberChange = { role?: string; status?: 'active' | 'disabled' };
 
 /**
@@ -42,6 +45,23 @@ export function accessManagement(token: string) {
         schema: S,
         body?: unknown,
     ): Promise<z.infer<S>> {
+        // O prazo vale para a resposta e para a leitura do corpo.
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), AUTH_TIMEOUT_MS);
+        try {
+            return await send(url, method, schema, body, controller.signal);
+        } finally {
+            clearTimeout(timer);
+        }
+    }
+
+    async function send<S extends z.ZodType>(
+        url: string,
+        method: 'GET' | 'POST' | 'PATCH' | 'DELETE',
+        schema: S,
+        body: unknown,
+        signal: AbortSignal,
+    ): Promise<z.infer<S>> {
         let response: Response;
         try {
             response = await fetch(url, {
@@ -54,6 +74,7 @@ export function accessManagement(token: string) {
                 },
                 ...(body === undefined ? {} : { body: JSON.stringify(body) }),
                 cache: 'no-store',
+                signal,
             });
         } catch (error) {
             console.error(`Login central indisponível: ${(error as Error).name}`);

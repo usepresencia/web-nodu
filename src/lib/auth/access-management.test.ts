@@ -119,6 +119,31 @@ describe('accessManagement', () => {
         });
     });
 
+    it('auth que aceita a conexão e não responde vira indisponível em 5 s', async () => {
+        vi.useFakeTimers();
+        try {
+            fetchMock.mockImplementation(
+                (_url: string, init: RequestInit) =>
+                    new Promise((_resolve, reject) =>
+                        init.signal?.addEventListener('abort', () => reject(init.signal?.reason)),
+                    ),
+            );
+            vi.spyOn(console, 'error').mockImplementation(() => undefined);
+            const pending = accessManagement('tok').listMembers();
+            const outcome = expect(pending).rejects.toMatchObject({
+                status: 503,
+                code: 'AUTH_UNAVAILABLE',
+                message: AUTH_UNAVAILABLE_MESSAGE,
+            });
+            await vi.advanceTimersByTimeAsync(4_999);
+            expect(fetchMock.mock.calls[0]![1].signal.aborted).toBe(false);
+            await vi.advanceTimersByTimeAsync(1);
+            await outcome;
+        } finally {
+            vi.useRealTimers();
+        }
+    });
+
     it('recusa do auth vira ApiError com o código e a mensagem dele', async () => {
         fetchMock.mockResolvedValue(
             reply(409, {

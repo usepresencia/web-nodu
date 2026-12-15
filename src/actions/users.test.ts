@@ -213,21 +213,24 @@ describe('updateUserAccessAction', () => {
         expect(apiSend).toHaveBeenCalled();
     });
 
-    it('recusa da api-nodu depois do auth volta como mensagem', async () => {
+    it('falha da api-nodu depois de o auth aceitar avisa que o login central já mudou', async () => {
         auth.changeMember.mockResolvedValue({});
-        apiSend.mockRejectedValue(
-            new ApiError(
-                409,
-                'CONFLICT',
-                'Você não pode tirar o seu próprio acesso de proprietário.',
-            ),
-        );
+        apiSend.mockRejectedValue(new ApiError(409, 'CONFLICT', 'Alterado por outra pessoa.'));
         await expect(
             updateUserAccessAction(ID, IDENTITY, null, accessForm(['sales'])),
         ).resolves.toMatchObject({
             ok: false,
-            message: 'Você não pode tirar o seu próprio acesso de proprietário.',
+            message:
+                'O acesso foi alterado no login central, mas a NODU não salvou os papéis e as telas ocultas. Salve de novo.',
+            values: { roles: ['sales'], active: ['on'], hiddenScreens: ['financial'] },
         });
+    });
+
+    it('sem login no auth, a recusa da api-nodu volta com a mensagem dela', async () => {
+        apiSend.mockRejectedValue(new ApiError(409, 'CONFLICT', 'Alterado por outra pessoa.'));
+        await expect(
+            updateUserAccessAction(ID, null, null, accessForm(['sales'])),
+        ).resolves.toMatchObject({ ok: false, message: 'Alterado por outra pessoa.' });
     });
 
     it.each([
@@ -284,6 +287,27 @@ describe('archiveUserAction e restoreUserAction', () => {
         auth.changeMember.mockRejectedValue(unavailable());
         await expect(restoreUserAction(ID, IDENTITY)).resolves.toMatchObject({ ok: false });
         expect(apiSend).not.toHaveBeenCalled();
+    });
+
+    it('arquivar: falha da api-nodu depois do auth avisa que o acesso já foi desativado', async () => {
+        auth.changeMember.mockResolvedValue({});
+        apiSend.mockRejectedValue(new Error('rede'));
+        await expect(archiveUserAction(ID, IDENTITY)).resolves.toEqual({
+            ok: false,
+            message:
+                'O acesso foi desativado no login central, mas a NODU não arquivou a pessoa. Tente arquivar de novo.',
+        });
+        expect(redirect).not.toHaveBeenCalled();
+    });
+
+    it('restaurar: falha da api-nodu depois do auth avisa que o acesso já foi reativado', async () => {
+        auth.changeMember.mockResolvedValue({});
+        apiSend.mockRejectedValue(new ApiError(404, 'NOT_FOUND', 'Pessoa não encontrada.'));
+        await expect(restoreUserAction(ID, IDENTITY)).resolves.toEqual({
+            ok: false,
+            message:
+                'O acesso foi reativado no login central, mas a NODU não restaurou a pessoa. Tente restaurar de novo.',
+        });
     });
 
     it('ids inválidos não chamam nada', async () => {
