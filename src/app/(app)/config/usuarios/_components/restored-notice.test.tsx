@@ -27,7 +27,9 @@ describe('RestoredNotice', () => {
     it('RF-061: no cliente preenche o aviso e tira restaurada=1 da URL sem rolar a página', async () => {
         render(<RestoredNotice show />);
         await waitFor(() =>
-            expect(screen.getByRole('status').textContent).toBe('Pessoa restaurada.'),
+            expect(screen.getByRole('status').textContent).toBe(
+                'Pessoa restaurada, com o acesso liberado de novo.',
+            ),
         );
         expect(replace).toHaveBeenCalledWith('/config/usuarios', { scroll: false });
     });
@@ -41,9 +43,13 @@ describe('RestoredNotice', () => {
     it('o aviso continua na tela depois que o parâmetro some da URL', async () => {
         const { rerender } = render(<RestoredNotice show />);
         await waitFor(() =>
-            expect(screen.getByRole('status').textContent).toBe('Pessoa restaurada.'),
+            expect(screen.getByRole('status').textContent).toBe(
+                'Pessoa restaurada, com o acesso liberado de novo.',
+            ),
         );
         rerender(<RestoredNotice show={false} />);
-        expect(screen.getByRole('status').textContent).toBe('Pessoa restaurada.');
+        expect(screen.getByRole('status').textContent).toBe(
+            'Pessoa restaurada, com o acesso liberado de novo.',
+        );
     });
 });

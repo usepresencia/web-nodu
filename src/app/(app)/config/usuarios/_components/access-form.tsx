@@ -22,7 +22,7 @@ export function AccessForm({ user }: { user: z.infer<typeof userSchema> }) {
     const [last, setLast] = useState<'save' | 'archive'>('save');
     // A própria Server Action vai ao `useActionState`: assim o formulário posta mesmo antes da hidratação.
     const [saveState, save, saving] = useActionState(
-        updateUserAccessAction.bind(null, user.id, user.identityId),
+        updateUserAccessAction.bind(null, user.id),
         null,
     );
     const [archiveState, setArchiveState] = useState<UserActionState | null>(null);
@@ -32,9 +32,7 @@ export function AccessForm({ user }: { user: z.infer<typeof userSchema> }) {
     const confirmArchive = () => {
         setConfirming(false);
         setLast('archive');
-        startArchive(async () =>
-            setArchiveState(await archiveUserAction(user.id, user.identityId)),
-        );
+        startArchive(async () => setArchiveState(await archiveUserAction(user.id)));
     };
 
     // Se a API recusou, o React limpa o formulário; `values` devolve as marcações da pessoa.

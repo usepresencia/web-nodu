@@ -21,6 +21,9 @@ export default async function ArchivedUsersPage() {
     return (
         <main className="mx-auto flex min-h-screen max-w-2xl flex-col gap-6 p-6">
             <h1 className="text-2xl font-semibold">Pessoas arquivadas</h1>
+            <p className="text-muted-foreground text-sm">
+                Restaurar devolve a pessoa à equipe com o acesso à NODU liberado.
+            </p>
             {users.length === 0 ? (
                 <p className="text-muted-foreground">Nenhuma pessoa arquivada.</p>
             ) : (
@@ -31,11 +34,7 @@ export default async function ArchivedUsersPage() {
                                 <span className="font-medium">{user.name}</span>
                                 <span className="text-muted-foreground text-sm">{user.email}</span>
                             </span>
-                            <RestoreButton
-                                id={user.id}
-                                identityId={user.identityId}
-                                name={user.name}
-                            />
+                            <RestoreButton id={user.id} name={user.name} />
                         </li>
                     ))}
                 </ul>

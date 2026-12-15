@@ -43,7 +43,7 @@ npm run dev                  # http://localhost:3000
 
 Depois de entrar sem uma página pedida, a pessoa vai para a tela de produtos do login central (`<AUTH_ISSUER>/produtos`), de onde abre a NODU. Perfil com acesso não liberado vai para `/acesso-negado`.
 
-A tela **Usuários e acessos** (`/config/usuarios`, só proprietário) convida pessoas e muda o vínculo delas pela API de gestão de acesso do login central, com as credenciais do client `nodu` e o token da pessoa logada; `NODU_WORKSPACE_ID` é o workspace da agência no auth (o mesmo da api-nodu). O auth decide primeiro (último proprietário, o próprio acesso); só depois a api-nodu grava papéis, situação e telas ocultas.
+A tela **Usuários e acessos** (`/config/usuarios`, só proprietário) convida pessoas e muda o vínculo delas pela API de gestão de acesso do login central, com as credenciais do client `web-nodu` (`AUTH_CLIENT_ID` e `AUTH_CLIENT_SECRET`) e o token da pessoa logada; `NODU_WORKSPACE_ID` é o workspace da agência no auth (o mesmo da api-nodu). O auth decide primeiro (último proprietário, o próprio acesso); só depois a api-nodu grava papéis, situação e telas ocultas.
 
 Para instalar pacotes `@usepresencia/*`, defina `NODE_AUTH_TOKEN` com escopo `read:packages`.
 

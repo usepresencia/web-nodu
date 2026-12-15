@@ -52,14 +52,9 @@ describe('AccessForm', () => {
         fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
 
         await waitFor(() => expect(updateUserAccessAction).toHaveBeenCalled());
-        const [id, identityId, , sent] = updateUserAccessAction.mock.calls[0] as [
-            string,
-            string,
-            unknown,
-            FormData,
-        ];
+        // O identityId não vai no envio: a ação o busca na api-nodu.
+        const [id, , sent] = updateUserAccessAction.mock.calls[0] as [string, unknown, FormData];
         expect(id).toBe(ID);
-        expect(identityId).toBe(IDENTITY);
         expect(sent.getAll('roles')).toEqual(['owner', 'sales']);
         expect(sent.get('active')).toBeNull();
         expect(sent.getAll('hiddenScreens')).toEqual(['traffic', 'financial']);
@@ -116,7 +111,7 @@ describe('AccessForm', () => {
         fireEvent.click(screen.getByRole('button', { name: 'Arquivar pessoa' }));
         fireEvent.click(screen.getByRole('button', { name: 'Confirmar' }));
         await waitFor(() => expect(archiveUserAction).toHaveBeenCalledTimes(1));
-        expect(archiveUserAction.mock.calls[0]).toEqual([ID, IDENTITY]);
+        expect(archiveUserAction.mock.calls[0]).toEqual([ID]);
     });
 
     it('mostra só a falha da última operação: salvar com êxito apaga a recusa de arquivar', async () => {

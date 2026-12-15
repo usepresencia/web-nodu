@@ -9,6 +9,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const requireRoles = vi.fn();
 const apiSend = vi.fn();
+const apiFetch = vi.fn();
 const revalidatePath = vi.fn();
 const redirect = vi.fn();
 const auth = {
@@ -20,7 +21,7 @@ const auth = {
 const accessManagement = vi.fn(() => auth);
 vi.mock('server-only', () => ({}));
 vi.mock('@/lib/auth/require-roles', () => ({ requireRoles }));
-vi.mock('@/lib/api/client', () => ({ apiSend }));
+vi.mock('@/lib/api/client', () => ({ apiSend, apiFetch }));
 vi.mock('@/lib/auth/current-session', () => ({ accessToken: async () => 'tok' }));
 vi.mock('@/lib/auth/access-management', () => ({
     accessManagement,
@@ -73,6 +74,8 @@ const accessForm = (roles: string[], active = true) => {
 beforeEach(() => {
     vi.clearAllMocks();
     requireRoles.mockResolvedValue({});
+    // A pessoa como a api-nodu a devolve: o identityId vem daqui, não do navegador.
+    apiFetch.mockResolvedValue({ id: ID, identityId: IDENTITY });
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
 });
 
@@ -148,7 +151,7 @@ describe('updateUserAccessAction', () => {
         auth.changeMember.mockResolvedValue({});
         apiSend.mockResolvedValue({});
         await expect(
-            updateUserAccessAction(ID, IDENTITY, null, accessForm(['sales', 'strategy'])),
+            updateUserAccessAction(ID, null, accessForm(['sales', 'strategy'])),
         ).resolves.toEqual({ ok: true });
         expect(auth.changeMember).toHaveBeenCalledWith(IDENTITY, {
             role: 'strategy',
@@ -167,24 +170,35 @@ describe('updateUserAccessAction', () => {
     it('caixa Ativa desmarcada desativa no auth', async () => {
         auth.changeMember.mockResolvedValue({});
         apiSend.mockResolvedValue({});
-        await updateUserAccessAction(ID, IDENTITY, null, accessForm(['sales'], false));
+        await updateUserAccessAction(ID, null, accessForm(['sales'], false));
         expect(auth.changeMember).toHaveBeenCalledWith(IDENTITY, {
             role: 'sales',
             status: 'disabled',
         });
     });
 
-    it('sem papéis marcados muda só a situação no auth', async () => {
+    it('salvar sem nenhum papel é recusado antes de chamar o auth e a api-nodu', async () => {
+        await expect(updateUserAccessAction(ID, null, accessForm([]))).resolves.toMatchObject({
+            ok: false,
+            message: 'Marque ao menos um papel.',
+            values: { active: ['on'], hiddenScreens: ['financial'] },
+        });
+        expect(auth.changeMember).not.toHaveBeenCalled();
+        expect(apiSend).not.toHaveBeenCalled();
+    });
+
+    it('o identityId vem da api-nodu (GET /users/:id), não do formulário', async () => {
         auth.changeMember.mockResolvedValue({});
         apiSend.mockResolvedValue({});
-        await updateUserAccessAction(ID, IDENTITY, null, accessForm([]));
-        expect(auth.changeMember).toHaveBeenCalledWith(IDENTITY, { status: 'active' });
+        await updateUserAccessAction(ID, null, accessForm(['sales']));
+        expect(apiFetch).toHaveBeenCalledWith(`/users/${ID}`, expect.anything());
+        expect(auth.changeMember).toHaveBeenCalledWith(IDENTITY, expect.anything());
     });
 
     it('salvar acessos com recusa do auth (LAST_OWNER) mostra a mensagem do auth e não chama a api-nodu', async () => {
         auth.changeMember.mockRejectedValue(lastOwner());
         await expect(
-            updateUserAccessAction(ID, IDENTITY, null, accessForm(['sales'], false)),
+            updateUserAccessAction(ID, null, accessForm(['sales'], false)),
         ).resolves.toMatchObject({
             ok: false,
             message: 'O workspace precisa manter pelo menos um proprietário ativo.',
@@ -196,7 +210,7 @@ describe('updateUserAccessAction', () => {
     it('auth indisponível ao salvar não grava nada na NODU', async () => {
         auth.changeMember.mockRejectedValue(unavailable());
         await expect(
-            updateUserAccessAction(ID, IDENTITY, null, accessForm(['sales'])),
+            updateUserAccessAction(ID, null, accessForm(['sales'])),
         ).resolves.toMatchObject({
             ok: false,
             message: 'Não foi possível falar com o login central. Tente de novo.',
@@ -205,10 +219,11 @@ describe('updateUserAccessAction', () => {
     });
 
     it('pessoa sem login no auth (identityId nulo) salva só na NODU', async () => {
+        apiFetch.mockResolvedValue({ id: ID, identityId: null });
         apiSend.mockResolvedValue({});
-        await expect(
-            updateUserAccessAction(ID, null, null, accessForm(['sales'])),
-        ).resolves.toEqual({ ok: true });
+        await expect(updateUserAccessAction(ID, null, accessForm(['sales']))).resolves.toEqual({
+            ok: true,
+        });
         expect(auth.changeMember).not.toHaveBeenCalled();
         expect(apiSend).toHaveBeenCalled();
     });
@@ -217,7 +232,7 @@ describe('updateUserAccessAction', () => {
         auth.changeMember.mockResolvedValue({});
         apiSend.mockRejectedValue(new ApiError(409, 'CONFLICT', 'Alterado por outra pessoa.'));
         await expect(
-            updateUserAccessAction(ID, IDENTITY, null, accessForm(['sales'])),
+            updateUserAccessAction(ID, null, accessForm(['sales'])),
         ).resolves.toMatchObject({
             ok: false,
             message:
@@ -227,32 +242,38 @@ describe('updateUserAccessAction', () => {
     });
 
     it('sem login no auth, a recusa da api-nodu volta com a mensagem dela', async () => {
+        apiFetch.mockResolvedValue({ id: ID, identityId: null });
         apiSend.mockRejectedValue(new ApiError(409, 'CONFLICT', 'Alterado por outra pessoa.'));
         await expect(
-            updateUserAccessAction(ID, null, null, accessForm(['sales'])),
+            updateUserAccessAction(ID, null, accessForm(['sales'])),
         ).resolves.toMatchObject({ ok: false, message: 'Alterado por outra pessoa.' });
     });
 
-    it.each([
-        ['id', 'x', IDENTITY],
-        ['identityId', ID, 'x'],
-    ])(
-        '%s inválido não chama nada e responde que a pessoa não foi encontrada',
-        async (_n, id, identity) => {
-            await expect(
-                updateUserAccessAction(id, identity, null, accessForm(['sales'])),
-            ).resolves.toEqual({ ok: false, message: 'Pessoa não encontrada.' });
-            expect(auth.changeMember).not.toHaveBeenCalled();
-            expect(apiSend).not.toHaveBeenCalled();
-        },
-    );
+    it('id inválido não chama nada e responde que a pessoa não foi encontrada', async () => {
+        await expect(updateUserAccessAction('x', null, accessForm(['sales']))).resolves.toEqual({
+            ok: false,
+            message: 'Pessoa não encontrada.',
+        });
+        expect(apiFetch).not.toHaveBeenCalled();
+        expect(auth.changeMember).not.toHaveBeenCalled();
+    });
+
+    it('pessoa que a api-nodu não acha responde não encontrada sem chamar o auth', async () => {
+        apiFetch.mockRejectedValue(new ApiError(404, 'NOT_FOUND', 'Pessoa não encontrada.'));
+        await expect(updateUserAccessAction(ID, null, accessForm(['sales']))).resolves.toEqual({
+            ok: false,
+            message: 'Pessoa não encontrada.',
+        });
+        expect(auth.changeMember).not.toHaveBeenCalled();
+        expect(apiSend).not.toHaveBeenCalled();
+    });
 });
 
 describe('archiveUserAction e restoreUserAction', () => {
     it('RF-061: arquivar desativa no auth, arquiva na NODU, revalida e volta para a lista', async () => {
         auth.changeMember.mockResolvedValue({});
         apiSend.mockResolvedValue({});
-        await archiveUserAction(ID, IDENTITY);
+        await archiveUserAction(ID);
         expect(auth.changeMember).toHaveBeenCalledWith(IDENTITY, { status: 'disabled' });
         expect(apiSend).toHaveBeenCalledWith(`/users/${ID}/archive`, expect.anything(), {
             method: 'POST',
@@ -264,7 +285,7 @@ describe('archiveUserAction e restoreUserAction', () => {
 
     it('arquivar com recusa do auth não arquiva na NODU', async () => {
         auth.changeMember.mockRejectedValue(lastOwner());
-        await expect(archiveUserAction(ID, IDENTITY)).resolves.toMatchObject({
+        await expect(archiveUserAction(ID)).resolves.toMatchObject({
             ok: false,
             message: 'O workspace precisa manter pelo menos um proprietário ativo.',
         });
@@ -275,7 +296,7 @@ describe('archiveUserAction e restoreUserAction', () => {
     it('RF-061: restaurar reativa no auth, restaura na NODU e volta com o aviso', async () => {
         auth.changeMember.mockResolvedValue({});
         apiSend.mockResolvedValue({});
-        await restoreUserAction(ID, IDENTITY);
+        await restoreUserAction(ID);
         expect(auth.changeMember).toHaveBeenCalledWith(IDENTITY, { status: 'active' });
         expect(apiSend).toHaveBeenCalledWith(`/users/${ID}/restore`, expect.anything(), {
             method: 'POST',
@@ -285,14 +306,14 @@ describe('archiveUserAction e restoreUserAction', () => {
 
     it('restaurar com o auth indisponível não restaura na NODU', async () => {
         auth.changeMember.mockRejectedValue(unavailable());
-        await expect(restoreUserAction(ID, IDENTITY)).resolves.toMatchObject({ ok: false });
+        await expect(restoreUserAction(ID)).resolves.toMatchObject({ ok: false });
         expect(apiSend).not.toHaveBeenCalled();
     });
 
     it('arquivar: falha da api-nodu depois do auth avisa que o acesso já foi desativado', async () => {
         auth.changeMember.mockResolvedValue({});
         apiSend.mockRejectedValue(new Error('rede'));
-        await expect(archiveUserAction(ID, IDENTITY)).resolves.toEqual({
+        await expect(archiveUserAction(ID)).resolves.toEqual({
             ok: false,
             message:
                 'O acesso foi desativado no login central, mas a NODU não arquivou a pessoa. Tente arquivar de novo.',
@@ -303,7 +324,7 @@ describe('archiveUserAction e restoreUserAction', () => {
     it('restaurar: falha da api-nodu depois do auth avisa que o acesso já foi reativado', async () => {
         auth.changeMember.mockResolvedValue({});
         apiSend.mockRejectedValue(new ApiError(404, 'NOT_FOUND', 'Pessoa não encontrada.'));
-        await expect(restoreUserAction(ID, IDENTITY)).resolves.toEqual({
+        await expect(restoreUserAction(ID)).resolves.toEqual({
             ok: false,
             message:
                 'O acesso foi reativado no login central, mas a NODU não restaurou a pessoa. Tente restaurar de novo.',
@@ -311,11 +332,11 @@ describe('archiveUserAction e restoreUserAction', () => {
     });
 
     it('ids inválidos não chamam nada', async () => {
-        await expect(archiveUserAction('x', IDENTITY)).resolves.toEqual({
+        await expect(archiveUserAction('x')).resolves.toEqual({
             ok: false,
             message: 'Pessoa não encontrada.',
         });
-        await expect(restoreUserAction(ID, 'x')).resolves.toEqual({
+        await expect(restoreUserAction('x')).resolves.toEqual({
             ok: false,
             message: 'Pessoa não encontrada.',
         });

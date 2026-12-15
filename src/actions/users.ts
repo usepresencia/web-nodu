@@ -8,7 +8,7 @@
 
 import { isUuid } from '@/lib/_utils/is-uuid';
 import { productRole } from '@/lib/_utils/product-role';
-import { apiSend } from '@/lib/api/client';
+import { apiFetch, apiSend } from '@/lib/api/client';
 import { ApiError } from '@/lib/api/errors';
 import { type Role, roleSchema } from '@/lib/api/schemas/me';
 import { userSchema } from '@/lib/api/schemas/users';
@@ -143,30 +143,45 @@ function afterAuth(
     return identityId === null || state.ok ? state : { ...state, message };
 }
 
-const validIds = (id: string, identityId: string | null) =>
-    isUuid(id) && (identityId === null || isUuid(identityId));
+/**
+ * A pessoa no login central, lida da api-nodu: o `identityId` nunca vem do navegador, para um
+ * formulário alterado não mudar o auth de uma pessoa e a NODU de outra.
+ */
+async function identityOf(
+    id: string,
+    context: string,
+): Promise<{ identityId: string | null } | { failed: UserActionState }> {
+    try {
+        const user = await apiFetch(`/users/${encodeURIComponent(id)}`, userSchema);
+        return { identityId: user.identityId };
+    } catch (error) {
+        if (error instanceof ApiError && error.status === 404) return { failed: NOT_FOUND };
+        return { failed: failure(error, context) };
+    }
+}
 
 /** Salva papéis, situação (caixa Ativa) e telas ocultas de uma pessoa (só proprietário). */
 export async function updateUserAccessAction(
     id: string,
-    identityId: string | null,
     _previous: UserActionState | null,
     form: FormData,
 ): Promise<UserActionState> {
     await requireRoles('owner');
-    if (!validIds(id, identityId)) return NOT_FOUND;
+    if (!isUuid(id)) return NOT_FOUND;
+    const role = productRole(markedRoles(form));
+    // Sem papel, a NODU ficaria sem painel e o auth com o papel antigo: as duas pontas divergiriam.
+    if (!role) return { ok: false, message: 'Marque ao menos um papel.', values: echo(form) };
+    const person = await identityOf(id, 'salvar acessos');
+    if ('failed' in person) return person.failed;
+    const { identityId } = person;
     const body = {
         roles: form.getAll('roles').filter(role => typeof role === 'string'),
         active: form.has('active'),
         hiddenScreens: form.getAll('hiddenScreens').filter(screen => typeof screen === 'string'),
     };
-    const role = productRole(markedRoles(form));
     try {
         // O auth decide primeiro (último proprietário, o próprio acesso); só então a NODU grava.
-        await changeAccess(identityId, {
-            ...(role ? { role } : {}),
-            status: body.active ? 'active' : 'disabled',
-        });
+        await changeAccess(identityId, { role, status: body.active ? 'active' : 'disabled' });
     } catch (error) {
         return failure(error, 'salvar acessos', form);
     }
@@ -184,12 +199,12 @@ export async function updateUserAccessAction(
 }
 
 /** Arquiva uma pessoa (só proprietário): desativa no login central e arquiva na NODU. */
-export async function archiveUserAction(
-    id: string,
-    identityId: string | null,
-): Promise<UserActionState> {
+export async function archiveUserAction(id: string): Promise<UserActionState> {
     await requireRoles('owner');
-    if (!validIds(id, identityId)) return NOT_FOUND;
+    if (!isUuid(id)) return NOT_FOUND;
+    const person = await identityOf(id, 'arquivar pessoa');
+    if ('failed' in person) return person.failed;
+    const { identityId } = person;
     try {
         await changeAccess(identityId, { status: 'disabled' });
     } catch (error) {
@@ -210,12 +225,12 @@ export async function archiveUserAction(
 }
 
 /** Restaura uma pessoa arquivada (só proprietário): reativa no login central e restaura na NODU. */
-export async function restoreUserAction(
-    id: string,
-    identityId: string | null,
-): Promise<UserActionState> {
+export async function restoreUserAction(id: string): Promise<UserActionState> {
     await requireRoles('owner');
-    if (!validIds(id, identityId)) return NOT_FOUND;
+    if (!isUuid(id)) return NOT_FOUND;
+    const person = await identityOf(id, 'restaurar pessoa');
+    if ('failed' in person) return person.failed;
+    const { identityId } = person;
     try {
         await changeAccess(identityId, { status: 'active' });
     } catch (error) {

@@ -9,7 +9,7 @@
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 
-const MESSAGE = 'Pessoa restaurada.';
+const MESSAGE = 'Pessoa restaurada, com o acesso liberado de novo.';
 
 /**
  * A região `role="status"` já está na página, vazia; o texto entra no cliente (assim os leitores de
