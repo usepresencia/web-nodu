@@ -8,7 +8,7 @@ import { z } from 'zod';
 
 const person = z.object({ id: z.string(), name: z.string() });
 
-/** Alteração registrada; `before` e `after` seguem crus. */
+/** Alteração registrada; `before` e `after` seguem crus (`after` é nulo numa exclusão). */
 export const changeSchema = z.object({
     id: z.string(),
     createdAt: z.string(),
@@ -18,7 +18,7 @@ export const changeSchema = z.object({
     entityId: z.string(),
     action: z.string(),
     before: z.record(z.string(), z.unknown()).nullable(),
-    after: z.record(z.string(), z.unknown()),
+    after: z.record(z.string(), z.unknown()).nullable(),
 });
 
 /** Acesso registrado. */

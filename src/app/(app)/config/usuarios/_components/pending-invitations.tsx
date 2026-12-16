@@ -8,7 +8,7 @@
 
 import { cancelInvitationAction, resendInvitationAction } from '@/actions/users';
 import { Button } from '@/lib/_components/ui/button';
-import { useActionState } from 'react';
+import { useActionState, useState } from 'react';
 
 /** Um convite como a tela o mostra: o papel já vem com o rótulo e a validade já vem em texto. */
 export type PendingInvitation = {
@@ -20,12 +20,14 @@ export type PendingInvitation = {
 
 /** Ações de um convite; cada botão é um formulário POST, que funciona antes da hidratação. */
 function InvitationActions({ id }: { id: string }) {
+    const [last, setLast] = useState<'resend' | 'cancel'>('resend');
     const [resent, resend, resending] = useActionState(resendInvitationAction.bind(null, id), null);
     const [cancelled, cancel, cancelling] = useActionState(
         cancelInvitationAction.bind(null, id),
         null,
     );
-    const state = cancelled ?? resent;
+    // Vale o resultado do último botão usado, para um erro antigo não esconder o sucesso seguinte.
+    const state = last === 'cancel' ? cancelled : resent;
 
     return (
         <div className="flex flex-col items-end gap-1">
@@ -36,12 +38,12 @@ function InvitationActions({ id }: { id: string }) {
             )}
             {state?.ok === true && <p role="status">{state.message}</p>}
             <div className="flex gap-2">
-                <form action={resend}>
+                <form action={resend} onSubmit={() => setLast('resend')}>
                     <Button type="submit" variant="outline" size="sm" disabled={resending}>
                         Reenviar
                     </Button>
                 </form>
-                <form action={cancel}>
+                <form action={cancel} onSubmit={() => setLast('cancel')}>
                     <Button type="submit" variant="outline" size="sm" disabled={cancelling}>
                         Cancelar
                     </Button>

@@ -11,12 +11,12 @@ import { productRole } from '@/lib/_utils/product-role';
 import { apiFetch, apiSend } from '@/lib/api/client';
 import { ApiError } from '@/lib/api/errors';
 import { type Role, roleSchema } from '@/lib/api/schemas/me';
-import { userSchema } from '@/lib/api/schemas/users';
+import { userSchema, usersSchema } from '@/lib/api/schemas/users';
 import { accessManagement, type MemberChange } from '@/lib/auth/access-management';
 import { accessToken } from '@/lib/auth/current-session';
 import { requireRoles } from '@/lib/auth/require-roles';
 import { revalidatePath } from 'next/cache';
-import { redirect } from 'next/navigation';
+import { redirect, unstable_rethrow } from 'next/navigation';
 import { z } from 'zod';
 
 /** Resultado de uma ação de usuários: sucesso, ou mensagem e erros por campo. */
@@ -46,6 +46,8 @@ function echo(form: FormData): Record<string, string[]> {
 
 /** Converte uma falha da API em estado da ação; erro inesperado vira mensagem genérica. */
 function failure(error: unknown, context: string, form?: FormData): UserActionState {
+    // `redirect()` (sessão encerrada, 401) e `notFound()` lançam: precisam seguir até o Next.
+    unstable_rethrow(error);
     const values = form ? { values: echo(form) } : {};
     // Resposta fora do contrato traz o caminho da API na mensagem: não vai para a tela.
     if (error instanceof ApiError && error.code !== 'INVALID_RESPONSE') {
@@ -145,17 +147,19 @@ function afterAuth(
 
 /**
  * A pessoa no login central, lida da api-nodu: o `identityId` nunca vem do navegador, para um
- * formulário alterado não mudar o auth de uma pessoa e a NODU de outra.
+ * formulário alterado não mudar o auth de uma pessoa e a NODU de outra. A API não tem busca
+ * individual: a pessoa sai da lista (arquivadas para restaurar, as demais para o resto).
  */
 async function identityOf(
     id: string,
+    archived: boolean,
     context: string,
 ): Promise<{ identityId: string | null } | { failed: UserActionState }> {
     try {
-        const user = await apiFetch(`/users/${encodeURIComponent(id)}`, userSchema);
-        return { identityId: user.identityId };
+        const { users } = await apiFetch(`/users?archived=${archived}`, usersSchema);
+        const user = users.find(candidate => candidate.id === id);
+        return user ? { identityId: user.identityId } : { failed: NOT_FOUND };
     } catch (error) {
-        if (error instanceof ApiError && error.status === 404) return { failed: NOT_FOUND };
         return { failed: failure(error, context) };
     }
 }
@@ -171,7 +175,7 @@ export async function updateUserAccessAction(
     const role = productRole(markedRoles(form));
     // Sem papel, a NODU ficaria sem painel e o auth com o papel antigo: as duas pontas divergiriam.
     if (!role) return { ok: false, message: 'Marque ao menos um papel.', values: echo(form) };
-    const person = await identityOf(id, 'salvar acessos');
+    const person = await identityOf(id, false, 'salvar acessos');
     if ('failed' in person) return person.failed;
     const { identityId } = person;
     const body = {
@@ -202,7 +206,7 @@ export async function updateUserAccessAction(
 export async function archiveUserAction(id: string): Promise<UserActionState> {
     await requireRoles('owner');
     if (!isUuid(id)) return NOT_FOUND;
-    const person = await identityOf(id, 'arquivar pessoa');
+    const person = await identityOf(id, false, 'arquivar pessoa');
     if ('failed' in person) return person.failed;
     const { identityId } = person;
     try {
@@ -228,7 +232,7 @@ export async function archiveUserAction(id: string): Promise<UserActionState> {
 export async function restoreUserAction(id: string): Promise<UserActionState> {
     await requireRoles('owner');
     if (!isUuid(id)) return NOT_FOUND;
-    const person = await identityOf(id, 'restaurar pessoa');
+    const person = await identityOf(id, true, 'restaurar pessoa');
     if ('failed' in person) return person.failed;
     const { identityId } = person;
     try {

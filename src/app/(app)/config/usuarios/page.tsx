@@ -13,6 +13,7 @@ import { accessToken } from '@/lib/auth/current-session';
 import { requireRoles } from '@/lib/auth/require-roles';
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { unstable_rethrow } from 'next/navigation';
 import { NewUserForm } from './_components/new-user-form';
 import { type PendingInvitation, PendingInvitations } from './_components/pending-invitations';
 import { RestoredNotice } from './_components/restored-notice';
@@ -47,6 +48,8 @@ async function pendingInvitations(): Promise<PendingInvitation[] | null> {
                 };
             });
     } catch (error) {
+        // Sessão encerrada (401) redireciona: o erro do `redirect()` precisa seguir até o Next.
+        unstable_rethrow(error);
         console.error(
             `Falha ao listar convites: ${error instanceof Error ? error.name : typeof error}`,
         );

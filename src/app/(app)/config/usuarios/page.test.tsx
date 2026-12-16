@@ -180,6 +180,16 @@ describe('Tela de usuários e acessos', () => {
         );
     });
 
+    it('sessão encerrada ao listar convites: o redirecionamento segue até o Next', async () => {
+        requireRoles.mockResolvedValue({});
+        apiFetch.mockResolvedValue({ users: [], activeCount: 0 });
+        const redirect = Object.assign(new Error('NEXT_REDIRECT'), {
+            digest: 'NEXT_REDIRECT;replace;/sessao-expirada;307;',
+        });
+        listMembers.mockRejectedValue(redirect);
+        await expect(UsersPage(props())).rejects.toBe(redirect);
+    });
+
     it('o convite fica na seção "Convidar pessoa"', async () => {
         requireRoles.mockResolvedValue({});
         apiFetch.mockResolvedValue({ users: [], activeCount: 0 });

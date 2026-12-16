@@ -22,13 +22,18 @@ const accessManagement = vi.fn(() => auth);
 vi.mock('server-only', () => ({}));
 vi.mock('@/lib/auth/require-roles', () => ({ requireRoles }));
 vi.mock('@/lib/api/client', () => ({ apiSend, apiFetch }));
-vi.mock('@/lib/auth/current-session', () => ({ accessToken: async () => 'tok' }));
+const accessToken = vi.fn();
+vi.mock('@/lib/auth/current-session', () => ({ accessToken }));
 vi.mock('@/lib/auth/access-management', () => ({
     accessManagement,
     AUTH_UNAVAILABLE_MESSAGE: 'Não foi possível falar com o login central. Tente de novo.',
 }));
 vi.mock('next/cache', () => ({ revalidatePath }));
-vi.mock('next/navigation', () => ({ redirect }));
+// O `unstable_rethrow` é o real: relança os erros de navegação do Next (redirect, notFound).
+vi.mock('next/navigation', async original => ({
+    ...(await original<typeof import('next/navigation')>()),
+    redirect,
+}));
 
 const {
     inviteUserAction,
@@ -41,6 +46,17 @@ const {
 
 const ID = '6f1c2d3e-4a5b-4c6d-8e7f-901a2b3c4d01';
 const IDENTITY = '0b1c2d3e-4a5b-4c6d-8e7f-901a2b3c4d99';
+const OTHER = '6f1c2d3e-4a5b-4c6d-8e7f-901a2b3c4d02';
+/** Resposta de `GET /users`: a equipe com as pessoas dadas. */
+const team = (...users: { id: string; identityId: string | null }[]) => ({
+    users,
+    activeCount: users.length,
+});
+/** Erro que o `redirect()` do Next lança. */
+const nextRedirect = () =>
+    Object.assign(new Error('NEXT_REDIRECT'), {
+        digest: 'NEXT_REDIRECT;replace;/sessao-expirada;307;',
+    });
 const INVITATION = '1a1c2d3e-4a5b-4c6d-8e7f-901a2b3c4d55';
 const unavailable = () =>
     new ApiError(
@@ -75,7 +91,8 @@ beforeEach(() => {
     vi.clearAllMocks();
     requireRoles.mockResolvedValue({});
     // A pessoa como a api-nodu a devolve: o identityId vem daqui, não do navegador.
-    apiFetch.mockResolvedValue({ id: ID, identityId: IDENTITY });
+    accessToken.mockResolvedValue('tok');
+    apiFetch.mockResolvedValue(team({ id: ID, identityId: IDENTITY }));
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
 });
 
@@ -187,11 +204,12 @@ describe('updateUserAccessAction', () => {
         expect(apiSend).not.toHaveBeenCalled();
     });
 
-    it('o identityId vem da api-nodu (GET /users/:id), não do formulário', async () => {
+    it('o identityId vem da lista da api-nodu (GET /users), não do formulário', async () => {
         auth.changeMember.mockResolvedValue({});
         apiSend.mockResolvedValue({});
         await updateUserAccessAction(ID, null, accessForm(['sales']));
-        expect(apiFetch).toHaveBeenCalledWith(`/users/${ID}`, expect.anything());
+        // A api-nodu não tem busca individual: a pessoa vem da lista dos não arquivados.
+        expect(apiFetch).toHaveBeenCalledWith('/users?archived=false', expect.anything());
         expect(auth.changeMember).toHaveBeenCalledWith(IDENTITY, expect.anything());
     });
 
@@ -219,7 +237,7 @@ describe('updateUserAccessAction', () => {
     });
 
     it('pessoa sem login no auth (identityId nulo) salva só na NODU', async () => {
-        apiFetch.mockResolvedValue({ id: ID, identityId: null });
+        apiFetch.mockResolvedValue(team({ id: ID, identityId: null }));
         apiSend.mockResolvedValue({});
         await expect(updateUserAccessAction(ID, null, accessForm(['sales']))).resolves.toEqual({
             ok: true,
@@ -242,7 +260,7 @@ describe('updateUserAccessAction', () => {
     });
 
     it('sem login no auth, a recusa da api-nodu volta com a mensagem dela', async () => {
-        apiFetch.mockResolvedValue({ id: ID, identityId: null });
+        apiFetch.mockResolvedValue(team({ id: ID, identityId: null }));
         apiSend.mockRejectedValue(new ApiError(409, 'CONFLICT', 'Alterado por outra pessoa.'));
         await expect(
             updateUserAccessAction(ID, null, accessForm(['sales'])),
@@ -259,13 +277,49 @@ describe('updateUserAccessAction', () => {
     });
 
     it('pessoa que a api-nodu não acha responde não encontrada sem chamar o auth', async () => {
-        apiFetch.mockRejectedValue(new ApiError(404, 'NOT_FOUND', 'Pessoa não encontrada.'));
+        apiFetch.mockResolvedValue(team({ id: OTHER, identityId: IDENTITY }));
         await expect(updateUserAccessAction(ID, null, accessForm(['sales']))).resolves.toEqual({
             ok: false,
             message: 'Pessoa não encontrada.',
         });
         expect(auth.changeMember).not.toHaveBeenCalled();
         expect(apiSend).not.toHaveBeenCalled();
+    });
+});
+
+describe('sessão encerrada no meio da ação', () => {
+    it('convidar deixa o redirect para /sessao-expirada seguir, sem virar mensagem', async () => {
+        accessToken.mockRejectedValue(nextRedirect());
+        await expect(inviteUserAction(null, inviteForm())).rejects.toMatchObject({
+            digest: expect.stringContaining('NEXT_REDIRECT'),
+        });
+    });
+
+    it('salvar com 401 da api-nodu deixa o redirect seguir', async () => {
+        apiFetch.mockRejectedValue(nextRedirect());
+        await expect(updateUserAccessAction(ID, null, accessForm(['sales']))).rejects.toMatchObject(
+            {
+                digest: expect.stringContaining('NEXT_REDIRECT'),
+            },
+        );
+    });
+
+    it('arquivar com a sessão vencida depois do auth deixa o redirect seguir', async () => {
+        auth.changeMember.mockResolvedValue({});
+        apiSend.mockRejectedValue(nextRedirect());
+        await expect(archiveUserAction(ID)).rejects.toMatchObject({
+            digest: expect.stringContaining('NEXT_REDIRECT'),
+        });
+    });
+
+    it('reenviar e cancelar deixam o redirect seguir', async () => {
+        accessToken.mockRejectedValue(nextRedirect());
+        await expect(resendInvitationAction(INVITATION)).rejects.toMatchObject({
+            digest: expect.stringContaining('NEXT_REDIRECT'),
+        });
+        await expect(cancelInvitationAction(INVITATION)).rejects.toMatchObject({
+            digest: expect.stringContaining('NEXT_REDIRECT'),
+        });
     });
 });
 
@@ -297,6 +351,7 @@ describe('archiveUserAction e restoreUserAction', () => {
         auth.changeMember.mockResolvedValue({});
         apiSend.mockResolvedValue({});
         await restoreUserAction(ID);
+        expect(apiFetch).toHaveBeenCalledWith('/users?archived=true', expect.anything());
         expect(auth.changeMember).toHaveBeenCalledWith(IDENTITY, { status: 'active' });
         expect(apiSend).toHaveBeenCalledWith(`/users/${ID}/restore`, expect.anything(), {
             method: 'POST',

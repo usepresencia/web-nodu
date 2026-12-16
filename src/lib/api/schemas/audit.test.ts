@@ -40,6 +40,11 @@ describe('schemas do registro do sistema', () => {
         expect(accessesSchema.parse([access])).toEqual([access]);
     });
 
+    it('aceita alteração com o depois nulo (a api-nodu grava null na exclusão)', () => {
+        const removed = { ...change, after: null };
+        expect(changesSchema.parse([removed])).toEqual([removed]);
+    });
+
     it('recusa alteração sem o depois', () => {
         const broken = { ...change, after: undefined };
         expect(changesSchema.safeParse([broken]).success).toBe(false);
