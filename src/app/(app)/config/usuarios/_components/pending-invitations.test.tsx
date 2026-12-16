@@ -14,6 +14,9 @@ vi.mock('@/actions/users', () => ({ resendInvitationAction, cancelInvitationActi
 
 const { PendingInvitations } = await import('./pending-invitations');
 
+/** Empresa da sessão em que a página foi aberta. */
+const WS = '0b8f9a3e-5c1d-4e2f-9a6b-7c8d9e0f1a2b';
+
 const INVITATION = {
     id: 'inv-1',
     email: 'ana@nodu.test',
@@ -33,7 +36,7 @@ describe('PendingInvitations', () => {
             message: 'Não foi possível cancelar.',
         });
         resendInvitationAction.mockResolvedValue({ ok: true, message: 'Convite reenviado.' });
-        render(<PendingInvitations invitations={[INVITATION]} />);
+        render(<PendingInvitations invitations={[INVITATION]} workspaceId={WS} />);
 
         fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
         expect((await screen.findByRole('alert')).textContent).toBe('Não foi possível cancelar.');
@@ -51,7 +54,7 @@ describe('PendingInvitations', () => {
             ok: false,
             message: 'Não foi possível cancelar.',
         });
-        render(<PendingInvitations invitations={[INVITATION]} />);
+        render(<PendingInvitations invitations={[INVITATION]} workspaceId={WS} />);
 
         fireEvent.click(screen.getByRole('button', { name: 'Reenviar' }));
         await screen.findByRole('status');
@@ -59,5 +62,28 @@ describe('PendingInvitations', () => {
         fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
         expect((await screen.findByRole('alert')).textContent).toBe('Não foi possível cancelar.');
         expect(screen.queryByRole('status')).toBeNull();
+    });
+
+    it('Reenviar e Cancelar enviam a empresa da página', async () => {
+        resendInvitationAction.mockResolvedValue({ ok: true, message: 'Convite reenviado.' });
+        cancelInvitationAction.mockResolvedValue({ ok: true, message: 'Convite cancelado.' });
+        render(<PendingInvitations invitations={[INVITATION]} workspaceId={WS} />);
+
+        fireEvent.click(screen.getByRole('button', { name: 'Reenviar' }));
+        await waitFor(() => expect(resendInvitationAction).toHaveBeenCalled());
+        fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
+        await waitFor(() => expect(cancelInvitationAction).toHaveBeenCalled());
+        const [resendId, , resent] = resendInvitationAction.mock.calls[0] as [
+            string,
+            unknown,
+            FormData,
+        ];
+        const [cancelId, , cancelled] = cancelInvitationAction.mock.calls[0] as [
+            string,
+            unknown,
+            FormData,
+        ];
+        expect([resendId, resent.get('workspaceId')]).toEqual([INVITATION.id, WS]);
+        expect([cancelId, cancelled.get('workspaceId')]).toEqual([INVITATION.id, WS]);
     });
 });

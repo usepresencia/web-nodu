@@ -16,7 +16,7 @@ export const metadata: Metadata = { title: 'Acessos da pessoa' };
 
 /** Carrega a pessoa ativa pelo id (a API não tem busca individual); 404 se não existir. */
 export default async function UserAccessPage({ params }: { params: Promise<{ id: string }> }) {
-    await requireRoles('owner');
+    const { workspace } = await requireRoles('owner');
     const { id } = await params;
     if (!isUuid(id)) notFound();
     const { users } = await apiFetch('/users?archived=false', usersSchema);
@@ -25,7 +25,7 @@ export default async function UserAccessPage({ params }: { params: Promise<{ id:
 
     return (
         <div className="flex max-w-2xl flex-col gap-6">
-            <AccessForm user={user} />
+            <AccessForm user={user} workspaceId={workspace.id} />
         </div>
     );
 }

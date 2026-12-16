@@ -10,8 +10,19 @@ import { restoreUserAction, type UserActionState } from '@/actions/users';
 import { Button } from '@/lib/_components/ui/button';
 import { useState, useTransition } from 'react';
 
-/** Restaura a pessoa arquivada e mostra a recusa da API, se houver. */
-export function RestoreButton({ id, name }: { id: string; name: string }) {
+/**
+ * Restaura a pessoa arquivada e mostra a recusa da API, se houver. `workspaceId` é a empresa da
+ * sessão, conferida pela ação.
+ */
+export function RestoreButton({
+    id,
+    name,
+    workspaceId,
+}: {
+    id: string;
+    name: string;
+    workspaceId: string;
+}) {
     const [state, setState] = useState<UserActionState | null>(null);
     const [pending, startTransition] = useTransition();
 
@@ -28,7 +39,9 @@ export function RestoreButton({ id, name }: { id: string; name: string }) {
                 size="sm"
                 disabled={pending}
                 title={`Restaurar ${name} e liberar o acesso`}
-                onClick={() => startTransition(async () => setState(await restoreUserAction(id)))}
+                onClick={() =>
+                    startTransition(async () => setState(await restoreUserAction(id, workspaceId)))
+                }
             >
                 Restaurar
             </Button>

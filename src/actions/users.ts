@@ -8,6 +8,7 @@
 
 import { isUuid } from '@/lib/_utils/is-uuid';
 import { productRole } from '@/lib/_utils/product-role';
+import { WORKSPACE_FIELD } from '@/lib/_utils/workspace-field';
 import { apiFetch, apiSend } from '@/lib/api/client';
 import { ApiError } from '@/lib/api/errors';
 import { type Role, roleSchema } from '@/lib/api/schemas/me';
@@ -75,6 +76,21 @@ const ARCHIVED_PATH = '/config/usuarios/arquivadas';
 
 const INVITATION_NOT_FOUND: UserActionState = { ok: false, message: 'Convite não encontrado.' };
 
+const COMPANY_CHANGED: UserActionState = {
+    ok: false,
+    message: 'A empresa mudou. Recarregue a página.',
+};
+
+/**
+ * Exige o papel de proprietário e recusa o envio feito numa página aberta em outra empresa: depois
+ * de trocar de empresa, uma aba antiga mandaria o convite ou a mudança para a empresa nova.
+ * `workspaceId` é a empresa da sessão quando a página foi montada.
+ */
+async function staleCompany(workspaceId: string): Promise<UserActionState | null> {
+    const me = await requireRoles('owner');
+    return workspaceId === me.workspace.id ? null : COMPANY_CHANGED;
+}
+
 const inviteSchema = z.object({
     name: z
         .string()
@@ -90,7 +106,8 @@ export async function inviteUserAction(
     _previous: UserActionState | null,
     form: FormData,
 ): Promise<UserActionState> {
-    await requireRoles('owner');
+    const stale = await staleCompany(text(form, WORKSPACE_FIELD));
+    if (stale) return stale;
     const parsed = inviteSchema.safeParse({
         name: text(form, 'name'),
         email: text(form, 'email'),
@@ -170,7 +187,8 @@ export async function updateUserAccessAction(
     _previous: UserActionState | null,
     form: FormData,
 ): Promise<UserActionState> {
-    await requireRoles('owner');
+    const stale = await staleCompany(text(form, WORKSPACE_FIELD));
+    if (stale) return stale;
     if (!isUuid(id)) return NOT_FOUND;
     const role = productRole(markedRoles(form));
     // Sem papel, a NODU ficaria sem painel e o auth com o papel antigo: as duas pontas divergiriam.
@@ -206,8 +224,9 @@ export async function updateUserAccessAction(
 }
 
 /** Arquiva uma pessoa (só proprietário): desativa no login central e arquiva na NODU. */
-export async function archiveUserAction(id: string): Promise<UserActionState> {
-    await requireRoles('owner');
+export async function archiveUserAction(id: string, workspaceId: string): Promise<UserActionState> {
+    const stale = await staleCompany(workspaceId);
+    if (stale) return stale;
     if (!isUuid(id)) return NOT_FOUND;
     const person = await identityOf(id, false, 'arquivar pessoa');
     if ('failed' in person) return person.failed;
@@ -232,8 +251,9 @@ export async function archiveUserAction(id: string): Promise<UserActionState> {
 }
 
 /** Restaura uma pessoa arquivada (só proprietário): reativa no login central e restaura na NODU. */
-export async function restoreUserAction(id: string): Promise<UserActionState> {
-    await requireRoles('owner');
+export async function restoreUserAction(id: string, workspaceId: string): Promise<UserActionState> {
+    const stale = await staleCompany(workspaceId);
+    if (stale) return stale;
     if (!isUuid(id)) return NOT_FOUND;
     const person = await identityOf(id, true, 'restaurar pessoa');
     if ('failed' in person) return person.failed;
@@ -258,8 +278,13 @@ export async function restoreUserAction(id: string): Promise<UserActionState> {
 }
 
 /** Reenvia um convite pendente (só proprietário); o auth recusa antes de um minuto. */
-export async function resendInvitationAction(id: string): Promise<UserActionState> {
-    await requireRoles('owner');
+export async function resendInvitationAction(
+    id: string,
+    _previous: UserActionState | null,
+    form: FormData,
+): Promise<UserActionState> {
+    const stale = await staleCompany(text(form, WORKSPACE_FIELD));
+    if (stale) return stale;
     if (!isUuid(id)) return INVITATION_NOT_FOUND;
     let emailSent: boolean;
     try {
@@ -277,8 +302,13 @@ export async function resendInvitationAction(id: string): Promise<UserActionStat
 }
 
 /** Cancela um convite pendente (só proprietário). */
-export async function cancelInvitationAction(id: string): Promise<UserActionState> {
-    await requireRoles('owner');
+export async function cancelInvitationAction(
+    id: string,
+    _previous: UserActionState | null,
+    form: FormData,
+): Promise<UserActionState> {
+    const stale = await staleCompany(text(form, WORKSPACE_FIELD));
+    if (stale) return stale;
     if (!isUuid(id)) return INVITATION_NOT_FOUND;
     try {
         await accessManagement(await accessToken()).cancel(id);

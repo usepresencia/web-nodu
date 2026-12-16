@@ -58,6 +58,16 @@ const nextRedirect = () =>
         digest: 'NEXT_REDIRECT;replace;/sessao-expirada;307;',
     });
 const INVITATION = '1a1c2d3e-4a5b-4c6d-8e7f-901a2b3c4d55';
+/** Empresa da sessão e a de uma aba aberta antes da troca de empresa. */
+const WS = '0b8f9a3e-5c1d-4e2f-9a6b-7c8d9e0f1a2b';
+const STALE_WS = '7d2e4c6a-1b3f-4a5c-8e9d-0f1a2b3c4d5e';
+const COMPANY_CHANGED = { ok: false, message: 'A empresa mudou. Recarregue a página.' };
+/** Formulário só com a empresa em que a página foi aberta (Reenviar e Cancelar). */
+const companyForm = (workspaceId = WS) => {
+    const data = new FormData();
+    data.set('workspaceId', workspaceId);
+    return data;
+};
 const unavailable = () =>
     new ApiError(
         503,
@@ -73,6 +83,7 @@ const inviteForm = (overrides: Record<string, string> = {}) => {
         name: 'Bia Souza',
         email: 'Bia@Presencia.com.br',
         role: 'strategy',
+        workspaceId: WS,
         ...overrides,
     };
     Object.entries(fields).forEach(([key, value]) => data.set(key, value));
@@ -80,16 +91,23 @@ const inviteForm = (overrides: Record<string, string> = {}) => {
 };
 
 const accessForm = (roles: string[], active = true) => {
-    const data = new FormData();
+    const data = companyForm();
     roles.forEach(role => data.append('roles', role));
     if (active) data.set('active', 'on');
     data.append('hiddenScreens', 'financial');
     return data;
 };
 
+/** Formulário de acessos aberto na empresa dada. */
+const accessFormIn = (workspaceId: string) => {
+    const data = accessForm(['sales']);
+    data.set('workspaceId', workspaceId);
+    return data;
+};
+
 beforeEach(() => {
     vi.clearAllMocks();
-    requireRoles.mockResolvedValue({});
+    requireRoles.mockResolvedValue({ workspace: { id: WS, name: 'Agência' } });
     // A pessoa como a api-nodu a devolve: o identityId vem daqui, não do navegador.
     accessToken.mockResolvedValue('tok');
     apiFetch.mockResolvedValue(team({ id: ID, identityId: IDENTITY }));
@@ -141,7 +159,12 @@ describe('inviteUserAction', () => {
         await expect(inviteUserAction(null, inviteForm())).resolves.toEqual({
             ok: false,
             message: 'Não foi possível falar com o login central. Tente de novo.',
-            values: { name: ['Bia Souza'], email: ['Bia@Presencia.com.br'], role: ['strategy'] },
+            values: {
+                name: ['Bia Souza'],
+                email: ['Bia@Presencia.com.br'],
+                role: ['strategy'],
+                workspaceId: [WS],
+            },
         });
         expect(revalidatePath).not.toHaveBeenCalled();
     });
@@ -307,19 +330,23 @@ describe('sessão encerrada no meio da ação', () => {
     it('arquivar com a sessão vencida depois do auth deixa o redirect seguir', async () => {
         auth.changeMember.mockResolvedValue({});
         apiSend.mockRejectedValue(nextRedirect());
-        await expect(archiveUserAction(ID)).rejects.toMatchObject({
+        await expect(archiveUserAction(ID, WS)).rejects.toMatchObject({
             digest: expect.stringContaining('NEXT_REDIRECT'),
         });
     });
 
     it('reenviar e cancelar deixam o redirect seguir', async () => {
         accessToken.mockRejectedValue(nextRedirect());
-        await expect(resendInvitationAction(INVITATION)).rejects.toMatchObject({
-            digest: expect.stringContaining('NEXT_REDIRECT'),
-        });
-        await expect(cancelInvitationAction(INVITATION)).rejects.toMatchObject({
-            digest: expect.stringContaining('NEXT_REDIRECT'),
-        });
+        await expect(resendInvitationAction(INVITATION, null, companyForm())).rejects.toMatchObject(
+            {
+                digest: expect.stringContaining('NEXT_REDIRECT'),
+            },
+        );
+        await expect(cancelInvitationAction(INVITATION, null, companyForm())).rejects.toMatchObject(
+            {
+                digest: expect.stringContaining('NEXT_REDIRECT'),
+            },
+        );
     });
 });
 
@@ -327,7 +354,7 @@ describe('archiveUserAction e restoreUserAction', () => {
     it('RF-061: arquivar desativa no auth, arquiva na NODU, revalida e volta para a lista', async () => {
         auth.changeMember.mockResolvedValue({});
         apiSend.mockResolvedValue({});
-        await archiveUserAction(ID);
+        await archiveUserAction(ID, WS);
         expect(auth.changeMember).toHaveBeenCalledWith(IDENTITY, { status: 'disabled' });
         expect(apiSend).toHaveBeenCalledWith(`/users/${ID}/archive`, expect.anything(), {
             method: 'POST',
@@ -339,7 +366,7 @@ describe('archiveUserAction e restoreUserAction', () => {
 
     it('arquivar com recusa do auth não arquiva na NODU', async () => {
         auth.changeMember.mockRejectedValue(lastOwner());
-        await expect(archiveUserAction(ID)).resolves.toMatchObject({
+        await expect(archiveUserAction(ID, WS)).resolves.toMatchObject({
             ok: false,
             message: 'O workspace precisa manter pelo menos um proprietário ativo.',
         });
@@ -350,7 +377,7 @@ describe('archiveUserAction e restoreUserAction', () => {
     it('RF-061: restaurar reativa no auth, restaura na NODU e volta com o aviso', async () => {
         auth.changeMember.mockResolvedValue({});
         apiSend.mockResolvedValue({});
-        await restoreUserAction(ID);
+        await restoreUserAction(ID, WS);
         expect(apiFetch).toHaveBeenCalledWith('/users?archived=true', expect.anything());
         expect(auth.changeMember).toHaveBeenCalledWith(IDENTITY, { status: 'active' });
         expect(apiSend).toHaveBeenCalledWith(`/users/${ID}/restore`, expect.anything(), {
@@ -361,14 +388,14 @@ describe('archiveUserAction e restoreUserAction', () => {
 
     it('restaurar com o auth indisponível não restaura na NODU', async () => {
         auth.changeMember.mockRejectedValue(unavailable());
-        await expect(restoreUserAction(ID)).resolves.toMatchObject({ ok: false });
+        await expect(restoreUserAction(ID, WS)).resolves.toMatchObject({ ok: false });
         expect(apiSend).not.toHaveBeenCalled();
     });
 
     it('arquivar: falha da api-nodu depois do auth avisa que o acesso já foi desativado', async () => {
         auth.changeMember.mockResolvedValue({});
         apiSend.mockRejectedValue(new Error('rede'));
-        await expect(archiveUserAction(ID)).resolves.toEqual({
+        await expect(archiveUserAction(ID, WS)).resolves.toEqual({
             ok: false,
             message:
                 'O acesso foi desativado no login central, mas a NODU não arquivou a pessoa. Tente arquivar de novo.',
@@ -379,7 +406,7 @@ describe('archiveUserAction e restoreUserAction', () => {
     it('restaurar: falha da api-nodu depois do auth avisa que o acesso já foi reativado', async () => {
         auth.changeMember.mockResolvedValue({});
         apiSend.mockRejectedValue(new ApiError(404, 'NOT_FOUND', 'Pessoa não encontrada.'));
-        await expect(restoreUserAction(ID)).resolves.toEqual({
+        await expect(restoreUserAction(ID, WS)).resolves.toEqual({
             ok: false,
             message:
                 'O acesso foi reativado no login central, mas a NODU não restaurou a pessoa. Tente restaurar de novo.',
@@ -387,11 +414,11 @@ describe('archiveUserAction e restoreUserAction', () => {
     });
 
     it('ids inválidos não chamam nada', async () => {
-        await expect(archiveUserAction('x')).resolves.toEqual({
+        await expect(archiveUserAction('x', WS)).resolves.toEqual({
             ok: false,
             message: 'Pessoa não encontrada.',
         });
-        await expect(restoreUserAction('x')).resolves.toEqual({
+        await expect(restoreUserAction('x', WS)).resolves.toEqual({
             ok: false,
             message: 'Pessoa não encontrada.',
         });
@@ -402,7 +429,7 @@ describe('archiveUserAction e restoreUserAction', () => {
 describe('convites pendentes', () => {
     it('reenviar chama o auth e confirma o envio', async () => {
         auth.resend.mockResolvedValue({ id: INVITATION, emailSent: true });
-        await expect(resendInvitationAction(INVITATION)).resolves.toEqual({
+        await expect(resendInvitationAction(INVITATION, null, companyForm())).resolves.toEqual({
             ok: true,
             message: 'Convite reenviado.',
         });
@@ -415,7 +442,7 @@ describe('convites pendentes', () => {
         auth.resend.mockRejectedValue(
             new ApiError(429, 'INVITATION_COOLDOWN', 'Aguarde um minuto para reenviar o convite.'),
         );
-        await expect(resendInvitationAction(INVITATION)).resolves.toEqual({
+        await expect(resendInvitationAction(INVITATION, null, companyForm())).resolves.toEqual({
             ok: false,
             message: 'Aguarde um minuto para reenviar o convite.',
         });
@@ -423,7 +450,7 @@ describe('convites pendentes', () => {
 
     it('reenvio sem e-mail avisa', async () => {
         auth.resend.mockResolvedValue({ id: INVITATION, emailSent: false });
-        await expect(resendInvitationAction(INVITATION)).resolves.toEqual({
+        await expect(resendInvitationAction(INVITATION, null, companyForm())).resolves.toEqual({
             ok: false,
             message: 'O convite foi renovado, mas o e-mail não saiu. Tente de novo mais tarde.',
         });
@@ -431,7 +458,7 @@ describe('convites pendentes', () => {
 
     it('cancelar chama o auth e revalida a lista', async () => {
         auth.cancel.mockResolvedValue(undefined);
-        await expect(cancelInvitationAction(INVITATION)).resolves.toEqual({
+        await expect(cancelInvitationAction(INVITATION, null, companyForm())).resolves.toEqual({
             ok: true,
             message: 'Convite cancelado.',
         });
@@ -440,15 +467,42 @@ describe('convites pendentes', () => {
     });
 
     it('id de convite inválido não chama o auth', async () => {
-        await expect(cancelInvitationAction('x')).resolves.toEqual({
+        await expect(cancelInvitationAction('x', null, companyForm())).resolves.toEqual({
             ok: false,
             message: 'Convite não encontrado.',
         });
-        await expect(resendInvitationAction('x')).resolves.toEqual({
+        await expect(resendInvitationAction('x', null, companyForm())).resolves.toEqual({
             ok: false,
             message: 'Convite não encontrado.',
         });
         expect(auth.cancel).not.toHaveBeenCalled();
         expect(auth.resend).not.toHaveBeenCalled();
+    });
+});
+
+describe('aba aberta em outra empresa', () => {
+    it('ação com a empresa antiga é recusada e não chama nada', async () => {
+        const results = await Promise.all([
+            inviteUserAction(null, inviteForm({ workspaceId: STALE_WS })),
+            updateUserAccessAction(ID, null, accessFormIn(STALE_WS)),
+            archiveUserAction(ID, STALE_WS),
+            restoreUserAction(ID, STALE_WS),
+            resendInvitationAction(INVITATION, null, companyForm(STALE_WS)),
+            cancelInvitationAction(INVITATION, null, companyForm(STALE_WS)),
+        ]);
+        results.forEach(result => expect(result).toEqual(COMPANY_CHANGED));
+        expect(accessToken).not.toHaveBeenCalled();
+        expect(accessManagement).not.toHaveBeenCalled();
+        expect(apiFetch).not.toHaveBeenCalled();
+        expect(apiSend).not.toHaveBeenCalled();
+        expect(revalidatePath).not.toHaveBeenCalled();
+        expect(redirect).not.toHaveBeenCalled();
+    });
+
+    it('formulário sem a empresa também é recusado', async () => {
+        const form = inviteForm();
+        form.delete('workspaceId');
+        await expect(inviteUserAction(null, form)).resolves.toEqual(COMPANY_CHANGED);
+        expect(auth.invite).not.toHaveBeenCalled();
     });
 });

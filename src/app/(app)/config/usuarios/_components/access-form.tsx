@@ -15,9 +15,19 @@ import { useActionState, useState, useTransition } from 'react';
 import type { z } from 'zod';
 import { ROLE_LABELS, ROLES } from '../_utils/role-labels';
 import { SCREEN_LABELS, SCREENS } from '../_utils/screen-labels';
+import { WorkspaceField } from './workspace-field';
 
-/** Edita os acessos da pessoa e a arquiva depois de uma confirmação; erros da API vão ao topo. */
-export function AccessForm({ user }: { user: z.infer<typeof userSchema> }) {
+/**
+ * Edita os acessos da pessoa e a arquiva depois de uma confirmação; erros da API vão ao topo.
+ * `workspaceId` é a empresa da sessão, conferida pelas ações no envio.
+ */
+export function AccessForm({
+    user,
+    workspaceId,
+}: {
+    user: z.infer<typeof userSchema>;
+    workspaceId: string;
+}) {
     // Só a falha da operação mais recente fica na tela.
     const [last, setLast] = useState<'save' | 'archive'>('save');
     // A própria Server Action vai ao `useActionState`: assim o formulário posta mesmo antes da hidratação.
@@ -32,7 +42,7 @@ export function AccessForm({ user }: { user: z.infer<typeof userSchema> }) {
     const confirmArchive = () => {
         setConfirming(false);
         setLast('archive');
-        startArchive(async () => setArchiveState(await archiveUserAction(user.id)));
+        startArchive(async () => setArchiveState(await archiveUserAction(user.id, workspaceId)));
     };
 
     // Se a API recusou, o React limpa o formulário; `values` devolve as marcações da pessoa.
@@ -53,6 +63,7 @@ export function AccessForm({ user }: { user: z.infer<typeof userSchema> }) {
             )}
             {saveState?.ok === true && <p role="status">Acessos salvos.</p>}
             <form action={save} onSubmit={() => setLast('save')} className="flex flex-col gap-4">
+                <WorkspaceField workspaceId={workspaceId} />
                 <fieldset className="flex flex-col gap-2">
                     <legend className="text-sm font-medium">Papéis</legend>
                     {ROLES.map(role => (

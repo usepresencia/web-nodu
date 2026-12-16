@@ -63,7 +63,7 @@ export default async function UsersPage({
 }: {
     searchParams: Promise<{ restaurada?: string }>;
 }) {
-    await requireRoles('owner');
+    const { workspace } = await requireRoles('owner');
     const { restaurada } = await searchParams;
     const [{ users, activeCount }, invitations] = await Promise.all([
         apiFetch('/users?archived=false', usersSchema),
@@ -93,7 +93,7 @@ export default async function UsersPage({
                     Convites pendentes
                 </h2>
                 {invitations ? (
-                    <PendingInvitations invitations={invitations} />
+                    <PendingInvitations invitations={invitations} workspaceId={workspace.id} />
                 ) : (
                     <p role="alert" className="text-destructive text-sm">
                         {AUTH_UNAVAILABLE_MESSAGE}
@@ -102,7 +102,7 @@ export default async function UsersPage({
             </section>
             <section className="flex flex-col gap-4">
                 <h2 className="text-lg font-semibold">Convidar pessoa</h2>
-                <NewUserForm />
+                <NewUserForm workspaceId={workspace.id} />
             </section>
         </div>
     );

@@ -15,7 +15,7 @@ export const metadata: Metadata = { title: 'Pessoas arquivadas' };
 
 /** Lista quem foi arquivado, com nome, e-mail e o botão Restaurar. */
 export default async function ArchivedUsersPage() {
-    await requireRoles('owner');
+    const { workspace } = await requireRoles('owner');
     const { users } = await apiFetch('/users?archived=true', usersSchema);
 
     return (
@@ -34,7 +34,11 @@ export default async function ArchivedUsersPage() {
                                 <span className="font-medium">{user.name}</span>
                                 <span className="text-muted-foreground text-sm">{user.email}</span>
                             </span>
-                            <RestoreButton id={user.id} name={user.name} />
+                            <RestoreButton
+                                id={user.id}
+                                name={user.name}
+                                workspaceId={workspace.id}
+                            />
                         </li>
                     ))}
                 </ul>

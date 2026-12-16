@@ -33,6 +33,9 @@ const { NewUserForm } = await import('./new-user-form');
 const { AccessForm } = await import('./access-form');
 const { PendingInvitations } = await import('./pending-invitations');
 
+/** Empresa da sessão em que a página foi aberta. */
+const WS = '0b8f9a3e-5c1d-4e2f-9a6b-7c8d9e0f1a2b';
+
 const person = {
     id: '6f1c2d3e-4a5b-4c6d-8e7f-901a2b3c4d01',
     email: 'ana@presencia.com.br',
@@ -48,14 +51,14 @@ const formTag = (html: string) => /<form[^>]*>/.exec(html)?.[0] ?? '';
 
 describe('envio progressivo (HTML do servidor)', () => {
     it('convite: o formulário faz POST para a Server Action, nunca GET nem javascript:', () => {
-        const tag = formTag(renderToString(<NewUserForm />));
+        const tag = formTag(renderToString(<NewUserForm workspaceId={WS} />));
         expect(tag).toContain('method="POST"');
         expect(tag).toContain('action="/_acao"');
         expect(tag).not.toContain('javascript:');
     });
 
     it('acessos: o formulário faz POST para a Server Action, nunca GET nem javascript:', () => {
-        const tag = formTag(renderToString(<AccessForm user={person} />));
+        const tag = formTag(renderToString(<AccessForm user={person} workspaceId={WS} />));
         expect(tag).toContain('method="POST"');
         expect(tag).toContain('action="/_acao"');
         expect(tag).not.toContain('javascript:');
@@ -67,6 +70,7 @@ describe('envio progressivo (HTML do servidor)', () => {
                 invitations={[
                     { id: 'c1', email: 'a@b.c', roleLabel: 'Comercial', validity: 'expirado' },
                 ]}
+                workspaceId={WS}
             />,
         );
         const tags = html.match(/<form[^>]*>/g) ?? [];
@@ -75,5 +79,10 @@ describe('envio progressivo (HTML do servidor)', () => {
             expect(tag).toContain('method="POST"');
             expect(tag).toContain('action="/_acao"');
         }
+    });
+
+    it('os formulários levam a empresa da página no campo oculto', () => {
+        const html = renderToString(<NewUserForm workspaceId={WS} />);
+        expect(html).toContain(`<input type="hidden" name="workspaceId" value="${WS}"/>`);
     });
 });

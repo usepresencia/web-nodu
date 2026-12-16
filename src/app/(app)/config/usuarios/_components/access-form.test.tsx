@@ -14,6 +14,9 @@ vi.mock('@/actions/users', () => ({ updateUserAccessAction, archiveUserAction })
 
 const { AccessForm } = await import('./access-form');
 
+/** Empresa da sessão em que a página foi aberta. */
+const WS = '0b8f9a3e-5c1d-4e2f-9a6b-7c8d9e0f1a2b';
+
 const ID = '6f1c2d3e-4a5b-4c6d-8e7f-901a2b3c4d01';
 const IDENTITY = '0b1c2d3e-4a5b-4c6d-8e7f-901a2b3c4d99';
 const person = {
@@ -35,7 +38,7 @@ describe('AccessForm', () => {
 
     it('RF-009: salva papéis, situação e telas ocultas', async () => {
         updateUserAccessAction.mockResolvedValue({ ok: true });
-        render(<AccessForm user={person} />);
+        render(<AccessForm user={person} workspaceId={WS} />);
         expect(screen.getByRole('heading', { name: 'Acessos de Ana' })).toBeTruthy();
         expect(
             (screen.getByLabelText('Comercial', { selector: '[name=roles]' }) as HTMLInputElement)
@@ -55,6 +58,7 @@ describe('AccessForm', () => {
         // O identityId não vai no envio: a ação o busca na api-nodu.
         const [id, , sent] = updateUserAccessAction.mock.calls[0] as [string, unknown, FormData];
         expect(id).toBe(ID);
+        expect(sent.get('workspaceId')).toBe(WS);
         expect(sent.getAll('roles')).toEqual(['owner', 'sales']);
         expect(sent.get('active')).toBeNull();
         expect(sent.getAll('hiddenScreens')).toEqual(['traffic', 'financial']);
@@ -62,7 +66,7 @@ describe('AccessForm', () => {
     });
 
     it('quem ainda não entrou não tem a caixa Ativa: a situação vem do login central', () => {
-        render(<AccessForm user={{ ...person, identityId: null }} />);
+        render(<AccessForm user={{ ...person, identityId: null }} workspaceId={WS} />);
         expect(screen.queryByLabelText('Ativa')).toBeNull();
         expect(
             screen.getByText(
@@ -77,7 +81,7 @@ describe('AccessForm', () => {
             message: 'Você não pode tirar o seu próprio acesso de proprietário.',
             values: { roles: ['sales'], hiddenScreens: ['financial'] },
         });
-        render(<AccessForm user={{ ...person, roles: ['owner'] }} />);
+        render(<AccessForm user={{ ...person, roles: ['owner'] }} workspaceId={WS} />);
         fireEvent.click(screen.getByLabelText('Ativa'));
         fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
         await screen.findByRole('alert');
@@ -98,7 +102,7 @@ describe('AccessForm', () => {
             ok: false,
             message: 'Você não pode tirar o seu próprio acesso de proprietário.',
         });
-        render(<AccessForm user={{ ...person, roles: ['owner'] }} />);
+        render(<AccessForm user={{ ...person, roles: ['owner'] }} workspaceId={WS} />);
         fireEvent.click(screen.getByLabelText('Proprietário'));
         fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
         expect((await screen.findByRole('alert')).textContent).toBe(
@@ -108,7 +112,7 @@ describe('AccessForm', () => {
 
     it('RF-061: arquivar pede confirmação antes de chamar a ação', async () => {
         archiveUserAction.mockResolvedValue({ ok: true });
-        render(<AccessForm user={person} />);
+        render(<AccessForm user={person} workspaceId={WS} />);
         fireEvent.click(screen.getByRole('button', { name: 'Arquivar pessoa' }));
         expect(
             screen.getByText('Arquivar Ana? Ela deixa de entrar na NODU e sai da lista.'),
@@ -121,13 +125,13 @@ describe('AccessForm', () => {
         fireEvent.click(screen.getByRole('button', { name: 'Arquivar pessoa' }));
         fireEvent.click(screen.getByRole('button', { name: 'Confirmar' }));
         await waitFor(() => expect(archiveUserAction).toHaveBeenCalledTimes(1));
-        expect(archiveUserAction.mock.calls[0]).toEqual([ID]);
+        expect(archiveUserAction.mock.calls[0]).toEqual([ID, WS]);
     });
 
     it('mostra só a falha da última operação: salvar com êxito apaga a recusa de arquivar', async () => {
         archiveUserAction.mockResolvedValue({ ok: false, message: 'Não foi possível arquivar.' });
         updateUserAccessAction.mockResolvedValue({ ok: true });
-        render(<AccessForm user={person} />);
+        render(<AccessForm user={person} workspaceId={WS} />);
         fireEvent.click(screen.getByRole('button', { name: 'Arquivar pessoa' }));
         fireEvent.click(screen.getByRole('button', { name: 'Confirmar' }));
         expect((await screen.findByRole('alert')).textContent).toBe('Não foi possível arquivar.');
@@ -140,7 +144,7 @@ describe('AccessForm', () => {
     it('a falha mais recente vence a anterior', async () => {
         updateUserAccessAction.mockResolvedValue({ ok: false, message: 'Falha ao salvar.' });
         archiveUserAction.mockResolvedValue({ ok: false, message: 'Falha ao arquivar.' });
-        render(<AccessForm user={person} />);
+        render(<AccessForm user={person} workspaceId={WS} />);
         fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
         expect((await screen.findByRole('alert')).textContent).toBe('Falha ao salvar.');
         fireEvent.click(screen.getByRole('button', { name: 'Arquivar pessoa' }));
@@ -157,7 +161,7 @@ describe('AccessForm', () => {
                 finish = resolve;
             }),
         );
-        render(<AccessForm user={person} />);
+        render(<AccessForm user={person} workspaceId={WS} />);
         const button = screen.getByRole('button', { name: 'Salvar' }) as HTMLButtonElement;
         fireEvent.click(button);
         await waitFor(() => expect(button.disabled).toBe(true));
@@ -170,7 +174,7 @@ describe('AccessForm', () => {
             ok: false,
             message: 'Você não pode tirar o seu próprio acesso de proprietário.',
         });
-        render(<AccessForm user={person} />);
+        render(<AccessForm user={person} workspaceId={WS} />);
         fireEvent.click(screen.getByRole('button', { name: 'Arquivar pessoa' }));
         fireEvent.click(screen.getByRole('button', { name: 'Confirmar' }));
         expect((await screen.findByRole('alert')).textContent).toContain('próprio acesso');

@@ -9,6 +9,7 @@
 import { cancelInvitationAction, resendInvitationAction } from '@/actions/users';
 import { Button } from '@/lib/_components/ui/button';
 import { useActionState, useState } from 'react';
+import { WorkspaceField } from './workspace-field';
 
 /** Um convite como a tela o mostra: o papel já vem com o rótulo e a validade já vem em texto. */
 export type PendingInvitation = {
@@ -19,7 +20,7 @@ export type PendingInvitation = {
 };
 
 /** Ações de um convite; cada botão é um formulário POST, que funciona antes da hidratação. */
-function InvitationActions({ id }: { id: string }) {
+function InvitationActions({ id, workspaceId }: { id: string; workspaceId: string }) {
     const [last, setLast] = useState<'resend' | 'cancel'>('resend');
     const [resent, resend, resending] = useActionState(resendInvitationAction.bind(null, id), null);
     const [cancelled, cancel, cancelling] = useActionState(
@@ -39,11 +40,13 @@ function InvitationActions({ id }: { id: string }) {
             {state?.ok === true && <p role="status">{state.message}</p>}
             <div className="flex gap-2">
                 <form action={resend} onSubmit={() => setLast('resend')}>
+                    <WorkspaceField workspaceId={workspaceId} />
                     <Button type="submit" variant="outline" size="sm" disabled={resending}>
                         Reenviar
                     </Button>
                 </form>
                 <form action={cancel} onSubmit={() => setLast('cancel')}>
+                    <WorkspaceField workspaceId={workspaceId} />
                     <Button type="submit" variant="outline" size="sm" disabled={cancelling}>
                         Cancelar
                     </Button>
@@ -54,7 +57,14 @@ function InvitationActions({ id }: { id: string }) {
 }
 
 /** Lista os convites pendentes com e-mail, papel, validade e as ações de cada um. */
-export function PendingInvitations({ invitations }: { invitations: PendingInvitation[] }) {
+export function PendingInvitations({
+    invitations,
+    workspaceId,
+}: {
+    invitations: PendingInvitation[];
+    /** Empresa da sessão, conferida pelas ações no envio. */
+    workspaceId: string;
+}) {
     if (invitations.length === 0) {
         return <p className="text-muted-foreground text-sm">Nenhum convite pendente.</p>;
     }
@@ -69,7 +79,7 @@ export function PendingInvitations({ invitations }: { invitations: PendingInvita
                             <span>{invitation.validity}</span>
                         </span>
                     </div>
-                    <InvitationActions id={invitation.id} />
+                    <InvitationActions id={invitation.id} workspaceId={workspaceId} />
                 </li>
             ))}
         </ul>

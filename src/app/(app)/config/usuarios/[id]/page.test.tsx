@@ -9,6 +9,9 @@ import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 const requireRoles = vi.fn();
+/** Empresa da sessão em que a página foi aberta. */
+const WS = '0b8f9a3e-5c1d-4e2f-9a6b-7c8d9e0f1a2b';
+
 const apiFetch = vi.fn();
 const notFound = vi.fn(() => {
     throw new Error('NEXT_NOT_FOUND');
@@ -42,7 +45,7 @@ describe('Página de acessos de uma pessoa', () => {
     });
 
     it('RF-009: exige proprietário e mostra o formulário da pessoa encontrada na lista de ativas', async () => {
-        requireRoles.mockResolvedValue({});
+        requireRoles.mockResolvedValue({ workspace: { id: WS, name: 'Agência' } });
         apiFetch.mockResolvedValue({ users: [ana], activeCount: 1 });
         render(await UserAccessPage({ params: Promise.resolve({ id: ID }) }));
         expect(requireRoles).toHaveBeenCalledWith('owner');
@@ -51,7 +54,7 @@ describe('Página de acessos de uma pessoa', () => {
     });
 
     it('id que não é UUID vira 404 sem chamar a API', async () => {
-        requireRoles.mockResolvedValue({});
+        requireRoles.mockResolvedValue({ workspace: { id: WS, name: 'Agência' } });
         await expect(UserAccessPage({ params: Promise.resolve({ id: 'abc' }) })).rejects.toThrow(
             'NEXT_NOT_FOUND',
         );
@@ -59,7 +62,7 @@ describe('Página de acessos de uma pessoa', () => {
     });
 
     it('pessoa ausente das ativas (ou arquivada) vira 404', async () => {
-        requireRoles.mockResolvedValue({});
+        requireRoles.mockResolvedValue({ workspace: { id: WS, name: 'Agência' } });
         apiFetch.mockResolvedValue({ users: [], activeCount: 0 });
         await expect(UserAccessPage({ params: Promise.resolve({ id: ID }) })).rejects.toThrow(
             'NEXT_NOT_FOUND',

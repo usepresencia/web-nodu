@@ -9,6 +9,9 @@ import { cleanup, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const requireRoles = vi.fn();
+/** Empresa da sessão em que a página foi aberta. */
+const WS = '0b8f9a3e-5c1d-4e2f-9a6b-7c8d9e0f1a2b';
+
 const apiFetch = vi.fn();
 vi.mock('@/lib/auth/require-roles', () => ({ requireRoles }));
 vi.mock('@/lib/api/client', () => ({ apiFetch }));
@@ -79,7 +82,7 @@ describe('Tela de usuários e acessos', () => {
     });
 
     it('o total de ativas usa o singular para uma pessoa e o plural para as demais', async () => {
-        requireRoles.mockResolvedValue({});
+        requireRoles.mockResolvedValue({ workspace: { id: WS, name: 'Agência' } });
         apiFetch.mockResolvedValue({ users: [], activeCount: 1 });
         const { unmount } = render(await UsersPage(props()));
         expect(screen.getByText('1 pessoa ativa')).toBeTruthy();
@@ -90,7 +93,7 @@ describe('Tela de usuários e acessos', () => {
     });
 
     it('RF-010: lista na ordem da API (por nome) com o total de ativas e a legenda', async () => {
-        requireRoles.mockResolvedValue({});
+        requireRoles.mockResolvedValue({ workspace: { id: WS, name: 'Agência' } });
         apiFetch.mockResolvedValue({
             users: [
                 user('6f1c2d3e-4a5b-4c6d-8e7f-901a2b3c4d01', 'Ana', { roles: ['owner', 'sales'] }),
@@ -122,7 +125,7 @@ describe('Tela de usuários e acessos', () => {
     });
 
     it('mostra os convites pendentes do auth com papel, validade e as ações', async () => {
-        requireRoles.mockResolvedValue({});
+        requireRoles.mockResolvedValue({ workspace: { id: WS, name: 'Agência' } });
         apiFetch.mockResolvedValue({ users: [], activeCount: 0 });
         listMembers.mockResolvedValue({
             members: [],
@@ -158,7 +161,7 @@ describe('Tela de usuários e acessos', () => {
     });
 
     it('sem convites pendentes a seção avisa que não há nenhum', async () => {
-        requireRoles.mockResolvedValue({});
+        requireRoles.mockResolvedValue({ workspace: { id: WS, name: 'Agência' } });
         apiFetch.mockResolvedValue({ users: [], activeCount: 0 });
         render(await UsersPage(props()));
         const section = within(screen.getByRole('region', { name: 'Convites pendentes' }));
@@ -166,7 +169,7 @@ describe('Tela de usuários e acessos', () => {
     });
 
     it('auth indisponível: a equipe aparece e os convites mostram a mensagem', async () => {
-        requireRoles.mockResolvedValue({});
+        requireRoles.mockResolvedValue({ workspace: { id: WS, name: 'Agência' } });
         apiFetch.mockResolvedValue({
             users: [user('6f1c2d3e-4a5b-4c6d-8e7f-901a2b3c4d01', 'Ana')],
             activeCount: 1,
@@ -181,7 +184,7 @@ describe('Tela de usuários e acessos', () => {
     });
 
     it('sessão encerrada ao listar convites: o redirecionamento segue até o Next', async () => {
-        requireRoles.mockResolvedValue({});
+        requireRoles.mockResolvedValue({ workspace: { id: WS, name: 'Agência' } });
         apiFetch.mockResolvedValue({ users: [], activeCount: 0 });
         const redirect = Object.assign(new Error('NEXT_REDIRECT'), {
             digest: 'NEXT_REDIRECT;replace;/sessao-expirada;307;',
@@ -191,7 +194,7 @@ describe('Tela de usuários e acessos', () => {
     });
 
     it('o convite fica na seção "Convidar pessoa"', async () => {
-        requireRoles.mockResolvedValue({});
+        requireRoles.mockResolvedValue({ workspace: { id: WS, name: 'Agência' } });
         apiFetch.mockResolvedValue({ users: [], activeCount: 0 });
         render(await UsersPage(props()));
         expect(screen.getByRole('heading', { name: 'Convidar pessoa' })).toBeTruthy();
@@ -206,7 +209,7 @@ describe('Tela de usuários e acessos', () => {
     });
 
     it('RF-061: a página entrega a região de status e o pedido do aviso ao componente', async () => {
-        requireRoles.mockResolvedValue({});
+        requireRoles.mockResolvedValue({ workspace: { id: WS, name: 'Agência' } });
         apiFetch.mockResolvedValue({ users: [], activeCount: 0 });
         render(await UsersPage(props('1')));
         expect(screen.getByRole('status').textContent).toBe('');

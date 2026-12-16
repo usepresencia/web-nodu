@@ -12,9 +12,13 @@ import { Input } from '@/lib/_components/ui/input';
 import { Label } from '@/lib/_components/ui/label';
 import { useActionState } from 'react';
 import { ROLE_LABELS, ROLES } from '../_utils/role-labels';
+import { WorkspaceField } from './workspace-field';
 
-/** Formulário com nome, e-mail e um papel; mostra o resultado e limpa os campos ao convidar. */
-export function NewUserForm() {
+/**
+ * Formulário com nome, e-mail e um papel; mostra o resultado e limpa os campos ao convidar.
+ * `workspaceId` é a empresa da sessão, conferida pela ação no envio.
+ */
+export function NewUserForm({ workspaceId }: { workspaceId: string }) {
     // A action no <form> faz o envio ser um POST mesmo antes da hidratação (sem dados na URL). O React
     // limpa o formulário ao fim da action; em caso de erro, `values` devolve o que foi digitado.
     const [state, action, pending] = useActionState(inviteUserAction, null);
@@ -33,6 +37,7 @@ export function NewUserForm() {
 
     return (
         <form action={action} className="flex flex-col gap-4">
+            <WorkspaceField workspaceId={workspaceId} />
             {state?.ok === false && (
                 <p role="alert" className="text-destructive text-sm">
                     {state.message}
