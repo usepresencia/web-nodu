@@ -108,6 +108,14 @@ describe('Sidebar', () => {
         expect(document.cookie).not.toContain('nodu-panel');
     });
 
+    it('recolhida, o item ativo vira um quadrado que cabe na barra', () => {
+        pathname = '/inicio';
+        render(<Sidebar me={me(['sales'], { sales: 'full' })} rememberedPanel={undefined} />);
+        const link = screen.getByRole('link', { name: 'Início' });
+        expect(link.className).toContain('w-10');
+        expect(link.getAttribute('title')).toBe('Início');
+    });
+
     it('nenhum link aponta para /meu-perfil', () => {
         const { container } = render(
             <Sidebar me={me(['owner'], { sales: 'full' })} rememberedPanel={undefined} />,

@@ -35,7 +35,7 @@ export function NavItem({ item, active }: { item: Item; active: boolean }) {
             href={item.href}
             aria-current={active ? 'page' : undefined}
             title={open ? undefined : item.title}
-            className={navItemVariants({ active })}
+            className={cn(navItemVariants({ active }), !open && 'w-10')}
         >
             <Icon aria-hidden="true" className="size-5 shrink-0" strokeWidth={2} />
             <span className={cn('truncate', !open && 'sr-only')}>{item.title}</span>
