@@ -6,7 +6,7 @@
  * @vitest-environment jsdom
  */
 import type { Me, Role } from '@/lib/api/schemas/me';
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { MotionGlobalConfig } from 'framer-motion';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -16,6 +16,12 @@ vi.mock('@/actions/session', () => ({ logoutAction: vi.fn() }));
 MotionGlobalConfig.skipAnimations = true;
 
 const { Sidebar } = await import('./sidebar');
+
+const section = (name: string) => {
+    const heading = screen.getByRole('heading', { level: 2, name });
+    expect(heading.className).toContain('uppercase');
+    return heading;
+};
 
 const me = (roles: Role[], panels: Partial<Me['panels']> = {}): Me => ({
     id: '6f1c2d3e-4a5b-4c6d-8e7f-901a2b3c4d5e',
@@ -41,10 +47,10 @@ describe('Sidebar', () => {
         clearCookies();
     });
 
-    it('RF-014: em /comercial a seção COMERCIAL mostra o Painel com aria-current="page"', () => {
+    it('RF-014: em /comercial a seção Comercial mostra o Painel com aria-current="page"', () => {
         pathname = '/comercial';
         render(<Sidebar me={me(['sales'], { sales: 'full' })} rememberedPanel={undefined} />);
-        expect(screen.getByText('COMERCIAL')).toBeTruthy();
+        expect(section('Comercial')).toBeTruthy();
         const link = screen.getByRole('link', { name: 'Painel' });
         expect(link.getAttribute('href')).toBe('/comercial');
         expect(link.getAttribute('aria-current')).toBe('page');
@@ -77,7 +83,7 @@ describe('Sidebar', () => {
             />,
         );
         expect(document.cookie).toContain('nodu-panel=sales');
-        expect(screen.getByText('COMERCIAL')).toBeTruthy();
+        expect(section('Comercial')).toBeTruthy();
     });
 
     it('em /inicio não grava o cookie e usa o painel lembrado', () => {
@@ -88,7 +94,7 @@ describe('Sidebar', () => {
             />,
         );
         expect(document.cookie).not.toContain('nodu-panel');
-        expect(screen.getByText('OPERACIONAL')).toBeTruthy();
+        expect(section('Operacional')).toBeTruthy();
     });
 
     it('lembra o painel trocado no cliente ao voltar para o Início', () => {
@@ -97,13 +103,13 @@ describe('Sidebar', () => {
         const { rerender } = render(<Sidebar me={person} rememberedPanel="sales" />);
         pathname = '/inicio';
         rerender(<Sidebar me={person} rememberedPanel="sales" />);
-        expect(screen.getByText('OPERACIONAL')).toBeTruthy();
+        expect(section('Operacional')).toBeTruthy();
     });
 
     it('sem painel liberado mostra o nome do workspace e nenhuma seção de painel', () => {
         render(<Sidebar me={me(['sales'])} rememberedPanel="sales" />);
         expect(screen.getAllByText('Agência Exemplo').length).toBeGreaterThan(0);
-        expect(screen.queryByText('COMERCIAL')).toBeNull();
+        expect(screen.queryByRole('heading', { name: 'Comercial' })).toBeNull();
         expect(screen.queryByRole('link', { name: 'Painel' })).toBeNull();
         expect(document.cookie).not.toContain('nodu-panel');
     });
@@ -114,6 +120,15 @@ describe('Sidebar', () => {
         const link = screen.getByRole('link', { name: 'Início' });
         expect(link.className).toContain('w-10');
         expect(link.getAttribute('title')).toBe('Início');
+    });
+
+    it('no tablet, tocar na barra recolhida abre a barra e mostra o Sair', () => {
+        render(<Sidebar me={me(['sales'], { sales: 'full' })} rememberedPanel={undefined} />);
+        expect(screen.queryByRole('button', { name: 'Sair' })).toBeNull();
+        fireEvent.pointerDown(screen.getByRole('complementary'), { pointerType: 'touch' });
+        expect(screen.getByRole('button', { name: 'Sair' })).toBeTruthy();
+        fireEvent.pointerDown(document.body, { pointerType: 'touch' });
+        expect(screen.queryByRole('button', { name: 'Sair' })).toBeNull();
     });
 
     it('nenhum link aponta para /meu-perfil', () => {

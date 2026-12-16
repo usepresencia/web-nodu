@@ -77,15 +77,15 @@ export const PANELS: readonly Panel[] = [
     },
 ];
 
-/** Seção PRINCIPAL, igual para todos. */
+/** Seção Principal, igual para todos. */
 export const MAIN_SECTION: NavSection = {
-    title: 'PRINCIPAL',
+    title: 'Principal',
     items: [{ title: 'Início', href: '/inicio', icon: House }],
 };
 
-/** Seção CONFIGURAÇÃO, com as mesmas regras de papel das páginas. */
+/** Seção Configuração, com as mesmas regras de papel das páginas. */
 export const SETTINGS_SECTION: NavSection = {
-    title: 'CONFIGURAÇÃO',
+    title: 'Configuração',
     items: [
         { title: 'Usuários e acessos', href: '/config/usuarios', icon: Users, roles: ['owner'] },
         {

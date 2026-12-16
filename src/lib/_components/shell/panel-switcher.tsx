@@ -9,7 +9,7 @@
 import { panelByKey, type PanelKey } from '@/lib/_utils/navigation/panels';
 import { ChevronDown } from 'lucide-react';
 import Link from 'next/link';
-import { useId, useState } from 'react';
+import { useId, useRef, useState, type KeyboardEvent } from 'react';
 
 /** Painéis liberados, o atual e o nome do workspace para quem não tem painel. */
 type PanelSwitcherProps = {
@@ -22,6 +22,7 @@ type PanelSwitcherProps = {
 export function PanelSwitcher({ panels, current, workspaceName }: PanelSwitcherProps) {
     const [expanded, setExpanded] = useState(false);
     const listId = useId();
+    const button = useRef<HTMLButtonElement>(null);
     const label = current ? panelByKey(current).title : workspaceName;
     const others = panels.filter(key => key !== current);
 
@@ -29,14 +30,20 @@ export function PanelSwitcher({ panels, current, workspaceName }: PanelSwitcherP
         return <span className="truncate text-xs">{label}</span>;
     }
 
+    const closeOnEscape = (event: KeyboardEvent) => {
+        if (event.key !== 'Escape' || !expanded) return;
+        setExpanded(false);
+        button.current?.focus();
+    };
+
     return (
-        <div className="flex flex-col">
+        <div className="flex flex-col" onKeyDown={closeOnEscape}>
             <button
+                ref={button}
                 type="button"
                 aria-expanded={expanded}
                 aria-controls={listId}
                 onClick={() => setExpanded(value => !value)}
-                onKeyDown={event => event.key === 'Escape' && setExpanded(false)}
                 className="hover:text-sidebar-foreground focus-visible:ring-ring flex items-center gap-0.5 rounded-sm text-left text-xs focus-visible:ring-2 focus-visible:outline-none"
             >
                 <span className="truncate">{label}</span>

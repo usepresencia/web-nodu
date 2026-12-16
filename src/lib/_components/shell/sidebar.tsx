@@ -70,7 +70,7 @@ function SidebarHeader({
     );
 }
 
-/** Seções com título em maiúsculas; recolhida, o título vira só para leitores de tela. */
+/** Seções com título em maiúsculas pelo CSS; recolhida, o título fica só para leitores de tela. */
 function SidebarNav({ sections, pathname }: { sections: NavSection[]; pathname: string }) {
     const { open } = useSidebar();
     const active = findActiveItem(
@@ -81,9 +81,14 @@ function SidebarNav({ sections, pathname }: { sections: NavSection[]; pathname: 
         <nav aria-label="Principal" className="flex flex-col gap-4 py-4">
             {sections.map(section => (
                 <div key={section.title} className="flex flex-col gap-1">
-                    <p className={cn('px-2 pb-1 text-xs font-semibold', !open && 'sr-only')}>
+                    <h2
+                        className={cn(
+                            'px-2 pb-1 text-xs font-semibold uppercase',
+                            !open && 'sr-only',
+                        )}
+                    >
                         {section.title}
-                    </p>
+                    </h2>
                     {section.items.map(item => (
                         <NavItem key={item.href} item={item} active={item === active} />
                     ))}

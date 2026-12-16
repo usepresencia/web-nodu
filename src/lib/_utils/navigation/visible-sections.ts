@@ -19,12 +19,12 @@ export function allowedPanels(me: Me): PanelKey[] {
     return PANELS.filter(panel => me.panels[panel.key] !== null).map(panel => panel.key);
 }
 
-/** PRINCIPAL, a seção do painel atual e CONFIGURAÇÃO, sem itens nem seções que a pessoa não vê. */
+/** Principal, a seção do painel atual e Configuração, sem itens nem seções que a pessoa não vê. */
 export function visibleSections(me: Me, panel: PanelKey | null): NavSection[] {
     const current = panel ? panelByKey(panel) : null;
     const sections: NavSection[] = [
         MAIN_SECTION,
-        ...(current ? [{ title: current.title.toUpperCase(), items: current.items }] : []),
+        ...(current ? [{ title: current.title, items: current.items }] : []),
         SETTINGS_SECTION,
     ];
     return sections

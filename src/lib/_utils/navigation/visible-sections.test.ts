@@ -37,34 +37,34 @@ describe('allowedPanels', () => {
 describe('visibleSections', () => {
     it('RF-014: Proprietário vê Usuários e acessos e Registro do sistema', () => {
         expect(titles(me(['owner'], { sales: 'full' }), 'sales')).toEqual([
-            ['PRINCIPAL', ['Início']],
-            ['COMERCIAL', ['Painel']],
-            ['CONFIGURAÇÃO', ['Usuários e acessos', 'Registro do sistema']],
+            ['Principal', ['Início']],
+            ['Comercial', ['Painel']],
+            ['Configuração', ['Usuários e acessos', 'Registro do sistema']],
         ]);
     });
 
     it('RF-014: Estratégico vê só o Registro', () => {
         expect(titles(me(['strategy'], { operations: 'full' }), 'operations')).toEqual([
-            ['PRINCIPAL', ['Início']],
-            ['OPERACIONAL', ['Painel']],
-            ['CONFIGURAÇÃO', ['Registro do sistema']],
+            ['Principal', ['Início']],
+            ['Operacional', ['Painel']],
+            ['Configuração', ['Registro do sistema']],
         ]);
     });
 
     it('RF-014: Comercial não vê a seção CONFIGURAÇÃO', () => {
         expect(titles(me(['sales'], { sales: 'full' }), 'sales')).toEqual([
-            ['PRINCIPAL', ['Início']],
-            ['COMERCIAL', ['Painel']],
+            ['Principal', ['Início']],
+            ['Comercial', ['Painel']],
         ]);
     });
 
-    it('o título da seção do Tráfego pago fica em maiúsculas', () => {
+    it('o título da seção do painel é o nome do painel, sem maiúsculas no texto', () => {
         expect(visibleSections(me(['performance'], { traffic: 'full' }), 'traffic')[1].title).toBe(
-            'TRÁFEGO PAGO',
+            'Tráfego pago',
         );
     });
 
     it('sem painel não há seção de painel', () => {
-        expect(titles(me(['sales']), null)).toEqual([['PRINCIPAL', ['Início']]]);
+        expect(titles(me(['sales']), null)).toEqual([['Principal', ['Início']]]);
     });
 });

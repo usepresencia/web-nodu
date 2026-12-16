@@ -7,7 +7,7 @@
 'use client';
 
 import { cn } from '@/lib/_utils/cn';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, motion, MotionConfig } from 'framer-motion';
 import { Menu, X } from 'lucide-react';
 import Image from 'next/image';
 import { usePathname } from 'next/navigation';
@@ -35,11 +35,22 @@ export function useSidebar() {
     return useContext(SidebarContext);
 }
 
-/** Barra do computador: recolhida em ícones, abre com o mouse ou com o foco dentro dela. */
+/** Barra do computador: recolhida em ícones, abre com o mouse, com o foco ou com um toque. */
 function DesktopSidebar({ children }: { children: ReactNode }) {
     const [open, setOpen] = useState(false);
+    const aside = useRef<HTMLElement>(null);
     const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
     useEffect(() => () => clearTimeout(timer.current), []);
+
+    useEffect(() => {
+        if (!open) return;
+        const collapseOnTouchOutside = (event: PointerEvent) => {
+            if (event.pointerType === 'mouse') return;
+            if (!aside.current?.contains(event.target as Node)) setOpen(false);
+        };
+        document.addEventListener('pointerdown', collapseOnTouchOutside);
+        return () => document.removeEventListener('pointerdown', collapseOnTouchOutside);
+    }, [open]);
 
     const expand = () => {
         clearTimeout(timer.current);
@@ -55,6 +66,8 @@ function DesktopSidebar({ children }: { children: ReactNode }) {
     return (
         <SidebarContext.Provider value={{ open }}>
             <motion.aside
+                ref={aside}
+                onPointerDown={event => event.pointerType !== 'mouse' && expand()}
                 onMouseEnter={expand}
                 onMouseLeave={collapseLater}
                 onFocus={expand}
@@ -188,7 +201,7 @@ function MobileSidebar({ children, mobileTitle }: { children: ReactNode; mobileT
     );
 }
 
-/** Mesmo conteúdo na barra do computador e na gaveta do celular. */
+/** Mesmo conteúdo na barra do computador e na gaveta do celular; sem animação para quem pede movimento reduzido. */
 export function SidebarBody({
     children,
     mobileTitle,
@@ -197,9 +210,9 @@ export function SidebarBody({
     mobileTitle: string;
 }) {
     return (
-        <>
+        <MotionConfig reducedMotion="user">
             <DesktopSidebar>{children}</DesktopSidebar>
             <MobileSidebar mobileTitle={mobileTitle}>{children}</MobileSidebar>
-        </>
+        </MotionConfig>
     );
 }

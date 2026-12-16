@@ -45,4 +45,16 @@ describe('PanelSwitcher', () => {
         expect(screen.getByText('Agência Exemplo')).toBeTruthy();
         expect(screen.queryByRole('button')).toBeNull();
     });
+    it('Escape num link da lista fecha e devolve o foco ao botão', () => {
+        render(
+            <PanelSwitcher panels={['sales', 'operations']} current="sales" workspaceName="X" />,
+        );
+        const button = screen.getByRole('button', { name: 'Comercial' });
+        fireEvent.click(button);
+        const link = screen.getByRole('link', { name: 'Ir para Operacional' });
+        link.focus();
+        fireEvent.keyDown(link, { key: 'Escape' });
+        expect(button.getAttribute('aria-expanded')).toBe('false');
+        expect(document.activeElement).toBe(button);
+    });
 });

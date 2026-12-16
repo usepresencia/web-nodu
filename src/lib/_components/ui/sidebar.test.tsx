@@ -6,11 +6,23 @@
  * @vitest-environment jsdom
  */
 import { fireEvent, render, screen } from '@testing-library/react';
+import * as motion from 'framer-motion';
 import { MotionGlobalConfig } from 'framer-motion';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 let pathname = '/inicio';
 vi.mock('next/navigation', () => ({ usePathname: () => pathname }));
+const motionConfigs: unknown[] = [];
+vi.mock('framer-motion', async original => {
+    const actual = await original<typeof motion>();
+    return {
+        ...actual,
+        MotionConfig: (props: Parameters<typeof actual.MotionConfig>[0]) => {
+            motionConfigs.push(props.reducedMotion);
+            return actual.MotionConfig(props);
+        },
+    };
+});
 MotionGlobalConfig.skipAnimations = true;
 
 const { SidebarBody } = await import('./sidebar');
@@ -94,5 +106,9 @@ describe('SidebarBody', () => {
         const dialog = screen.getByRole('dialog');
         fireEvent.click(dialog.querySelector('a[href="/inicio"]')!);
         await vi.waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    });
+    it('as animações respeitam a preferência de movimento reduzido', () => {
+        renderBody();
+        expect(motionConfigs).toContain('user');
     });
 });
