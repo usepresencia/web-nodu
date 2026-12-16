@@ -178,14 +178,17 @@ export async function updateUserAccessAction(
     const person = await identityOf(id, false, 'salvar acessos');
     if ('failed' in person) return person.failed;
     const { identityId } = person;
+    // A situação ativa é do login central: a NODU a recebe pelo webhook, não por este PATCH.
     const body = {
         roles: form.getAll('roles').filter(role => typeof role === 'string'),
-        active: form.has('active'),
         hiddenScreens: form.getAll('hiddenScreens').filter(screen => typeof screen === 'string'),
     };
     try {
         // O auth decide primeiro (último proprietário, o próprio acesso); só então a NODU grava.
-        await changeAccess(identityId, { role, status: body.active ? 'active' : 'disabled' });
+        await changeAccess(identityId, {
+            role,
+            status: form.has('active') ? 'active' : 'disabled',
+        });
     } catch (error) {
         return failure(error, 'salvar acessos', form);
     }

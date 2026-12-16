@@ -176,7 +176,7 @@ describe('updateUserAccessAction', () => {
         });
         expect(apiSend).toHaveBeenCalledWith(`/users/${ID}`, expect.anything(), {
             method: 'PATCH',
-            body: { roles: ['sales', 'strategy'], active: true, hiddenScreens: ['financial'] },
+            body: { roles: ['sales', 'strategy'], hiddenScreens: ['financial'] },
         });
         expect(auth.changeMember.mock.invocationCallOrder[0]).toBeLessThan(
             apiSend.mock.invocationCallOrder[0]!,
