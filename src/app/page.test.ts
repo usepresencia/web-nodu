@@ -15,13 +15,17 @@ vi.mock('@/lib/auth/session', () => ({ requireSession }));
 
 const { default: RootPage } = await import('./page');
 
+const CURRENT = '0b8f9a3e-5c1d-4e2f-9a6b-7c8d9e0f1a2b';
+const OTHER = '7d2e4c6a-1b3f-4a5c-8e9d-0f1a2b3c4d5e';
+
 const open = (empresa?: string) =>
     RootPage({ searchParams: Promise.resolve(empresa === undefined ? {} : { empresa }) });
 
 describe('Raiz do site', () => {
     beforeEach(() => {
+        redirect.mockClear();
         requireSession.mockReset().mockResolvedValue({
-            workspace: { id: 'presencia', name: 'Presencia' },
+            workspace: { id: CURRENT, name: 'Presencia' },
         });
     });
 
@@ -29,11 +33,17 @@ describe('Raiz do site', () => {
         await expect(open()).rejects.toThrow('REDIRECT:/inicio');
     });
 
-    it('com a empresa da NODU vai ao início', async () => {
-        await expect(open('presencia')).rejects.toThrow('REDIRECT:/inicio');
+    it('com a empresa da sessão vai ao início', async () => {
+        await expect(open(CURRENT)).rejects.toThrow('REDIRECT:/inicio');
     });
 
-    it('com outra empresa avisa que ela não tem a NODU', async () => {
-        await expect(open('outra-empresa')).rejects.toThrow('REDIRECT:/sem-ambiente');
+    it('com outra empresa inicia um novo login com ela', async () => {
+        await expect(open(OTHER)).rejects.toThrow(
+            `REDIRECT:/api/auth/login?empresa=${OTHER}&returnTo=%2Finicio`,
+        );
+    });
+
+    it('com empresa inválida ignora e vai ao início', async () => {
+        await expect(open('lixo')).rejects.toThrow('REDIRECT:/inicio');
     });
 });

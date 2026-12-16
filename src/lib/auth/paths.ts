@@ -17,9 +17,6 @@ export const authProductsUrl = (issuer: string) => `${issuer.replace(/\/+$/, '')
 /** Página que avisa que a sessão terminou. */
 export const SESSION_ENDED_PATH = '/sessao-expirada';
 
-/** Página que avisa que a empresa escolhida na tela de produtos não usa a NODU. */
-export const NO_ENVIRONMENT_PATH = '/sem-ambiente';
-
 /** Página de acesso ainda não liberado. */
 export const ACCESS_DENIED_PATH = '/acesso-negado';
 
@@ -48,6 +45,10 @@ export const safeReturnTo = (path: string | undefined) =>
 
 /** Rota de login levando o caminho de volta. */
 export const loginPath = (returnTo?: string) => withQuery(LOGIN_PATH, { returnTo });
+
+/** Rota de login numa empresa, levando o caminho de volta. */
+export const tenantLoginPath = (tenant: string, returnTo?: string) =>
+    withQuery(LOGIN_PATH, { empresa: tenant, returnTo });
 
 /** Página de sessão encerrada levando o caminho de volta. */
 export const sessionEndedPath = (returnTo?: string) => withQuery(SESSION_ENDED_PATH, { returnTo });

@@ -12,9 +12,10 @@ vi.mock('@/config/env.server', () => ({
         AUTH_ISSUER: 'http://auth.test',
         AUTH_CLIENT_ID: 'web-nodu',
         AUTH_CLIENT_SECRET: 'se:gredo',
-        NODU_WORKSPACE_ID: 'agencia',
     }),
 }));
+const requireSession = vi.fn();
+vi.mock('@/lib/auth/session', () => ({ requireSession }));
 
 const { accessManagement, AUTH_UNAVAILABLE_MESSAGE } = await import('./access-management');
 const { ApiError } = await import('@/lib/api/errors');
@@ -45,6 +46,7 @@ describe('accessManagement', () => {
     beforeEach(() => {
         vi.stubGlobal('fetch', fetchMock);
         fetchMock.mockReset();
+        requireSession.mockReset().mockResolvedValue({ workspace: { id: 'agencia', name: 'A' } });
     });
 
     afterEach(() => {
@@ -63,6 +65,16 @@ describe('accessManagement', () => {
         expect(headers['X-Actor-Token']).toBe('tok');
         expect(init.cache).toBe('no-store');
         expect(result.invitations[0]).toMatchObject({ id: 'inv-1', role: 'sales' });
+    });
+
+    it('access-management usa a empresa do /me', async () => {
+        const company = '0b8f9a3e-5c1d-4e2f-9a6b-7c8d9e0f1a2b';
+        requireSession.mockResolvedValue({ workspace: { id: company, name: 'Outra' } });
+        fetchMock.mockResolvedValue(reply(200, { members: [], invitations: [] }));
+        await accessManagement('tok').listMembers();
+        expect(callOf().url).toBe(
+            `http://auth.test/access/workspaces/${company}/products/nodu/members`,
+        );
     });
 
     it('convida com e-mail, nome e papel e devolve se o e-mail saiu', async () => {

@@ -26,6 +26,7 @@ const fetchMock = vi.fn();
 const reply = (status: number, body?: unknown) =>
     new Response(body === undefined ? null : JSON.stringify(body), { status });
 const PRODUCTS = 'http://localhost:3340/produtos';
+const COMPANY = '0b8f9a3e-5c1d-4e2f-9a6b-7c8d9e0f1a2b';
 
 const callback = (headers: Record<string, string> = {}) =>
     GET(new NextRequest('http://localhost:3000/api/auth/callback?code=c&state=s', { headers }));
@@ -178,6 +179,33 @@ describe('GET /api/auth/callback', () => {
         finishLogin.mockRejectedValue(new WebAuthError('ACCESS_DENIED'));
         const response = await callback();
         expect(response.headers.get('location')).toBe('http://localhost:3000/acesso-negado');
+    });
+
+    it('grava o nodu-tenant com a empresa do login', async () => {
+        finishLogin.mockResolvedValue({ sessionId: 'sid', tenant: COMPANY, cookies: [] });
+        const response = await callback();
+        const cookie = response.cookies.get('nodu-tenant');
+        expect(cookie).toMatchObject({ value: COMPANY, path: '/', maxAge: 31536000 });
+        expect(cookie?.sameSite).toBe('lax');
+    });
+
+    it('sem empresa no login não mexe no nodu-tenant', async () => {
+        finishLogin.mockResolvedValue({ sessionId: 'sid', cookies: [] });
+        const response = await callback();
+        expect(response.cookies.get('nodu-tenant')).toBeUndefined();
+    });
+
+    it('TENANT_REQUIRED leva à tela de produtos', async () => {
+        finishLogin.mockRejectedValue(new WebAuthError('TENANT_REQUIRED'));
+        const response = await callback();
+        expect(response.headers.get('location')).toBe(PRODUCTS);
+    });
+
+    it('ACCESS_DENIED com empresa apaga o nodu-tenant e leva à tela de produtos', async () => {
+        finishLogin.mockRejectedValue(new WebAuthError('ACCESS_DENIED', COMPANY));
+        const response = await callback();
+        expect(response.headers.get('location')).toBe(PRODUCTS);
+        expect(response.cookies.get('nodu-tenant')).toMatchObject({ value: '' });
     });
 
     it('outra falha leva a motivo=indisponivel', async () => {

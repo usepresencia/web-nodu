@@ -4,19 +4,24 @@
  * @module page
  * @author presencia.com.br
  */
-import { HOME_PATH, NO_ENVIRONMENT_PATH } from '@/lib/auth/paths';
+import { HOME_PATH, tenantLoginPath } from '@/lib/auth/paths';
 import { requireSession } from '@/lib/auth/session';
+import { tenantId } from '@/lib/auth/tenant-cookie';
 import { redirect } from 'next/navigation';
 
-/** Vai ao início; com `empresa` de outra empresa que não a da NODU, avisa que ela não a usa. */
+/**
+ * Vai ao início; com `empresa` diferente da sessão, entra de novo nela (a sessão é presa a uma
+ * empresa); com `empresa` inválida, ignora.
+ */
 export default async function RootPage({
     searchParams,
 }: {
     searchParams: Promise<{ empresa?: string }>;
 }) {
     const { empresa } = await searchParams;
-    if (empresa && empresa !== (await requireSession()).workspace.id) {
-        redirect(NO_ENVIRONMENT_PATH);
+    const tenant = tenantId(empresa);
+    if (tenant && tenant !== (await requireSession()).workspace.id) {
+        redirect(tenantLoginPath(tenant, HOME_PATH));
     }
     redirect(HOME_PATH);
 }

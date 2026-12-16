@@ -17,7 +17,6 @@ const VALID = {
     REDIS_URL: 'redis://localhost:6380/0',
     SESSION_KEY: 'chave-de-sessao-com-32-bytes-base64=',
     NODU_API_URL: 'http://localhost:3333/api/v1/',
-    NODU_WORKSPACE_ID: 'presencia',
 };
 
 describe('serverEnv', () => {
@@ -34,10 +33,10 @@ describe('serverEnv', () => {
         });
     });
 
-    it('recusa NODU_WORKSPACE_ID com caracteres fora do id do workspace', () => {
+    it('env sem NODU_WORKSPACE_ID valida', () => {
         Object.entries(VALID).forEach(([key, value]) => vi.stubEnv(key, value));
-        vi.stubEnv('NODU_WORKSPACE_ID', 'a/b');
-        expect(() => serverEnv()).toThrow('Ambiente inválido: NODU_WORKSPACE_ID');
+        vi.stubEnv('NODU_WORKSPACE_ID', '');
+        expect(serverEnv()).not.toHaveProperty('NODU_WORKSPACE_ID');
     });
 
     it('RNF-002: recusa variável ausente citando o nome, sem vazar valores', () => {

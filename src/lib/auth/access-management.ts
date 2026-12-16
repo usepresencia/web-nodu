@@ -8,6 +8,7 @@ import { serverEnv } from '@/config/env.server';
 import { toApiError } from '@/lib/api/client';
 import { ApiError } from '@/lib/api/errors';
 import { memberSchema, membersSchema, sentInvitationSchema } from '@/lib/api/schemas/access';
+import { requireSession } from '@/lib/auth/session';
 import 'server-only';
 import { z } from 'zod';
 
@@ -34,7 +35,9 @@ export type MemberChange = { role?: string; status?: 'active' | 'disabled' };
 export function accessManagement(token: string) {
     const env = serverEnv();
     const issuer = env.AUTH_ISSUER.replace(/\/+$/, '');
-    const workspace = `${issuer}/access/workspaces/${encodeURIComponent(env.NODU_WORKSPACE_ID)}/products/${PRODUCT}`;
+    /** Rota da empresa da sessão (a do `/me`) no produto NODU. */
+    const workspace = async () =>
+        `${issuer}/access/workspaces/${encodeURIComponent((await requireSession()).workspace.id)}/products/${PRODUCT}`;
     const basic = Buffer.from(
         `${encodeURIComponent(env.AUTH_CLIENT_ID)}:${encodeURIComponent(env.AUTH_CLIENT_SECRET)}`,
     ).toString('base64');
@@ -94,9 +97,9 @@ export function accessManagement(token: string) {
     }
 
     return {
-        listMembers: () => call(`${workspace}/members`, 'GET', membersSchema),
-        invite: (input: { email: string; name: string; role: string }) =>
-            call(`${workspace}/invitations`, 'POST', sentInvitationSchema, input),
+        listMembers: async () => call(`${await workspace()}/members`, 'GET', membersSchema),
+        invite: async (input: { email: string; name: string; role: string }) =>
+            call(`${await workspace()}/invitations`, 'POST', sentInvitationSchema, input),
         resend: (id: string) =>
             call(
                 `${issuer}/access/invitations/${encodeURIComponent(id)}/resend`,
@@ -105,9 +108,9 @@ export function accessManagement(token: string) {
             ),
         cancel: (id: string) =>
             call(`${issuer}/access/invitations/${encodeURIComponent(id)}`, 'DELETE', z.undefined()),
-        changeMember: (identityId: string, change: MemberChange) =>
+        changeMember: async (identityId: string, change: MemberChange) =>
             call(
-                `${workspace}/members/${encodeURIComponent(identityId)}`,
+                `${await workspace()}/members/${encodeURIComponent(identityId)}`,
                 'PATCH',
                 memberSchema,
                 change,

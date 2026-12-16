@@ -13,16 +13,28 @@ import {
     authProductsUrl,
     safeReturnTo,
 } from '@/lib/auth/paths';
+import { TENANT_COOKIE, TENANT_COOKIE_OPTIONS } from '@/lib/auth/tenant-cookie';
 import { webAuth } from '@/lib/auth/web-auth';
 import { WebAuthError } from '@usepresencia/auth/web';
 import { NextResponse, type NextRequest } from 'next/server';
 
-function failurePath(error: unknown): string {
+/**
+ * Destino de um login que falhou. Sem empresa escolhida (`TENANT_REQUIRED`) ou com a empresa
+ * recusada (`ACCESS_DENIED` com `tenant`, que também apaga o `nodu-tenant` velho), a pessoa escolhe
+ * na tela de produtos; nunca se tenta de novo sozinho, para não entrar em laço.
+ */
+function failure(error: unknown, appUrl: string, productsUrl: string): NextResponse {
     const code = error instanceof WebAuthError ? error.code : undefined;
-    if (code === 'LOGIN_INVALID') return accessErrorPath('login');
-    if (code === 'ACCESS_DENIED') return ACCESS_DENIED_PATH;
+    if (code === 'TENANT_REQUIRED') return NextResponse.redirect(productsUrl);
+    if (code === 'ACCESS_DENIED' && (error as WebAuthError).tenant) {
+        const response = NextResponse.redirect(productsUrl);
+        response.cookies.delete(TENANT_COOKIE);
+        return response;
+    }
+    if (code === 'LOGIN_INVALID') return NextResponse.redirect(appUrl + accessErrorPath('login'));
+    if (code === 'ACCESS_DENIED') return NextResponse.redirect(appUrl + ACCESS_DENIED_PATH);
     console.error(`Falha ao concluir o login: ${(error as Error).name}`);
-    return accessErrorPath('indisponivel');
+    return NextResponse.redirect(appUrl + accessErrorPath('indisponivel'));
 }
 
 const MAX_IP = 64;
@@ -75,7 +87,7 @@ const requestedPath = (returnTo: string | undefined) =>
 export async function GET(request: NextRequest) {
     const { APP_URL: appUrl, AUTH_ISSUER } = serverEnv();
     try {
-        const { sessionId, cookies, returnTo } = await webAuth().finishLogin({
+        const { sessionId, cookies, returnTo, tenant } = await webAuth().finishLogin({
             callbackUrl: `${appUrl}/api/auth/callback${request.nextUrl.search}`,
             cookies: Object.fromEntries(
                 request.cookies.getAll().map(({ name, value }) => [name, value]),
@@ -90,8 +102,9 @@ export async function GET(request: NextRequest) {
               : authProductsUrl(AUTH_ISSUER);
         const response = NextResponse.redirect(destination);
         cookies.forEach(({ name, value, options }) => response.cookies.set(name, value, options));
+        if (tenant) response.cookies.set(TENANT_COOKIE, tenant, TENANT_COOKIE_OPTIONS);
         return response;
     } catch (error) {
-        return NextResponse.redirect(appUrl + failurePath(error));
+        return failure(error, appUrl, authProductsUrl(AUTH_ISSUER));
     }
 }

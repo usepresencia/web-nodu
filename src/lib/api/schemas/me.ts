@@ -14,7 +14,9 @@ export const roleSchema = z.enum(['owner', 'sales', 'strategy', 'performance']);
 /** Tela que pode ser escondida de uma pessoa. */
 export const screenSchema = z.enum(['sales', 'operations', 'traffic', 'financial', 'dashboards']);
 
-/** Próprio perfil com o nível em cada painel, o acesso ao financeiro e a empresa da NODU. */
+const company = z.object({ id: z.uuid({ version: 'v4' }), name: z.string() });
+
+/** Próprio perfil com o nível em cada painel, o acesso ao financeiro e a empresa da sessão e as empresas com a NODU. */
 export const meSchema = z.object({
     id: z.uuid(),
     email: z.string(),
@@ -23,7 +25,8 @@ export const meSchema = z.object({
     panels: z.object({ sales: level, operations: level, traffic: level }),
     financial: z.boolean(),
     hiddenScreens: z.array(screenSchema),
-    workspace: z.object({ id: z.string(), name: z.string() }),
+    workspace: company,
+    workspaces: z.array(company),
 });
 
 /** Papel validado. */
