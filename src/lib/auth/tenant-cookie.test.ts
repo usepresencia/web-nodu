@@ -21,4 +21,8 @@ describe('tenant-cookie', () => {
         expect(tenantId('')).toBeUndefined();
         expect(tenantId(undefined)).toBeUndefined();
     });
+
+    it('devolve o id em minúsculas', () => {
+        expect(tenantId(COMPANY.toUpperCase())).toBe(COMPANY);
+    });
 });

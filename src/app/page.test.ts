@@ -37,6 +37,10 @@ describe('Raiz do site', () => {
         await expect(open(CURRENT)).rejects.toThrow('REDIRECT:/inicio');
     });
 
+    it('com a empresa da sessão em maiúsculas vai ao início', async () => {
+        await expect(open(CURRENT.toUpperCase())).rejects.toThrow('REDIRECT:/inicio');
+    });
+
     it('com outra empresa inicia um novo login com ela', async () => {
         await expect(open(OTHER)).rejects.toThrow(
             `REDIRECT:/api/auth/login?empresa=${OTHER}&returnTo=%2Finicio`,

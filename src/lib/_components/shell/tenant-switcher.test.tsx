@@ -8,11 +8,19 @@
 import { SidebarBody } from '@/lib/_components/ui/sidebar';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { MotionGlobalConfig } from 'framer-motion';
+import type { ComponentProps } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { TenantSwitcher } from './tenant-switcher';
 
 vi.mock('next/navigation', () => ({ usePathname: () => '/inicio' }));
+vi.mock('next/link', () => ({
+    default: ({ href, onClick, children }: ComponentProps<'a'>) => (
+        <a href={href} onClick={onClick} data-next-link="">
+            {children}
+        </a>
+    ),
+}));
 MotionGlobalConfig.skipAnimations = true;
 
 const A = { id: '0b8f9a3e-5c1d-4e2f-9a6b-7c8d9e0f1a2b', name: 'Agência Alfa' };
@@ -36,6 +44,13 @@ describe('TenantSwitcher', () => {
             `/api/auth/login?empresa=${B.id}&returnTo=%2Finicio`,
         );
         expect(screen.queryByRole('link', { name: 'Agência Alfa' })).toBeNull();
+    });
+
+    it('o link de login é um <a> simples, sem next/link, para não chamar o /authorize duas vezes', () => {
+        render(<TenantSwitcher current={A} workspaces={[A, B]} />);
+        fireEvent.click(screen.getByRole('button', { name: 'Agência Alfa' }));
+        const link = screen.getByRole('link', { name: 'Agência Beta' });
+        expect(link.hasAttribute('data-next-link')).toBe(false);
     });
 
     it('Escape e clique fora fecham', () => {

@@ -61,6 +61,24 @@ describe('proxy', () => {
         );
     });
 
+    it('raiz com ?empresa= sem sessão inicia login com tenant', () => {
+        const company = '0b8f9a3e-5c1d-4e2f-9a6b-7c8d9e0f1a2b';
+        expect(visit(`/?empresa=${company.toUpperCase()}`).headers.get('location')).toBe(
+            `http://localhost:3000/api/auth/login?empresa=${company}&returnTo=%2Finicio`,
+        );
+    });
+
+    it('raiz com ?empresa= inválida sem sessão vai ao login sem tenant', () => {
+        expect(visit('/?empresa=presencia').headers.get('location')).toBe(
+            'http://localhost:3000/api/auth/login?returnTo=%2F%3Fempresa%3Dpresencia',
+        );
+    });
+
+    it('raiz com ?empresa= e com sessão segue para a página', () => {
+        const response = visit('/?empresa=0b8f9a3e-5c1d-4e2f-9a6b-7c8d9e0f1a2b', true);
+        expect(response.headers.get('location')).toBeNull();
+    });
+
     it('com o cookie de sessão a página segue e recebe o caminho pedido', () => {
         const response = visit('/inicio?aba=1', true);
         expect(response.headers.get('location')).toBeNull();

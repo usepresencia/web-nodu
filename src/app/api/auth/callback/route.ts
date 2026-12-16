@@ -13,22 +13,29 @@ import {
     authProductsUrl,
     safeReturnTo,
 } from '@/lib/auth/paths';
-import { TENANT_COOKIE, TENANT_COOKIE_OPTIONS } from '@/lib/auth/tenant-cookie';
+import { TENANT_COOKIE, TENANT_COOKIE_OPTIONS, tenantId } from '@/lib/auth/tenant-cookie';
 import { webAuth } from '@/lib/auth/web-auth';
 import { WebAuthError } from '@usepresencia/auth/web';
 import { NextResponse, type NextRequest } from 'next/server';
 
 /**
  * Destino de um login que falhou. Sem empresa escolhida (`TENANT_REQUIRED`) ou com a empresa
- * recusada (`ACCESS_DENIED` com `tenant`, que também apaga o `nodu-tenant` velho), a pessoa escolhe
- * na tela de produtos; nunca se tenta de novo sozinho, para não entrar em laço.
+ * recusada (`ACCESS_DENIED` com `tenant`, que também apaga o `nodu-tenant` quando ele é a empresa
+ * recusada), a pessoa escolhe na tela de produtos; nunca se tenta de novo sozinho, para não entrar
+ * em laço.
  */
-function failure(error: unknown, appUrl: string, productsUrl: string): NextResponse {
+function failure(
+    error: unknown,
+    appUrl: string,
+    productsUrl: string,
+    lastTenant: string | undefined,
+): NextResponse {
     const code = error instanceof WebAuthError ? error.code : undefined;
     if (code === 'TENANT_REQUIRED') return NextResponse.redirect(productsUrl);
-    if (code === 'ACCESS_DENIED' && (error as WebAuthError).tenant) {
+    const denied = code === 'ACCESS_DENIED' ? (error as WebAuthError).tenant : undefined;
+    if (denied) {
         const response = NextResponse.redirect(productsUrl);
-        response.cookies.delete(TENANT_COOKIE);
+        if (lastTenant && lastTenant === tenantId(denied)) response.cookies.delete(TENANT_COOKIE);
         return response;
     }
     if (code === 'LOGIN_INVALID') return NextResponse.redirect(appUrl + accessErrorPath('login'));
@@ -105,6 +112,11 @@ export async function GET(request: NextRequest) {
         if (tenant) response.cookies.set(TENANT_COOKIE, tenant, TENANT_COOKIE_OPTIONS);
         return response;
     } catch (error) {
-        return failure(error, appUrl, authProductsUrl(AUTH_ISSUER));
+        return failure(
+            error,
+            appUrl,
+            authProductsUrl(AUTH_ISSUER),
+            tenantId(request.cookies.get(TENANT_COOKIE)?.value),
+        );
     }
 }

@@ -14,8 +14,8 @@ export const TENANT_COOKIE_OPTIONS = { path: '/', maxAge: 31536000, sameSite: 'l
 
 const tenantSchema = z.uuid({ version: 'v4' });
 
-/** Devolve o valor quando for um id de empresa (UUID v4); senão `undefined`. */
+/** Devolve o valor em minúsculas quando for um id de empresa (UUID v4); senão `undefined`. */
 export const tenantId = (value: string | undefined) => {
     const parsed = tenantSchema.safeParse(value);
-    return parsed.success ? parsed.data : undefined;
+    return parsed.success ? parsed.data.toLowerCase() : undefined;
 };

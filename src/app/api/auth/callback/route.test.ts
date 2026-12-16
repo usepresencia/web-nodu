@@ -203,9 +203,17 @@ describe('GET /api/auth/callback', () => {
 
     it('ACCESS_DENIED com empresa apaga o nodu-tenant e leva à tela de produtos', async () => {
         finishLogin.mockRejectedValue(new WebAuthError('ACCESS_DENIED', COMPANY));
-        const response = await callback();
+        const response = await callback({ cookie: `nodu-tenant=${COMPANY.toUpperCase()}` });
         expect(response.headers.get('location')).toBe(PRODUCTS);
         expect(response.cookies.get('nodu-tenant')).toMatchObject({ value: '' });
+    });
+
+    it('ACCESS_DENIED com empresa mantém o nodu-tenant de outra empresa', async () => {
+        finishLogin.mockRejectedValue(new WebAuthError('ACCESS_DENIED', COMPANY));
+        const other = '7d2e4c6a-1b3f-4a5c-8e9d-0f1a2b3c4d5e';
+        const response = await callback({ cookie: `nodu-tenant=${other}` });
+        expect(response.headers.get('location')).toBe(PRODUCTS);
+        expect(response.cookies.get('nodu-tenant')).toBeUndefined();
     });
 
     it('outra falha leva a motivo=indisponivel', async () => {
