@@ -71,7 +71,7 @@ export default async function UsersPage({
     ]);
 
     return (
-        <main className="mx-auto flex min-h-screen max-w-2xl flex-col gap-6 p-6">
+        <div className="flex max-w-2xl flex-col gap-6">
             <h1 className="text-2xl font-semibold">Usuários e acessos</h1>
             <RestoredNotice show={restaurada === '1'} />
             <p className="text-muted-foreground">
@@ -104,6 +104,6 @@ export default async function UsersPage({
                 <h2 className="text-lg font-semibold">Convidar pessoa</h2>
                 <NewUserForm />
             </section>
-        </main>
+        </div>
     );
 }

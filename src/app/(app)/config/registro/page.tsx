@@ -27,7 +27,7 @@ export default async function RegistryPage({
     const tab = 'rounded-full px-3 py-1';
 
     return (
-        <main className="mx-auto flex min-h-screen max-w-2xl flex-col gap-6 p-6">
+        <div className="flex max-w-2xl flex-col gap-6">
             <h1 className="text-2xl font-semibold">Registro do sistema</h1>
             <nav aria-label="Abas" className="flex gap-3 text-sm">
                 <Link
@@ -52,6 +52,6 @@ export default async function RegistryPage({
             ) : (
                 <AccessesList accesses={await apiFetch('/audit/accesses', accessesSchema)} />
             )}
-        </main>
+        </div>
     );
 }

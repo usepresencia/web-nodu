@@ -1,0 +1,119 @@
+/**
+ * Testes da barra lateral da NODU.
+ *
+ * @module sidebar.test
+ * @author presencia.com.br
+ * @vitest-environment jsdom
+ */
+import type { Me, Role } from '@/lib/api/schemas/me';
+import { render, screen, within } from '@testing-library/react';
+import { MotionGlobalConfig } from 'framer-motion';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+let pathname = '/inicio';
+vi.mock('next/navigation', () => ({ usePathname: () => pathname }));
+vi.mock('@/actions/session', () => ({ logoutAction: vi.fn() }));
+MotionGlobalConfig.skipAnimations = true;
+
+const { Sidebar } = await import('./sidebar');
+
+const me = (roles: Role[], panels: Partial<Me['panels']> = {}): Me => ({
+    id: '6f1c2d3e-4a5b-4c6d-8e7f-901a2b3c4d5e',
+    email: 'ana@presencia.com.br',
+    name: 'Ana Souza',
+    roles,
+    panels: { sales: null, operations: null, traffic: null, ...panels },
+    financial: false,
+    hiddenScreens: [],
+    workspace: { id: 'presencia', name: 'Agência Exemplo' },
+});
+
+const clearCookies = () => {
+    for (const cookie of document.cookie.split(';')) {
+        const name = cookie.split('=')[0].trim();
+        if (name) document.cookie = `${name}=; path=/; max-age=0`;
+    }
+};
+
+describe('Sidebar', () => {
+    beforeEach(() => {
+        pathname = '/inicio';
+        clearCookies();
+    });
+
+    it('RF-014: em /comercial a seção COMERCIAL mostra o Painel com aria-current="page"', () => {
+        pathname = '/comercial';
+        render(<Sidebar me={me(['sales'], { sales: 'full' })} rememberedPanel={undefined} />);
+        expect(screen.getByText('COMERCIAL')).toBeTruthy();
+        const link = screen.getByRole('link', { name: 'Painel' });
+        expect(link.getAttribute('href')).toBe('/comercial');
+        expect(link.getAttribute('aria-current')).toBe('page');
+        expect(
+            screen.getByRole('link', { name: 'Início' }).getAttribute('aria-current'),
+        ).toBeNull();
+    });
+
+    it('RF-014: Comercial não vê Usuários e acessos nem Registro do sistema', () => {
+        render(<Sidebar me={me(['sales'], { sales: 'full' })} rememberedPanel={undefined} />);
+        expect(screen.queryByRole('link', { name: 'Usuários e acessos' })).toBeNull();
+        expect(screen.queryByRole('link', { name: 'Registro do sistema' })).toBeNull();
+    });
+
+    it('RF-014: Proprietário vê os dois', () => {
+        pathname = '/config/usuarios/arquivadas';
+        render(<Sidebar me={me(['owner'], { sales: 'full' })} rememberedPanel={undefined} />);
+        expect(
+            screen.getByRole('link', { name: 'Usuários e acessos' }).getAttribute('aria-current'),
+        ).toBe('page');
+        expect(screen.getByRole('link', { name: 'Registro do sistema' })).toBeTruthy();
+    });
+
+    it('em /comercial/x grava nodu-panel=sales', () => {
+        pathname = '/comercial/x';
+        render(
+            <Sidebar
+                me={me(['owner'], { sales: 'full', operations: 'full' })}
+                rememberedPanel="operations"
+            />,
+        );
+        expect(document.cookie).toContain('nodu-panel=sales');
+        expect(screen.getByText('COMERCIAL')).toBeTruthy();
+    });
+
+    it('em /inicio não grava o cookie e usa o painel lembrado', () => {
+        render(
+            <Sidebar
+                me={me(['owner'], { sales: 'full', operations: 'full' })}
+                rememberedPanel="operations"
+            />,
+        );
+        expect(document.cookie).not.toContain('nodu-panel');
+        expect(screen.getByText('OPERACIONAL')).toBeTruthy();
+    });
+
+    it('lembra o painel trocado no cliente ao voltar para o Início', () => {
+        const person = me(['owner'], { sales: 'full', operations: 'full' });
+        pathname = '/operacional';
+        const { rerender } = render(<Sidebar me={person} rememberedPanel="sales" />);
+        pathname = '/inicio';
+        rerender(<Sidebar me={person} rememberedPanel="sales" />);
+        expect(screen.getByText('OPERACIONAL')).toBeTruthy();
+    });
+
+    it('sem painel liberado mostra o nome do workspace e nenhuma seção de painel', () => {
+        render(<Sidebar me={me(['sales'])} rememberedPanel="sales" />);
+        expect(screen.getAllByText('Agência Exemplo').length).toBeGreaterThan(0);
+        expect(screen.queryByText('COMERCIAL')).toBeNull();
+        expect(screen.queryByRole('link', { name: 'Painel' })).toBeNull();
+        expect(document.cookie).not.toContain('nodu-panel');
+    });
+
+    it('nenhum link aponta para /meu-perfil', () => {
+        const { container } = render(
+            <Sidebar me={me(['owner'], { sales: 'full' })} rememberedPanel={undefined} />,
+        );
+        expect(container.querySelector('a[href="/meu-perfil"]')).toBeNull();
+        const nav = screen.getByRole('navigation', { name: 'Principal' });
+        expect(within(nav).getAllByRole('link').length).toBe(4);
+    });
+});

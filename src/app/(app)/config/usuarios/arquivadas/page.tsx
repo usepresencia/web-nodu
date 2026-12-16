@@ -19,7 +19,7 @@ export default async function ArchivedUsersPage() {
     const { users } = await apiFetch('/users?archived=true', usersSchema);
 
     return (
-        <main className="mx-auto flex min-h-screen max-w-2xl flex-col gap-6 p-6">
+        <div className="flex max-w-2xl flex-col gap-6">
             <h1 className="text-2xl font-semibold">Pessoas arquivadas</h1>
             <p className="text-muted-foreground text-sm">
                 Restaurar devolve a pessoa à equipe com o acesso à NODU liberado.
@@ -42,6 +42,6 @@ export default async function ArchivedUsersPage() {
             <Link href="/config/usuarios" className="text-primary underline">
                 Voltar para usuários e acessos
             </Link>
-        </main>
+        </div>
     );
 }

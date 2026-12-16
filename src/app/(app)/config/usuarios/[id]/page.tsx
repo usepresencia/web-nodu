@@ -24,8 +24,8 @@ export default async function UserAccessPage({ params }: { params: Promise<{ id:
     if (!user) notFound();
 
     return (
-        <main className="mx-auto flex min-h-screen max-w-2xl flex-col gap-6 p-6">
+        <div className="flex max-w-2xl flex-col gap-6">
             <AccessForm user={user} />
-        </main>
+        </div>
     );
 }
