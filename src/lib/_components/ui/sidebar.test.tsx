@@ -19,6 +19,7 @@ const renderBody = () =>
     render(
         <SidebarBody mobileTitle="Comercial">
             <a href="/inicio">Início</a>
+            <a href="/comercial">Painel</a>
         </SidebarBody>,
     );
 
@@ -66,6 +67,32 @@ describe('SidebarBody', () => {
         renderBody();
         fireEvent.click(screen.getByRole('button', { name: 'Abrir menu' }));
         fireEvent.click(screen.getByRole('button', { name: 'Fechar menu' }));
+        await vi.waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    });
+    it('ao abrir, o foco vai para dentro da gaveta', () => {
+        renderBody();
+        fireEvent.click(screen.getByRole('button', { name: 'Abrir menu' }));
+        expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Fechar menu' }));
+    });
+
+    it('Tab fica preso dentro da gaveta', () => {
+        renderBody();
+        fireEvent.click(screen.getByRole('button', { name: 'Abrir menu' }));
+        const dialog = screen.getByRole('dialog');
+        const close = screen.getByRole('button', { name: 'Fechar menu' });
+        const last = dialog.querySelector<HTMLElement>('a[href="/comercial"]')!;
+        last.focus();
+        fireEvent.keyDown(document, { key: 'Tab' });
+        expect(document.activeElement).toBe(close);
+        fireEvent.keyDown(document, { key: 'Tab', shiftKey: true });
+        expect(document.activeElement).toBe(last);
+    });
+
+    it('tocar no link da página atual também fecha a gaveta', async () => {
+        renderBody();
+        fireEvent.click(screen.getByRole('button', { name: 'Abrir menu' }));
+        const dialog = screen.getByRole('dialog');
+        fireEvent.click(dialog.querySelector('a[href="/inicio"]')!);
         await vi.waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     });
 });

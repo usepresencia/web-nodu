@@ -72,17 +72,42 @@ function DesktopSidebar({ children }: { children: ReactNode }) {
     );
 }
 
+const FOCUSABLE = 'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+/** Mantém o Tab dentro do contêiner, indo do último ao primeiro elemento e vice-versa. */
+function trapFocus(event: KeyboardEvent, container: HTMLElement | null) {
+    const items = container ? [...container.querySelectorAll<HTMLElement>(FOCUSABLE)] : [];
+    if (items.length === 0) return;
+    const first = items[0];
+    const last = items[items.length - 1];
+    const current = document.activeElement;
+    if (event.shiftKey && (current === first || !container?.contains(current))) {
+        event.preventDefault();
+        last.focus();
+    } else if (!event.shiftKey && (current === last || !container?.contains(current))) {
+        event.preventDefault();
+        first.focus();
+    }
+}
+
 /** Barra do celular com o botão de menu e a gaveta, que fecha ao navegar ou com Escape. */
 function MobileSidebar({ children, mobileTitle }: { children: ReactNode; mobileTitle: string }) {
     const pathname = usePathname();
     const [openedAt, setOpenedAt] = useState<string | null>(null);
     const open = openedAt === pathname;
     const button = useRef<HTMLButtonElement>(null);
+    const drawer = useRef<HTMLDivElement>(null);
+    const closeButton = useRef<HTMLButtonElement>(null);
     const drawerId = useId();
 
     useEffect(() => {
         if (!open) return;
+        closeButton.current?.focus();
         const onKeyDown = (event: KeyboardEvent) => {
+            if (event.key === 'Tab') {
+                trapFocus(event, drawer.current);
+                return;
+            }
             if (event.key !== 'Escape') return;
             setOpenedAt(null);
             button.current?.focus();
@@ -122,6 +147,7 @@ function MobileSidebar({ children, mobileTitle }: { children: ReactNode; mobileT
                         />
                         <motion.div
                             key="drawer"
+                            ref={drawer}
                             id={drawerId}
                             role="dialog"
                             aria-modal="true"
@@ -132,8 +158,12 @@ function MobileSidebar({ children, mobileTitle }: { children: ReactNode; mobileT
                             transition={{ duration: 0.3, ease: EASE }}
                             className="bg-sidebar text-sidebar-foreground fixed inset-y-0 left-0 z-50 flex flex-col p-4 md:hidden"
                             style={{ width: SIDEBAR_WIDTH }}
+                            onClickCapture={event => {
+                                if ((event.target as Element).closest('a')) setOpenedAt(null);
+                            }}
                         >
                             <button
+                                ref={closeButton}
                                 type="button"
                                 aria-label="Fechar menu"
                                 onClick={() => {
