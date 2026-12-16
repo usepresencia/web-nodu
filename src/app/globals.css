@@ -24,12 +24,12 @@
     --warning: #a86a12;
     --danger: #c0392b;
 
-    /* Derivados da marca */
-    --beige-raised: color-mix(in oklab, var(--beige) 35%, var(--white));
-    --beige-sunken: color-mix(in oklab, var(--beige) 85%, var(--graphite));
-    --graphite-raised: color-mix(in oklab, var(--graphite) 88%, var(--white));
-    --graphite-muted: color-mix(in oklab, var(--graphite) 65%, var(--beige));
-    --line: color-mix(in oklab, var(--beige) 78%, var(--graphite));
+    /* Neutros da marca (tokens semantic/nodu do Penpot) */
+    --beige-raised: #f9f7ef;
+    --beige-sunken: #c5c2af;
+    --graphite-raised: #3d3f41;
+    --graphite-muted: #6b6b65;
+    --line: #bdbaa8;
 
     /* Folhas do símbolo */
     --symbol-leaf-top: var(--olive);
@@ -47,15 +47,15 @@
     --color-muted-foreground: var(--graphite-muted);
     --color-border: var(--line);
     --color-input: var(--line);
-    --color-ring: var(--terracotta);
+    --color-ring: var(--olive);
     --color-primary: var(--graphite);
     --color-primary-foreground: var(--beige);
     --color-secondary: var(--beige-sunken);
     --color-secondary-foreground: var(--graphite);
     --color-accent: var(--terracotta);
-    --color-accent-foreground: var(--beige);
+    --color-accent-foreground: var(--graphite);
     --color-destructive: var(--danger);
-    --color-destructive-foreground: var(--white);
+    --color-destructive-foreground: var(--beige-raised);
     --color-positive: var(--success);
     --color-positive-foreground: var(--white);
     --color-negative: var(--danger);
@@ -66,9 +66,12 @@
     --color-sidebar: var(--graphite);
     --color-sidebar-foreground: var(--beige);
     --color-sidebar-muted: var(--graphite-raised);
-    --color-sidebar-primary: var(--terracotta);
-    --color-sidebar-primary-foreground: var(--beige);
+    --color-sidebar-primary: var(--beige);
+    --color-sidebar-primary-foreground: var(--graphite);
     --color-sidebar-border: var(--graphite-raised);
+
+    /* Largura máxima do conteúdo (layout.content-max-width do Penpot) */
+    --container-content: 1600px;
 
     /* Raios (convenções 7.3) */
     --radius-sm: 6px;
