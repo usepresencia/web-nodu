@@ -68,13 +68,21 @@ export function AccessForm({ user }: { user: z.infer<typeof userSchema> }) {
                 </fieldset>
                 <fieldset className="flex flex-col gap-2">
                     <legend className="text-sm font-medium">Situação</legend>
-                    <Label className="flex items-center gap-2 font-normal">
-                        <Checkbox
-                            name="active"
-                            defaultChecked={isChecked('active', 'on', user.active)}
-                        />
-                        Ativa
-                    </Label>
+                    {/* A situação é do login central; sem conta lá, não há o que mudar. */}
+                    {user.identityId === null ? (
+                        <p className="text-muted-foreground text-sm">
+                            Esta pessoa ainda não entrou na NODU. A situação poderá ser mudada
+                            depois do primeiro acesso.
+                        </p>
+                    ) : (
+                        <Label className="flex items-center gap-2 font-normal">
+                            <Checkbox
+                                name="active"
+                                defaultChecked={isChecked('active', 'on', user.active)}
+                            />
+                            Ativa
+                        </Label>
+                    )}
                 </fieldset>
                 <fieldset className="flex flex-col gap-2">
                     <legend className="text-sm font-medium">Telas ocultas</legend>

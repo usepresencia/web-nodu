@@ -61,6 +61,16 @@ describe('AccessForm', () => {
         expect(await screen.findByText('Acessos salvos.')).toBeTruthy();
     });
 
+    it('quem ainda não entrou não tem a caixa Ativa: a situação vem do login central', () => {
+        render(<AccessForm user={{ ...person, identityId: null }} />);
+        expect(screen.queryByLabelText('Ativa')).toBeNull();
+        expect(
+            screen.getByText(
+                'Esta pessoa ainda não entrou na NODU. A situação poderá ser mudada depois do primeiro acesso.',
+            ),
+        ).toBeTruthy();
+    });
+
     it('recusa da API mantém as marcações que a pessoa fez', async () => {
         updateUserAccessAction.mockResolvedValue({
             ok: false,
