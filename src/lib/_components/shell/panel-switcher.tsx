@@ -19,7 +19,7 @@ type PanelSwitcherProps = { panels: readonly PanelKey[]; current: PanelKey | nul
 /** Painel atual com seta; abre a lista para ir aos outros. Só existe com mais de um painel. */
 export function PanelSwitcher({ panels, current }: PanelSwitcherProps) {
     const { open } = useSidebar();
-    const { expanded, listId, button, container, close, toggle, closeOnEscape } = useDropdown();
+    const { expanded, listId, button, container, close, toggle, closeOnEscape } = useDropdown(open);
 
     if (!current || panels.length < 2) return null;
 
@@ -44,7 +44,7 @@ export function PanelSwitcher({ panels, current }: PanelSwitcherProps) {
                     <ChevronDown aria-hidden="true" className="size-4 shrink-0" strokeWidth={2} />
                 )}
             </button>
-            {expanded && open && (
+            {expanded && (
                 <ul id={listId} className="flex flex-col gap-1">
                     {panels
                         .filter(key => key !== current)

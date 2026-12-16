@@ -9,11 +9,13 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
 
 /**
- * Controla a abertura do dropdown. Escape fecha e devolve o foco ao botão; clique ou toque fora
+ * Controla a abertura do dropdown. Com `active` falso (barra recolhida) ele fica fechado e não
+ * guarda estado aberto. Escape fecha e devolve o foco ao botão; clique ou toque fora
  * do `container` fecha sem mexer no foco.
  */
-export function useDropdown() {
+export function useDropdown(active = true) {
     const [expanded, setExpanded] = useState(false);
+    if (!active && expanded) setExpanded(false);
     const listId = useId();
     const button = useRef<HTMLButtonElement>(null);
     const container = useRef<HTMLDivElement>(null);
@@ -28,7 +30,7 @@ export function useDropdown() {
     }, [expanded]);
 
     const close = () => setExpanded(false);
-    const toggle = () => setExpanded(value => !value);
+    const toggle = () => setExpanded(value => active && !value);
     const closeOnEscape = (event: KeyboardEvent) => {
         if (event.key !== 'Escape' || !expanded) return;
         setExpanded(false);

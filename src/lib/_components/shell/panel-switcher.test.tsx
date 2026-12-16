@@ -6,7 +6,7 @@
  * @vitest-environment jsdom
  */
 import { SidebarBody } from '@/lib/_components/ui/sidebar';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { MotionGlobalConfig } from 'framer-motion';
 import { describe, expect, it, vi } from 'vitest';
 import { PanelSwitcher } from './panel-switcher';
@@ -65,5 +65,40 @@ describe('PanelSwitcher', () => {
         const button = screen.getAllByRole('button', { name: 'Comercial' })[0];
         expect(button.getAttribute('title')).toBe('Comercial');
         expect(button.querySelector('span')?.className).toContain('sr-only');
+    });
+
+    it('com a barra recolhida, clicar não deixa aria-expanded verdadeiro nem lista', () => {
+        render(
+            <SidebarBody mobileTitle="x">
+                <PanelSwitcher panels={['sales', 'operations']} current="sales" />
+            </SidebarBody>,
+        );
+        const button = screen.getAllByRole('button', { name: 'Comercial' })[0];
+        fireEvent.click(button);
+        expect(button.getAttribute('aria-expanded')).toBe('false');
+        expect(screen.queryByRole('link', { name: 'Ir para Operacional' })).toBeNull();
+    });
+
+    it('abrir, recolher e expandir a barra de novo mantém a lista fechada', () => {
+        vi.useFakeTimers();
+        try {
+            render(
+                <SidebarBody mobileTitle="x">
+                    <PanelSwitcher panels={['sales', 'operations']} current="sales" />
+                </SidebarBody>,
+            );
+            const aside = screen.getByRole('complementary');
+            const button = screen.getAllByRole('button', { name: 'Comercial' })[0];
+            fireEvent.mouseEnter(aside);
+            fireEvent.click(button);
+            expect(button.getAttribute('aria-expanded')).toBe('true');
+            fireEvent.mouseLeave(aside);
+            act(() => void vi.advanceTimersByTime(400));
+            fireEvent.mouseEnter(aside);
+            expect(button.getAttribute('aria-expanded')).toBe('false');
+            expect(screen.queryByRole('link', { name: 'Ir para Operacional' })).toBeNull();
+        } finally {
+            vi.useRealTimers();
+        }
     });
 });

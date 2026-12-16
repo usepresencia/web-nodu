@@ -6,6 +6,7 @@
  */
 'use client';
 
+import { useSidebar } from '@/lib/_components/ui/sidebar';
 import { useDropdown } from '@/lib/_hooks/use-dropdown';
 import { HOME_PATH, tenantLoginPath } from '@/lib/auth/paths';
 import { ChevronDown } from 'lucide-react';
@@ -19,7 +20,8 @@ type TenantSwitcherProps = { current: Company; workspaces: readonly Company[] };
 
 /** Nome da empresa atual; com mais de uma empresa, abre a lista para entrar nas outras. */
 export function TenantSwitcher({ current, workspaces }: TenantSwitcherProps) {
-    const { expanded, listId, button, container, toggle, closeOnEscape } = useDropdown();
+    const { open } = useSidebar();
+    const { expanded, listId, button, container, toggle, closeOnEscape } = useDropdown(open);
     const [choosing, setChoosing] = useState(false);
     const others = workspaces.filter(company => company.id !== current.id);
 
