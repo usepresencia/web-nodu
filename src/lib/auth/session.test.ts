@@ -19,7 +19,7 @@ vi.mock('next/navigation', () => ({ redirect }));
 vi.mock('@/lib/api/client', () => ({ apiFetch }));
 
 const { ApiError } = await import('@/lib/api/errors');
-const { requireSession } = await import('./session');
+const { requireSession, sessionProfile } = await import('./session');
 
 describe('requireSession', () => {
     beforeEach(() => {
@@ -45,5 +45,28 @@ describe('requireSession', () => {
     it('outros erros sobem sem redirecionar', async () => {
         apiFetch.mockRejectedValue(new ApiError(503, 'AUTH_UNAVAILABLE', 'x'));
         await expect(requireSession()).rejects.toMatchObject({ code: 'AUTH_UNAVAILABLE' });
+    });
+});
+
+describe('sessionProfile', () => {
+    beforeEach(() => {
+        apiFetch.mockReset();
+        redirect.mockClear();
+    });
+
+    it('devolve o perfil da API', async () => {
+        apiFetch.mockResolvedValue({ name: 'Ana' });
+        await expect(sessionProfile()).resolves.toEqual({ name: 'Ana' });
+    });
+
+    it('acesso não liberado devolve null, sem redirecionar', async () => {
+        apiFetch.mockRejectedValue(new ApiError(403, 'ACCESS_NOT_GRANTED', 'x'));
+        await expect(sessionProfile()).resolves.toBeNull();
+        expect(redirect).not.toHaveBeenCalled();
+    });
+
+    it('outros erros sobem', async () => {
+        apiFetch.mockRejectedValue(new ApiError(503, 'AUTH_UNAVAILABLE', 'x'));
+        await expect(sessionProfile()).rejects.toMatchObject({ code: 'AUTH_UNAVAILABLE' });
     });
 });

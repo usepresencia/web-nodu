@@ -13,16 +13,24 @@ import 'server-only';
 import { ACCESS_DENIED_PATH } from './paths';
 
 /**
+ * Confirma a sessão na api-nodu a cada requisição e devolve o próprio perfil; `null` quando o acesso
+ * não está liberado na empresa da sessão.
+ */
+export const sessionProfile = cache(async (): Promise<Me | null> => {
+    try {
+        return await apiFetch('/me', meSchema);
+    } catch (error) {
+        if (error instanceof ApiError && error.code === ACCESS_NOT_GRANTED) return null;
+        throw error;
+    }
+});
+
+/**
  * Confirma a sessão na api-nodu a cada requisição e devolve o próprio perfil.
  * Acesso não liberado leva à página de acesso negado.
  */
 export const requireSession = cache(async (): Promise<Me> => {
-    try {
-        return await apiFetch('/me', meSchema);
-    } catch (error) {
-        if (error instanceof ApiError && error.code === ACCESS_NOT_GRANTED) {
-            redirect(ACCESS_DENIED_PATH);
-        }
-        throw error;
-    }
+    const me = await sessionProfile();
+    if (!me) redirect(ACCESS_DENIED_PATH);
+    return me;
 });

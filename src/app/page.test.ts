@@ -10,8 +10,9 @@ const redirect = vi.fn((url: string) => {
     throw new Error(`REDIRECT:${url}`);
 });
 const requireSession = vi.fn();
+const sessionProfile = vi.fn();
 vi.mock('next/navigation', () => ({ redirect }));
-vi.mock('@/lib/auth/session', () => ({ requireSession }));
+vi.mock('@/lib/auth/session', () => ({ requireSession, sessionProfile }));
 
 const { default: RootPage } = await import('./page');
 
@@ -24,9 +25,9 @@ const open = (empresa?: string) =>
 describe('Raiz do site', () => {
     beforeEach(() => {
         redirect.mockClear();
-        requireSession.mockReset().mockResolvedValue({
-            workspace: { id: CURRENT, name: 'Presencia' },
-        });
+        const me = { workspace: { id: CURRENT, name: 'Presencia' } };
+        requireSession.mockReset().mockResolvedValue(me);
+        sessionProfile.mockReset().mockResolvedValue(me);
     });
 
     it('sem empresa vai ao início', async () => {
@@ -49,5 +50,13 @@ describe('Raiz do site', () => {
 
     it('com empresa inválida ignora e vai ao início', async () => {
         await expect(open('lixo')).rejects.toThrow('REDIRECT:/inicio');
+    });
+
+    it('com sessão sem acesso liberado e outra empresa inicia um novo login com ela', async () => {
+        sessionProfile.mockResolvedValue(null);
+        requireSession.mockRejectedValue(new Error('REDIRECT:/acesso-negado'));
+        await expect(open(OTHER)).rejects.toThrow(
+            `REDIRECT:/api/auth/login?empresa=${OTHER}&returnTo=%2Finicio`,
+        );
     });
 });
