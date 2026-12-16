@@ -1,0 +1,57 @@
+/**
+ * Testes do seletor de empresa.
+ *
+ * @module tenant-switcher.test
+ * @author presencia.com.br
+ * @vitest-environment jsdom
+ */
+import { fireEvent, render, screen } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
+import { TenantSwitcher } from './tenant-switcher';
+
+const A = { id: '0b8f9a3e-5c1d-4e2f-9a6b-7c8d9e0f1a2b', name: 'Agência Alfa' };
+const B = { id: '7d2e4c1a-9b3f-4a5d-8c6e-1f0a2b3c4d5e', name: 'Agência Beta' };
+
+describe('TenantSwitcher', () => {
+    it('com uma empresa mostra só o nome', () => {
+        render(<TenantSwitcher current={A} workspaces={[A]} />);
+        expect(screen.getByText('Agência Alfa')).toBeTruthy();
+        expect(screen.queryByRole('button')).toBeNull();
+    });
+
+    it('com duas abre o dropdown com a outra e o link de login dela', () => {
+        render(<TenantSwitcher current={A} workspaces={[A, B]} />);
+        const button = screen.getByRole('button', { name: 'Agência Alfa' });
+        expect(button.getAttribute('aria-expanded')).toBe('false');
+        fireEvent.click(button);
+        expect(button.getAttribute('aria-expanded')).toBe('true');
+        const link = screen.getByRole('link', { name: 'Agência Beta' });
+        expect(link.getAttribute('href')).toBe(
+            `/api/auth/login?empresa=${B.id}&returnTo=%2Finicio`,
+        );
+        expect(screen.queryByRole('link', { name: 'Agência Alfa' })).toBeNull();
+    });
+
+    it('Escape e clique fora fecham', () => {
+        render(<TenantSwitcher current={A} workspaces={[A, B]} />);
+        const button = screen.getByRole('button', { name: 'Agência Alfa' });
+        fireEvent.click(button);
+        const link = screen.getByRole('link', { name: 'Agência Beta' });
+        link.focus();
+        fireEvent.keyDown(link, { key: 'Escape' });
+        expect(button.getAttribute('aria-expanded')).toBe('false');
+        expect(document.activeElement).toBe(button);
+        fireEvent.click(button);
+        fireEvent.pointerDown(document.body);
+        expect(button.getAttribute('aria-expanded')).toBe('false');
+    });
+
+    it('depois de escolher, desativa o botão e ignora novos cliques', () => {
+        render(<TenantSwitcher current={A} workspaces={[A, B]} />);
+        fireEvent.click(screen.getByRole('button', { name: 'Agência Alfa' }));
+        const link = screen.getByRole('link', { name: 'Agência Beta' });
+        expect(fireEvent.click(link)).toBe(true);
+        expect((screen.getByRole('button') as HTMLButtonElement).disabled).toBe(true);
+        expect(fireEvent.click(screen.getByRole('link', { name: 'Agência Beta' }))).toBe(false);
+    });
+});

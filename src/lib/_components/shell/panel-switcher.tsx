@@ -1,70 +1,67 @@
 /**
- * Seletor de painel no cabeçalho da barra lateral.
+ * Botão de setor da barra lateral, abaixo do divisor do cabeçalho.
  *
  * @module panel-switcher
  * @author presencia.com.br
  */
 'use client';
 
+import { useSidebar } from '@/lib/_components/ui/sidebar';
+import { useDropdown } from '@/lib/_hooks/use-dropdown';
+import { cn } from '@/lib/_utils/cn';
 import { panelByKey, type PanelKey } from '@/lib/_utils/navigation/panels';
 import { ChevronDown } from 'lucide-react';
 import Link from 'next/link';
-import { useId, useRef, useState, type KeyboardEvent } from 'react';
 
-/** Painéis liberados, o atual e o nome do workspace para quem não tem painel. */
-type PanelSwitcherProps = {
-    panels: readonly PanelKey[];
-    current: PanelKey | null;
-    workspaceName: string;
-};
+/** Painéis liberados e o atual. */
+type PanelSwitcherProps = { panels: readonly PanelKey[]; current: PanelKey | null };
 
-/** Nome do painel atual; com mais de um painel, abre a lista para ir aos outros. */
-export function PanelSwitcher({ panels, current, workspaceName }: PanelSwitcherProps) {
-    const [expanded, setExpanded] = useState(false);
-    const listId = useId();
-    const button = useRef<HTMLButtonElement>(null);
-    const label = current ? panelByKey(current).title : workspaceName;
-    const others = panels.filter(key => key !== current);
+/** Painel atual com seta; abre a lista para ir aos outros. Só existe com mais de um painel. */
+export function PanelSwitcher({ panels, current }: PanelSwitcherProps) {
+    const { open } = useSidebar();
+    const { expanded, listId, button, container, close, toggle, closeOnEscape } = useDropdown();
 
-    if (!current || others.length === 0) {
-        return <span className="truncate text-xs">{label}</span>;
-    }
+    if (!current || panels.length < 2) return null;
 
-    const closeOnEscape = (event: KeyboardEvent) => {
-        if (event.key !== 'Escape' || !expanded) return;
-        setExpanded(false);
-        button.current?.focus();
-    };
-
+    const { title, icon: Icon } = panelByKey(current);
     return (
-        <div className="flex flex-col" onKeyDown={closeOnEscape}>
+        <div ref={container} className="flex flex-col gap-1 pt-4" onKeyDown={closeOnEscape}>
             <button
                 ref={button}
                 type="button"
                 aria-expanded={expanded}
                 aria-controls={listId}
-                onClick={() => setExpanded(value => !value)}
-                className="hover:text-sidebar-foreground focus-visible:ring-ring flex items-center gap-0.5 rounded-sm text-left text-xs focus-visible:ring-2 focus-visible:outline-none"
+                title={open ? undefined : title}
+                onClick={toggle}
+                className={cn(
+                    'hover:bg-sidebar-muted focus-visible:ring-ring flex h-9 items-center gap-3 rounded-lg p-2 text-sm transition-colors focus-visible:ring-2 focus-visible:outline-none',
+                    !open && 'w-10',
+                )}
             >
-                <span className="truncate">{label}</span>
-                <ChevronDown aria-hidden="true" className="size-3 shrink-0" strokeWidth={2} />
+                <Icon aria-hidden="true" className="size-5 shrink-0" strokeWidth={2} />
+                <span className={cn('flex-1 truncate text-left', !open && 'sr-only')}>{title}</span>
+                {open && (
+                    <ChevronDown aria-hidden="true" className="size-4 shrink-0" strokeWidth={2} />
+                )}
             </button>
-            {expanded && (
-                <ul id={listId} className="mt-2 flex flex-col gap-1">
-                    {others.map(key => {
-                        const { title, href } = panelByKey(key);
-                        return (
-                            <li key={key}>
-                                <Link
-                                    href={href}
-                                    onClick={() => setExpanded(false)}
-                                    className="hover:bg-sidebar-muted focus-visible:ring-ring block rounded-md px-2 py-1 text-xs focus-visible:ring-2 focus-visible:outline-none"
-                                >
-                                    Ir para {title}
-                                </Link>
-                            </li>
-                        );
-                    })}
+            {expanded && open && (
+                <ul id={listId} className="flex flex-col gap-1">
+                    {panels
+                        .filter(key => key !== current)
+                        .map(key => {
+                            const other = panelByKey(key);
+                            return (
+                                <li key={key}>
+                                    <Link
+                                        href={other.href}
+                                        onClick={close}
+                                        className="hover:bg-sidebar-muted focus-visible:ring-ring block rounded-md px-2 py-1 pl-10 text-sm focus-visible:ring-2 focus-visible:outline-none"
+                                    >
+                                        Ir para {other.title}
+                                    </Link>
+                                </li>
+                            );
+                        })}
                 </ul>
             )}
         </div>

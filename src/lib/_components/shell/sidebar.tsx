@@ -10,7 +10,7 @@ import { SidebarBody, useSidebar } from '@/lib/_components/ui/sidebar';
 import { cn } from '@/lib/_utils/cn';
 import { findActiveItem } from '@/lib/_utils/navigation/active-item';
 import { currentPanel, owningPanel, PANEL_COOKIE } from '@/lib/_utils/navigation/current-panel';
-import { panelByKey, type NavSection, type PanelKey } from '@/lib/_utils/navigation/panels';
+import { panelByKey, type NavSection } from '@/lib/_utils/navigation/panels';
 import { allowedPanels, visibleSections } from '@/lib/_utils/navigation/visible-sections';
 import type { Me } from '@/lib/api/schemas/me';
 import Image from 'next/image';
@@ -18,6 +18,7 @@ import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { NavItem } from './nav-item';
 import { PanelSwitcher } from './panel-switcher';
+import { TenantSwitcher } from './tenant-switcher';
 import { UserMenu } from './user-menu';
 
 const ONE_YEAR = 60 * 60 * 24 * 365;
@@ -42,16 +43,8 @@ function useCurrentPanel(me: Me, rememberedPanel: string | undefined) {
     return { pathname, allowed, panel: currentPanel(pathname, allowed, remembered) };
 }
 
-/** Símbolo, nome do produto e seletor de painel. */
-function SidebarHeader({
-    me,
-    allowed,
-    panel,
-}: {
-    me: Me;
-    allowed: PanelKey[];
-    panel: PanelKey | null;
-}) {
+/** Símbolo, nome do produto e seletor de empresa. */
+function SidebarHeader({ me }: { me: Me }) {
     const { open } = useSidebar();
     return (
         <div className="flex items-start gap-3 pb-4">
@@ -64,7 +57,7 @@ function SidebarHeader({
             />
             <div className={cn('flex min-w-0 flex-col gap-0.5', !open && 'invisible')}>
                 <span className="text-xl leading-6 font-semibold">NODU</span>
-                <PanelSwitcher panels={allowed} current={panel} workspaceName={me.workspace.name} />
+                <TenantSwitcher current={me.workspace} workspaces={me.workspaces} />
             </div>
         </div>
     );
@@ -104,8 +97,9 @@ export function Sidebar({ me, rememberedPanel }: SidebarProps) {
     const mobileTitle = panel ? panelByKey(panel).title : me.workspace.name;
     return (
         <SidebarBody mobileTitle={mobileTitle}>
-            <SidebarHeader me={me} allowed={allowed} panel={panel} />
+            <SidebarHeader me={me} />
             <div className="bg-sidebar-border h-px shrink-0" aria-hidden="true" />
+            <PanelSwitcher panels={allowed} current={panel} />
             <div className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto">
                 <SidebarNav sections={visibleSections(me, panel)} pathname={pathname} />
             </div>

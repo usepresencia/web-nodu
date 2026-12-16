@@ -168,3 +168,7 @@ O Penpot é a fonte: na implementação, quem codifica lê pelo Penpot MCP os co
 - Texto exato das descrições dos painéis e dos estados vazios, partindo do legado e das regras de texto das convenções (seção 11).
 - Detalhes de animação do recolher, seguindo o Kontal.
 - Testes: navegação (item ativo, filtro, painel atual) com os casos do legado; componentes pelo que a pessoa vê.
+
+## Nota de revisão (M01.5, multiempresa)
+
+O cabeçalho da barra agora guarda o seletor de empresa (`TenantSwitcher`): com uma empresa, só o nome; com várias, um dropdown com as outras, cada uma levando ao login da empresa. O seletor de painel descrito acima saiu do cabeçalho e virou o botão de setor, logo abaixo do divisor: ícone e nome do painel atual com seta, lista "Ir para <Painel>", só com mais de um painel e, recolhida, só o ícone com `title`. Detalhes em `docs/adr/0003-shell-com-um-painel-por-vez.md` e no design da M01.5.

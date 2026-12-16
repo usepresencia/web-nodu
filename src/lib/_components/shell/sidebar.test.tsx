@@ -134,6 +134,19 @@ describe('Sidebar', () => {
         expect(screen.queryByRole('button', { name: 'Sair' })).toBeNull();
     });
 
+    it('cabeçalho não tem mais o seletor de painel', () => {
+        render(
+            <Sidebar
+                me={me(['owner'], { sales: 'full', operations: 'full' })}
+                rememberedPanel="sales"
+            />,
+        );
+        const header = screen.getByText('NODU').parentElement as HTMLElement;
+        expect(within(header).queryByRole('button', { name: 'Comercial' })).toBeNull();
+        expect(within(header).getByText('Agência Exemplo')).toBeTruthy();
+        expect(screen.getAllByRole('button', { name: 'Comercial' }).length).toBeGreaterThan(0);
+    });
+
     it('nenhum link aponta para /meu-perfil', () => {
         const { container } = render(
             <Sidebar me={me(['owner'], { sales: 'full' })} rememberedPanel={undefined} />,

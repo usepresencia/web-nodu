@@ -6,8 +6,9 @@ Toda tela da área logada precisa de uma moldura comum. O legado mostra um paine
 
 ## Decisão
 
-- A barra lateral segue a estrutura do Kontal (cabeçalho com símbolo, nome e seletor; seções com título em maiúsculas; rodapé com a pessoa e o Sair; recolhida em ícones no computador e gaveta no celular), com a identidade visual da NODU do Penpot.
-- Um painel por vez: o seletor do cabeçalho troca o painel e a navegação mostra só os itens do painel atual.
+- A barra lateral segue a estrutura do Kontal (cabeçalho com símbolo, nome e seletor de empresa; seções com título em maiúsculas; rodapé com a pessoa e o Sair; recolhida em ícones no computador e gaveta no celular), com a identidade visual da NODU do Penpot.
+- Um painel por vez: o botão de setor, logo abaixo do divisor do cabeçalho, troca o painel e a navegação mostra só os itens do painel atual. O botão só aparece para quem tem mais de um painel; recolhida, a barra mostra só o ícone, com `title`.
+- O cabeçalho guarda o seletor de empresa (multiempresa, M01.5): com uma empresa, só o nome; com várias, um dropdown cujas opções levam ao login da empresa escolhida. O seletor de painel deixou o cabeçalho e virou o botão de setor.
 - O painel atual e o item ativo são decididos no cliente pela rota. O painel dono da rota é gravado no cookie `nodu-panel` pelo navegador; em rotas de nenhum ou de vários painéis vale o último painel usado e, sem ele, o primeiro liberado.
 - A navegação é filtrada pelo `/me`: o web só esconde o que a API já negou, e a API continua sendo quem autoriza.
 - Item de menu só entra quando a tela existe.
@@ -21,4 +22,4 @@ Toda tela da área logada precisa de uma moldura comum. O legado mostra um paine
 
 ## Status
 
-Aceita (16/12/2026).
+Aceita (16/12/2026). Revisada em 16/12/2026 (M01.5): seletor de empresa no cabeçalho e seletor de painel convertido em botão de setor.
