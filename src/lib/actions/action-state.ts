@@ -25,10 +25,11 @@ export function formText(form: FormData, key: string): string {
     return typeof value === 'string' ? value : '';
 }
 
-/** Número de versão enviado num campo (inteiro a partir de 0); `null` quando o campo não é um número assim. */
+/** Número de versão enviado num campo (inteiro seguro a partir de 0); `null` quando o campo não é um número assim. */
 export function formVersion(form: FormData, key: string): number | null {
     const value = formText(form, key);
-    return /^\d+$/.test(value) ? Number(value) : null;
+    const version = /^\d+$/.test(value) ? Number(value) : null;
+    return version !== null && Number.isSafeInteger(version) ? version : null;
 }
 
 /** Os valores de texto enviados, por campo; ficam no estado de erro para o formulário não perdê-los. */
