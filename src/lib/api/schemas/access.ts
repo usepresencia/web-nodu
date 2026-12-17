@@ -7,7 +7,7 @@
 import { z } from 'zod';
 
 /** Convite como o login central o devolve. */
-export const invitationSchema = z.object({
+const invitationSchema = z.object({
     id: z.string().min(1),
     email: z.string(),
     name: z.string(),

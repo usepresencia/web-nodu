@@ -9,7 +9,7 @@ import { z } from 'zod';
 const person = z.object({ id: z.string(), name: z.string() });
 
 /** Alteração registrada; `before` e `after` seguem crus (`after` é nulo numa exclusão). */
-export const changeSchema = z.object({
+const changeSchema = z.object({
     id: z.string(),
     createdAt: z.string(),
     actor: person.nullable(),
@@ -22,7 +22,7 @@ export const changeSchema = z.object({
 });
 
 /** Acesso registrado. */
-export const accessSchema = z.object({
+const accessSchema = z.object({
     id: z.string(),
     occurredAt: z.string(),
     kind: z.string(),
