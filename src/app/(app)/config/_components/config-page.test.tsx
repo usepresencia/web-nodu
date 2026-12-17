@@ -5,32 +5,17 @@
  * @author presencia.com.br
  * @vitest-environment jsdom
  */
-import type { Me, Role } from '@/lib/api/schemas/me';
+import { makeMe } from '@/lib/test/make-me';
 import { cleanup, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { ConfigPage } from './config-page';
-
-const COMPANY = '0b8f9a3e-5c1d-4e2f-9a6b-7c8d9e0f1a2b';
-
-const me = (roles: Role[]): Me => ({
-    id: '6f1c2d3e-4a5b-4c6d-8e7f-901a2b3c4d5e',
-    email: 'ana@presencia.com.br',
-    name: 'Ana',
-    roles,
-    panels: { sales: null, operations: null, traffic: null },
-    financial: false,
-    hiddenScreens: [],
-    workspace: { id: COMPANY, name: 'Presencia' },
-    workspaces: [{ id: COMPANY, name: 'Presencia' }],
-    brand: { agency: 'Presencia', contact: '' },
-});
 
 describe('ConfigPage', () => {
     afterEach(cleanup);
 
     it('o card de resumo mostra a empresa e o papel', () => {
         render(
-            <ConfigPage me={me(['owner'])} tab="usuarios" section="pessoas">
+            <ConfigPage me={makeMe(['owner'])} tab="usuarios" section="pessoas">
                 <p>conteúdo</p>
             </ConfigPage>,
         );
@@ -42,7 +27,7 @@ describe('ConfigPage', () => {
 
     it('lista os cards das subpartes com ?secao= e marca a ativa', () => {
         render(
-            <ConfigPage me={me(['owner'])} tab="produtos" section="prova">
+            <ConfigPage me={makeMe(['owner'])} tab="produtos" section="prova">
                 <p>x</p>
             </ConfigPage>,
         );
@@ -64,7 +49,7 @@ describe('ConfigPage', () => {
 
     it('?secao= desconhecida marca a primeira subparte', () => {
         render(
-            <ConfigPage me={me(['owner'])} tab="calendario" section="nada">
+            <ConfigPage me={makeMe(['owner'])} tab="calendario" section="nada">
                 <p>x</p>
             </ConfigPage>,
         );
@@ -78,7 +63,7 @@ describe('ConfigPage', () => {
 
     it('o Proprietário vê a barra com as seis abas', () => {
         render(
-            <ConfigPage me={me(['owner'])} tab="usuarios" section="pessoas">
+            <ConfigPage me={makeMe(['owner'])} tab="usuarios" section="pessoas">
                 <p>x</p>
             </ConfigPage>,
         );
@@ -91,7 +76,7 @@ describe('ConfigPage', () => {
 
     it('o Estratégico não vê a barra de abas nem a subparte Alterações', () => {
         render(
-            <ConfigPage me={me(['strategy'])} tab="registro" section="acessos">
+            <ConfigPage me={makeMe(['strategy'])} tab="registro" section="acessos">
                 <p>x</p>
             </ConfigPage>,
         );

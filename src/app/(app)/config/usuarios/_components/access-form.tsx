@@ -54,7 +54,7 @@ export function AccessForm({
 
     return (
         <div className="flex flex-col gap-6">
-            <h1 className="text-2xl font-semibold">Acessos de {user.name}</h1>
+            <h2 className="text-xl font-semibold">Acessos de {user.name}</h2>
             <p className="text-muted-foreground text-sm">{user.email}</p>
             {failure?.ok === false && (
                 <p role="alert" className="text-destructive text-sm">

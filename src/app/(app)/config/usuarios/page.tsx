@@ -91,9 +91,9 @@ export default async function UsersPage({
                 </ul>
                 <UsersTable users={users} />
                 <section aria-labelledby="convites" className="flex flex-col gap-4">
-                    <h2 id="convites" className="text-lg font-semibold">
+                    <h3 id="convites" className="text-lg font-semibold">
                         Convites pendentes
-                    </h2>
+                    </h3>
                     {invitations ? (
                         <PendingInvitations invitations={invitations} workspaceId={workspace.id} />
                     ) : (
@@ -103,7 +103,7 @@ export default async function UsersPage({
                     )}
                 </section>
                 <section className="flex flex-col gap-4">
-                    <h2 className="text-lg font-semibold">Convidar pessoa</h2>
+                    <h3 className="text-lg font-semibold">Convidar pessoa</h3>
                     <NewUserForm workspaceId={workspace.id} />
                 </section>
             </div>

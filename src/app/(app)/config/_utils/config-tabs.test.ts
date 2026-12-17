@@ -4,24 +4,15 @@
  * @module config-tabs.test
  * @author presencia.com.br
  */
-import type { Me, Role } from '@/lib/api/schemas/me';
+import { makeMe } from '@/lib/test/make-me';
 import { describe, expect, it } from 'vitest';
-import { CONFIG_TABS, resolveSection, sectionHref, visibleTabs } from './config-tabs';
-
-const COMPANY = '0b8f9a3e-5c1d-4e2f-9a6b-7c8d9e0f1a2b';
-
-const me = (roles: Role[]): Me => ({
-    id: '6f1c2d3e-4a5b-4c6d-8e7f-901a2b3c4d5e',
-    email: 'ana@presencia.com.br',
-    name: 'Ana',
-    roles,
-    panels: { sales: null, operations: null, traffic: null },
-    financial: false,
-    hiddenScreens: [],
-    workspace: { id: COMPANY, name: 'Presencia' },
-    workspaces: [{ id: COMPANY, name: 'Presencia' }],
-    brand: { agency: 'Presencia', contact: '' },
-});
+import {
+    CONFIG_TABS,
+    resolveSection,
+    sectionHref,
+    visibleSections,
+    visibleTabs,
+} from './config-tabs';
 
 const tab = (key: string) => CONFIG_TABS.find(candidate => candidate.key === key)!;
 
@@ -42,7 +33,7 @@ describe('CONFIG_TABS', () => {
 
 describe('visibleTabs', () => {
     it('o Proprietário vê as seis abas na ordem', () => {
-        expect(visibleTabs(me(['owner'])).map(item => item.label)).toEqual([
+        expect(visibleTabs(makeMe(['owner'])).map(item => item.label)).toEqual([
             'Usuários',
             'Produtos',
             'Empresa',
@@ -53,12 +44,25 @@ describe('visibleTabs', () => {
     });
 
     it('o Estratégico vê só o Registro', () => {
-        expect(visibleTabs(me(['strategy'])).map(item => item.key)).toEqual(['registro']);
+        expect(visibleTabs(makeMe(['strategy'])).map(item => item.key)).toEqual(['registro']);
     });
 
     it('Comercial e Tráfego pago não veem aba nenhuma', () => {
-        expect(visibleTabs(me(['sales']))).toEqual([]);
-        expect(visibleTabs(me(['performance']))).toEqual([]);
+        expect(visibleTabs(makeMe(['sales']))).toEqual([]);
+        expect(visibleTabs(makeMe(['performance']))).toEqual([]);
+    });
+});
+
+describe('visibleSections', () => {
+    it('Alterações só aparece para o Proprietário', () => {
+        const registro = tab('registro');
+        expect(visibleSections(registro, makeMe(['owner'])).map(s => s.key)).toEqual([
+            'acessos',
+            'alteracoes',
+        ]);
+        expect(visibleSections(registro, makeMe(['strategy'])).map(s => s.key)).toEqual([
+            'acessos',
+        ]);
     });
 });
 

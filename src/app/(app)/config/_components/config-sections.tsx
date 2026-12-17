@@ -40,7 +40,17 @@ export function ConfigSections({
                             isActive ? CONFIG_SECTION_ACTIVE_CLASS : CONFIG_SECTION_IDLE_CLASS,
                         )}
                     >
-                        <Icon aria-hidden="true" className="size-5 shrink-0" />
+                        <span
+                            className={cn(
+                                'flex size-11 shrink-0 items-center justify-center rounded-lg',
+                                isActive ? 'bg-primary-foreground/10' : 'bg-background',
+                            )}
+                        >
+                            <Icon
+                                aria-hidden="true"
+                                className={cn('size-5', isActive && 'text-accent')}
+                            />
+                        </span>
                         <span className="flex min-w-0 flex-1 flex-col">
                             <span className="font-semibold">{section.label}</span>
                             <span
