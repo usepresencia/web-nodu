@@ -34,7 +34,7 @@ describe('settingsSchema', () => {
     });
 
     it('recusa chave sem dizer se segue o padrão', () => {
-        const { isDefault: _, ...brand } = settings.brand;
+        const brand = { value: settings.brand.value, version: settings.brand.version };
         expect(settingsSchema.safeParse({ ...settings, brand }).success).toBe(false);
     });
 });
