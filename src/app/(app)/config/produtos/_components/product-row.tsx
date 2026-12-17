@@ -13,16 +13,14 @@ import { Input } from '@/lib/_components/ui/input';
 import { Label } from '@/lib/_components/ui/label';
 import { toRealField } from '@/lib/_utils/money';
 import type { Product } from '@/lib/api/schemas/products';
-import { useActionState } from 'react';
 import { ActionFeedback } from '../../_components/action-feedback';
 import { FieldError } from '../../_components/field-error';
 import { WorkspaceField } from '../../_components/workspace-field';
+import { useFormAction } from '../../_hooks/use-form-action';
 
 /** Formulário de um produto, com o valor e a versão lidos; `workspaceId` é a empresa da sessão. */
 export function ProductRow({ workspaceId, product }: { workspaceId: string; product: Product }) {
-    const [state, action, pending] = useActionState(saveProduct, null);
-    const errors = state?.ok === false ? (state.fieldErrors ?? {}) : {};
-    const kept = state?.ok === false ? (state.values ?? {}) : {};
+    const { state, action, pending, errors, kept } = useFormAction(saveProduct);
     const active = state?.ok === false && state.values ? 'active' in kept : product.active;
     const priceId = `price-${product.code}`;
     const activeId = `active-${product.code}`;
