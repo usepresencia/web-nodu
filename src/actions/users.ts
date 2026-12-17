@@ -25,18 +25,15 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { z } from 'zod';
 
-/** Resultado de uma ação de usuários: sucesso, ou mensagem e erros por campo. */
-export type UserActionState = ActionState;
-
 /** Em `PROFILE_NAME_INVALID` o domínio não manda `errors`: o nome inválido é mostrado junto do campo. */
 const failure = (error: unknown, context: string, form?: FormData) =>
     sharedFailure(error, context, form, { PROFILE_NAME_INVALID: 'name' });
 
-const NOT_FOUND: UserActionState = { ok: false, message: 'Pessoa não encontrada.' };
+const NOT_FOUND: ActionState = { ok: false, message: 'Pessoa não encontrada.' };
 const LIST_PATH = '/config/usuarios';
 const ARCHIVED_PATH = '/config/usuarios/arquivadas';
 
-const INVITATION_NOT_FOUND: UserActionState = { ok: false, message: 'Convite não encontrado.' };
+const INVITATION_NOT_FOUND: ActionState = { ok: false, message: 'Convite não encontrado.' };
 
 const inviteSchema = z.object({
     name: z
@@ -50,9 +47,9 @@ const inviteSchema = z.object({
 
 /** Convida uma pessoa pelo login central (só proprietário); a NODU cria o perfil quando ela entrar. */
 export async function inviteUserAction(
-    _previous: UserActionState | null,
+    _previous: ActionState | null,
     form: FormData,
-): Promise<UserActionState> {
+): Promise<ActionState> {
     const workspaceId = formText(form, WORKSPACE_FIELD);
     const stale = await staleCompany(workspaceId);
     if (stale) return stale;
@@ -108,11 +105,7 @@ async function changeAccess(
  * Falha da api-nodu depois de o auth aceitar: o login central já mudou, então a mensagem diz isso
  * em vez de sugerir que nada aconteceu. Sem login no auth, a falha segue como veio.
  */
-function afterAuth(
-    state: UserActionState,
-    identityId: string | null,
-    message: string,
-): UserActionState {
+function afterAuth(state: ActionState, identityId: string | null, message: string): ActionState {
     return identityId === null || state.ok ? state : { ...state, message };
 }
 
@@ -125,7 +118,7 @@ async function identityOf(
     id: string,
     archived: boolean,
     context: string,
-): Promise<{ identityId: string | null } | { failed: UserActionState }> {
+): Promise<{ identityId: string | null } | { failed: ActionState }> {
     try {
         const { users } = await apiFetch(`/users?archived=${archived}`, usersSchema);
         const user = users.find(candidate => candidate.id === id);
@@ -138,9 +131,9 @@ async function identityOf(
 /** Salva papéis, situação (caixa Ativa) e telas ocultas de uma pessoa (só proprietário). */
 export async function updateUserAccessAction(
     id: string,
-    _previous: UserActionState | null,
+    _previous: ActionState | null,
     form: FormData,
-): Promise<UserActionState> {
+): Promise<ActionState> {
     const workspaceId = formText(form, WORKSPACE_FIELD);
     const stale = await staleCompany(workspaceId);
     if (stale) return stale;
@@ -179,7 +172,7 @@ export async function updateUserAccessAction(
 }
 
 /** Arquiva uma pessoa (só proprietário): desativa no login central e arquiva na NODU. */
-export async function archiveUserAction(id: string, workspaceId: string): Promise<UserActionState> {
+export async function archiveUserAction(id: string, workspaceId: string): Promise<ActionState> {
     const stale = await staleCompany(workspaceId);
     if (stale) return stale;
     if (!isUuid(id)) return NOT_FOUND;
@@ -206,7 +199,7 @@ export async function archiveUserAction(id: string, workspaceId: string): Promis
 }
 
 /** Restaura uma pessoa arquivada (só proprietário): reativa no login central e restaura na NODU. */
-export async function restoreUserAction(id: string, workspaceId: string): Promise<UserActionState> {
+export async function restoreUserAction(id: string, workspaceId: string): Promise<ActionState> {
     const stale = await staleCompany(workspaceId);
     if (stale) return stale;
     if (!isUuid(id)) return NOT_FOUND;
@@ -235,9 +228,9 @@ export async function restoreUserAction(id: string, workspaceId: string): Promis
 /** Reenvia um convite pendente (só proprietário); o auth recusa antes de um minuto. */
 export async function resendInvitationAction(
     id: string,
-    _previous: UserActionState | null,
+    _previous: ActionState | null,
     form: FormData,
-): Promise<UserActionState> {
+): Promise<ActionState> {
     const workspaceId = formText(form, WORKSPACE_FIELD);
     const stale = await staleCompany(workspaceId);
     if (stale) return stale;
@@ -260,9 +253,9 @@ export async function resendInvitationAction(
 /** Cancela um convite pendente (só proprietário). */
 export async function cancelInvitationAction(
     id: string,
-    _previous: UserActionState | null,
+    _previous: ActionState | null,
     form: FormData,
-): Promise<UserActionState> {
+): Promise<ActionState> {
     const workspaceId = formText(form, WORKSPACE_FIELD);
     const stale = await staleCompany(workspaceId);
     if (stale) return stale;

@@ -6,10 +6,11 @@
  */
 'use client';
 
-import { archiveUserAction, updateUserAccessAction, type UserActionState } from '@/actions/users';
+import { archiveUserAction, updateUserAccessAction } from '@/actions/users';
 import { Button } from '@/lib/_components/ui/button';
 import { Checkbox } from '@/lib/_components/ui/checkbox';
 import { Label } from '@/lib/_components/ui/label';
+import type { ActionState } from '@/lib/actions/action-state';
 import type { userSchema } from '@/lib/api/schemas/users';
 import { useActionState, useState, useTransition } from 'react';
 import type { z } from 'zod';
@@ -36,7 +37,7 @@ export function AccessForm({
         updateUserAccessAction.bind(null, user.id),
         null,
     );
-    const [archiveState, setArchiveState] = useState<UserActionState | null>(null);
+    const [archiveState, setArchiveState] = useState<ActionState | null>(null);
     const [archiving, startArchive] = useTransition();
     const [confirming, setConfirming] = useState(false);
 

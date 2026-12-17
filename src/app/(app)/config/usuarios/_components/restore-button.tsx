@@ -6,8 +6,9 @@
  */
 'use client';
 
-import { restoreUserAction, type UserActionState } from '@/actions/users';
+import { restoreUserAction } from '@/actions/users';
 import { Button } from '@/lib/_components/ui/button';
+import type { ActionState } from '@/lib/actions/action-state';
 import { useState, useTransition } from 'react';
 import { ActionFeedback } from '../../_components/action-feedback';
 
@@ -24,7 +25,7 @@ export function RestoreButton({
     name: string;
     workspaceId: string;
 }) {
-    const [state, setState] = useState<UserActionState | null>(null);
+    const [state, setState] = useState<ActionState | null>(null);
     const [pending, startTransition] = useTransition();
 
     return (
