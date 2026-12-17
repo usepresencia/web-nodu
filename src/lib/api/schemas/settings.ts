@@ -12,6 +12,9 @@ export const brandSchema = z.object({ agency: z.string(), contact: z.string() })
 /** Itens do checklist de publicação: código estável e nome. */
 export const checklistSchema = z.array(z.object({ id: z.string(), name: z.string() }));
 
+/** Expediente da empresa: início e fim do dia útil, `HH:MM`. */
+export const businessHoursSchema = z.object({ start: z.string(), end: z.string() });
+
 const state = <S extends z.ZodType>(value: S) => z.object({ value, version: z.number().int() });
 
 /** Resposta de `PUT /config/:key`: o valor gravado e a versão nova. */
@@ -21,7 +24,7 @@ export const savedSettingSchema = state(z.unknown());
 export const settingsSchema = z.object({
     brand: state(brandSchema),
     publication_checklist: state(checklistSchema),
-    business_hours: state(z.object({ start: z.string(), end: z.string() })),
+    business_hours: state(businessHoursSchema),
 });
 
 /** Configurações da empresa, já validadas. */

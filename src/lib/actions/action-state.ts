@@ -78,6 +78,12 @@ export const INVALID_VERSION: ActionState = {
     message: 'Versão inválida. Recarregue a página.',
 };
 
+/** Recusa de registro sem identificador. */
+export const INVALID_RECORD: ActionState = {
+    ok: false,
+    message: 'Registro inválido. Recarregue a página.',
+};
+
 const COMPANY_CHANGED: ActionState = {
     ok: false,
     message: 'A empresa mudou. Recarregue a página.',

@@ -24,6 +24,15 @@ export const deadlineRuleSchema = z.object({
     exampleDueAt: z.string(),
 });
 
+/** Valor versionado de uma regra: tudo o que o proprietário edita. */
+export const deadlineRuleValueSchema = deadlineRuleSchema.pick({
+    name: true,
+    offset: true,
+    unit: true,
+    role: true,
+    active: true,
+});
+
 const deadlineEventSchema = z.object({
     code: z.string(),
     label: z.string(),
@@ -35,6 +44,9 @@ export const deadlineRulesSchema = z.object({ rules: z.array(deadlineRuleSchema)
 
 /** Resposta de `GET /deadline-rules/events`. */
 export const deadlineEventsSchema = z.object({ events: z.array(deadlineEventSchema) });
+
+/** Unidade em que um prazo é contado. */
+export type DeadlineUnit = z.infer<typeof unitSchema>;
 
 /** Regra de prazo já validada. */
 export type DeadlineRule = z.infer<typeof deadlineRuleSchema>;

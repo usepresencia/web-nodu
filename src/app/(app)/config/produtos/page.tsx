@@ -10,9 +10,9 @@ import { versionsSchema } from '@/lib/api/schemas/versions';
 import { requireRoles } from '@/lib/auth/require-roles';
 import type { Metadata } from 'next';
 import { ConfigPage } from '../_components/config-page';
+import { SubjectPicker } from '../_components/subject-picker';
 import { VersionsPanel } from '../_components/versions-panel';
 import { formatProductValue } from '../_utils/version-values';
-import { ProductPicker } from './_components/product-picker';
 import { ProductRow } from './_components/product-row';
 
 export const metadata: Metadata = { title: 'Produtos' };
@@ -45,7 +45,15 @@ export default async function ProductsPage({
         return (
             <ConfigPage me={me} tab="produtos" section="versoes">
                 <h2 className="mb-6 text-xl font-semibold">Versões dos produtos</h2>
-                <ProductPicker products={products} selected={selected.code} />
+                <SubjectPicker
+                    label="Produtos"
+                    basePath="/config/produtos"
+                    options={products.map(product => ({
+                        subject: `${SUBJECT_PREFIX}${product.code}`,
+                        label: product.name,
+                    }))}
+                    selected={`${SUBJECT_PREFIX}${selected.code}`}
+                />
                 <VersionsPanel
                     subject={`${SUBJECT_PREFIX}${selected.code}`}
                     versions={versions}

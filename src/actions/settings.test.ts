@@ -30,6 +30,8 @@ const form = (fields: Record<string, string>) => {
 };
 const brandForm = (overrides: Record<string, string> = {}) =>
     form({ key: 'brand', agency: '  Clínica Aurora ', contact: 'aurora@x.com', ...overrides });
+const hoursForm = (overrides: Record<string, string> = {}) =>
+    form({ key: 'business_hours', start: '08:00', end: '18:00', ...overrides });
 const checklistForm = (overrides: Record<string, string> = {}) =>
     form({ key: 'publication_checklist', text: 'ssl | SSL ativo\nPixel', ...overrides });
 
@@ -60,6 +62,33 @@ describe('saveSetting', () => {
             body: { text: 'ssl | SSL ativo\nPixel', version: 3 },
         });
         expect(revalidatePath).toHaveBeenCalledWith('/config/checklist');
+    });
+
+    it('grava o expediente e atualiza a tela do calendário', async () => {
+        expect(await saveSetting(null, hoursForm())).toEqual({
+            ok: true,
+            message: 'Alterações salvas.',
+        });
+        expect(apiSend).toHaveBeenCalledWith('/config/business_hours', expect.anything(), {
+            method: 'PUT',
+            body: { value: { start: '08:00', end: '18:00' }, version: 3 },
+        });
+        expect(revalidatePath).toHaveBeenCalledWith('/config/calendario');
+    });
+
+    it('o erro do expediente (início depois do fim) fica junto do campo de fim, com o digitado', async () => {
+        apiSend.mockRejectedValue(
+            new ApiError(
+                422,
+                'SETTING_INVALID',
+                'O início do expediente deve ser anterior ao fim.',
+            ),
+        );
+        expect(await saveSetting(null, hoursForm({ start: '19:00' }))).toMatchObject({
+            ok: false,
+            fieldErrors: { end: ['O início do expediente deve ser anterior ao fim.'] },
+            values: { start: ['19:00'], end: ['18:00'] },
+        });
     });
 
     it('marca inválida mostra o erro no campo, sem chamar a API, e devolve o digitado', async () => {
@@ -106,7 +135,7 @@ describe('saveSetting', () => {
     });
 
     it('chave desconhecida e versão inválida são recusadas sem chamar a API', async () => {
-        expect(await saveSetting(null, brandForm({ key: 'business_hours' }))).toMatchObject({
+        expect(await saveSetting(null, brandForm({ key: 'nada' }))).toMatchObject({
             ok: false,
         });
         expect(await saveSetting(null, brandForm({ version: '-1' }))).toMatchObject({ ok: false });

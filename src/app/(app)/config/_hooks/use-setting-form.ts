@@ -7,15 +7,9 @@
 'use client';
 
 import { saveSetting } from '@/actions/settings';
-import { useActionState } from 'react';
+import { useFormAction } from './use-form-action';
 
-/**
- * Liga o formulário à ação `saveSetting`: o estado, a action do `<form>` (que posta mesmo antes da
- * hidratação), o envio em curso, os erros por campo e o que foi digitado quando a ação recusou.
- */
+/** Liga o formulário à ação `saveSetting`; devolve o mesmo que `useFormAction`. */
 export function useSettingForm() {
-    const [state, action, pending] = useActionState(saveSetting, null);
-    const errors = state?.ok === false ? (state.fieldErrors ?? {}) : {};
-    const kept = state?.ok === false ? (state.values ?? {}) : {};
-    return { state, action, pending, errors, kept };
+    return useFormAction(saveSetting);
 }

@@ -1,5 +1,5 @@
 /**
- * Server Action que grava a identidade e o checklist da empresa.
+ * Server Action que grava a identidade, o checklist e o expediente da empresa.
  *
  * @module settings
  * @author presencia.com.br
@@ -27,6 +27,12 @@ const brandSchema = z.object({
     contact: z.string().trim().max(60, 'O contato pode ter até 60 caracteres.'),
 });
 
+const FIELD_OF_INVALID = {
+    brand: 'agency',
+    publication_checklist: 'text',
+    business_hours: 'end',
+} as const;
+
 const UNKNOWN_KEY: ActionState = { ok: false, message: 'Configuração desconhecida.' };
 
 /** Corpo do `PUT` e a tela a atualizar, ou o estado de recusa quando a marca não vale. */
@@ -39,6 +45,15 @@ function payload(
         return {
             body: { text: formText(form, 'text'), version },
             refresh: () => revalidatePath('/config/checklist'),
+        };
+    }
+    if (key === 'business_hours') {
+        return {
+            body: {
+                value: { start: formText(form, 'start'), end: formText(form, 'end') },
+                version,
+            },
+            refresh: () => revalidatePath('/config/calendario'),
         };
     }
     if (key !== 'brand') return UNKNOWN_KEY;
@@ -59,8 +74,9 @@ function payload(
 }
 
 /**
- * Grava `brand` ou `publication_checklist` com a versão que a tela leu (só proprietário). Campos:
- * `key`, `version`, a empresa (`WORKSPACE_FIELD`) e os valores (`agency` e `contact`, ou `text`).
+ * Grava `brand`, `publication_checklist` ou `business_hours` com a versão que a tela leu (só
+ * proprietário). Campos: `key`, `version`, a empresa (`WORKSPACE_FIELD`) e os valores (`agency` e
+ * `contact`, `text`, ou `start` e `end`).
  */
 export async function saveSetting(
     _previous: ActionState | null,
@@ -77,7 +93,7 @@ export async function saveSetting(
         await apiSend(`/config/${key}`, savedSettingSchema, { method: 'PUT', body: request.body });
     } catch (error) {
         return failure(error, 'salvar configuração', form, {
-            SETTING_INVALID: key === 'brand' ? 'agency' : 'text',
+            SETTING_INVALID: FIELD_OF_INVALID[key as keyof typeof FIELD_OF_INVALID],
         });
     }
     request.refresh();
