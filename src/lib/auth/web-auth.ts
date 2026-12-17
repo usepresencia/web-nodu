@@ -5,17 +5,14 @@
  * @author presencia.com.br
  */
 import { serverEnv } from '@/config/env.server';
+import { redis } from '@/lib/redis';
 import { createWebAuth, redisStore, type WebAuth } from '@usepresencia/auth/web';
-import { Redis } from 'ioredis';
 import 'server-only';
 
 let instance: WebAuth | undefined;
 
 function create(): WebAuth {
     const env = serverEnv();
-    const redis = new Redis(env.REDIS_URL, { maxRetriesPerRequest: 1, commandTimeout: 3000 });
-    redis.on('error', error => console.error(`Redis indisponível: ${error.name}`));
-
     return createWebAuth({
         issuer: env.AUTH_ISSUER,
         clientId: env.AUTH_CLIENT_ID,
@@ -24,7 +21,7 @@ function create(): WebAuth {
         postLogoutRedirectUri: env.APP_URL,
         resource: 'urn:presencia:api-nodu',
         scope: 'api',
-        store: redisStore(redis, { prefix: 'web-nodu:', encryptionKey: env.SESSION_KEY }),
+        store: redisStore(redis(), { prefix: 'web-nodu:', encryptionKey: env.SESSION_KEY }),
     });
 }
 

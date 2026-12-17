@@ -17,6 +17,8 @@ import {
 } from '@/lib/auth/paths';
 import { sessionCookieName } from '@/lib/auth/session-cookie-name';
 import { tenantId } from '@/lib/auth/tenant-cookie';
+import { clientIp } from '@/lib/security/client-ip';
+import { hitRateLimit } from '@/lib/security/rate-limit';
 import { securityHeaders } from '@/lib/security/security-headers';
 import { NextResponse, type NextRequest } from 'next/server';
 
@@ -31,6 +33,16 @@ const PUBLIC_PREFIXES = [
     '/icon.svg',
     '/favicon.ico',
 ];
+
+const LOGIN_RATE_LIMIT = { scope: 'login', limit: 30, windowSeconds: 60 };
+const ACTION_RATE_LIMIT = { scope: 'action', limit: 120, windowSeconds: 60 };
+
+/** Login conta no limite de login; Server Action (cabeçalho `next-action`) no de ações; o resto não conta. */
+function rateLimitFor(request: NextRequest) {
+    if (request.nextUrl.pathname === '/api/auth/login') return LOGIN_RATE_LIMIT;
+    if (request.headers.has('next-action')) return ACTION_RATE_LIMIT;
+    return undefined;
+}
 
 const isPublic = (pathname: string) => PUBLIC_PREFIXES.some(prefix => pathname.startsWith(prefix));
 
@@ -50,7 +62,7 @@ function loginFor(request: NextRequest): string {
  * Toda resposta leva os cabeçalhos de segurança; o nonce e a CSP também vão no pedido repassado,
  * que é de onde o Next tira o nonce para os scripts dele.
  */
-export function proxy(request: NextRequest) {
+export async function proxy(request: NextRequest) {
     const { APP_URL, AUTH_CLIENT_ID, AUTH_ISSUER } = serverEnv();
     const nonce = btoa(crypto.randomUUID());
     const headers = securityHeaders({
@@ -64,6 +76,26 @@ export function proxy(request: NextRequest) {
         for (const [name, value] of Object.entries(headers)) response.headers.set(name, value);
         return response;
     };
+
+    const rule = rateLimitFor(request);
+    if (rule) {
+        const { allowed, retryAfterSeconds } = await hitRateLimit(
+            `web-nodu:rl:${rule.scope}:${clientIp(request.headers)}`,
+            rule.limit,
+            rule.windowSeconds,
+        );
+        if (!allowed) {
+            return respond(
+                NextResponse.json(
+                    {
+                        code: 'TOO_MANY_REQUESTS',
+                        message: 'Muitas tentativas. Aguarde um pouco e tente de novo.',
+                    },
+                    { status: 429, headers: { 'Retry-After': String(retryAfterSeconds) } },
+                ),
+            );
+        }
+    }
 
     if (
         !isPublic(request.nextUrl.pathname) &&
