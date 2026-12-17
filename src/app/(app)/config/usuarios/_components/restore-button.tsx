@@ -9,6 +9,7 @@
 import { restoreUserAction, type UserActionState } from '@/actions/users';
 import { Button } from '@/lib/_components/ui/button';
 import { useState, useTransition } from 'react';
+import { ActionFeedback } from '../../_components/action-feedback';
 
 /**
  * Restaura a pessoa arquivada e mostra a recusa da API, se houver. `workspaceId` é a empresa da
@@ -28,11 +29,7 @@ export function RestoreButton({
 
     return (
         <div className="flex flex-col items-end gap-1">
-            {state?.ok === false && (
-                <p role="alert" className="text-destructive text-sm">
-                    {state.message}
-                </p>
-            )}
+            <ActionFeedback state={state} />
             <Button
                 type="button"
                 variant="outline"

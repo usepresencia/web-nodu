@@ -13,6 +13,7 @@ import { Label } from '@/lib/_components/ui/label';
 import type { userSchema } from '@/lib/api/schemas/users';
 import { useActionState, useState, useTransition } from 'react';
 import type { z } from 'zod';
+import { ActionFeedback } from '../../_components/action-feedback';
 import { WorkspaceField } from '../../_components/workspace-field';
 import { ROLE_LABELS, ROLES } from '../../_utils/role-labels';
 import { SCREEN_LABELS, SCREENS } from '../_utils/screen-labels';
@@ -28,7 +29,7 @@ export function AccessForm({
     user: z.infer<typeof userSchema>;
     workspaceId: string;
 }) {
-    // Só a falha da operação mais recente fica na tela.
+    // Só o resultado da operação mais recente fica na tela.
     const [last, setLast] = useState<'save' | 'archive'>('save');
     // A própria Server Action vai ao `useActionState`: assim o formulário posta mesmo antes da hidratação.
     const [saveState, save, saving] = useActionState(
@@ -50,18 +51,11 @@ export function AccessForm({
     const isChecked = (field: string, value: string, saved: boolean) =>
         kept ? (kept[field] ?? []).includes(value) : saved;
 
-    const failure = last === 'save' ? saveState : archiveState;
-
     return (
         <div className="flex flex-col gap-6">
             <h2 className="text-xl font-semibold">Acessos de {user.name}</h2>
             <p className="text-muted-foreground text-sm">{user.email}</p>
-            {failure?.ok === false && (
-                <p role="alert" className="text-destructive text-sm">
-                    {failure.message}
-                </p>
-            )}
-            {saveState?.ok === true && <p role="status">Acessos salvos.</p>}
+            <ActionFeedback state={last === 'save' ? saveState : archiveState} />
             <form action={save} onSubmit={() => setLast('save')} className="flex flex-col gap-4">
                 <WorkspaceField workspaceId={workspaceId} />
                 <fieldset className="flex flex-col gap-2">

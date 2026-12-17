@@ -175,7 +175,7 @@ export async function updateUserAccessAction(
         );
     }
     revalidatePath(LIST_PATH);
-    return { ok: true };
+    return { ok: true, message: 'Acessos salvos.' };
 }
 
 /** Arquiva uma pessoa (só proprietário): desativa no login central e arquiva na NODU. */

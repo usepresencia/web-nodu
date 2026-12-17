@@ -192,7 +192,7 @@ describe('updateUserAccessAction', () => {
         apiSend.mockResolvedValue({});
         await expect(
             updateUserAccessAction(ID, null, accessForm(['sales', 'strategy'])),
-        ).resolves.toEqual({ ok: true });
+        ).resolves.toEqual({ ok: true, message: 'Acessos salvos.' });
         expect(auth.changeMember).toHaveBeenCalledWith(IDENTITY, {
             role: 'strategy',
             status: 'active',
@@ -264,6 +264,7 @@ describe('updateUserAccessAction', () => {
         apiSend.mockResolvedValue({});
         await expect(updateUserAccessAction(ID, null, accessForm(['sales']))).resolves.toEqual({
             ok: true,
+            message: 'Acessos salvos.',
         });
         expect(auth.changeMember).not.toHaveBeenCalled();
         expect(apiSend).toHaveBeenCalled();
