@@ -167,10 +167,10 @@ export const CONFIG_TABS: readonly ConfigTab[] = [
             {
                 key: 'regras-de-prazo',
                 label: 'Regras de prazo',
-                description: 'Prazos em dias úteis de cada etapa.',
+                description: 'Prazos contados a partir de cada evento.',
                 icon: Timer,
             },
-            versions('feriados, expediente e prazos'),
+            versions('expediente e regras de prazo'),
         ],
     },
     {
