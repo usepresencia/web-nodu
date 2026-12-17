@@ -16,7 +16,8 @@ export const dropdownItemClass =
 
 /**
  * Card que abre por cima do conteúdo, logo abaixo do botão, sem empurrar a barra, no desenho do
- * dropdown do Kontal: superfície clara, borda, cantos e sombra sobre a barra escura. O elemento pai
+ * dropdown do Kontal: superfície clara, cantos e, sem borda, a sombra de sobreposição, que destaca
+ * o card mesmo sobre a barra escura. O elemento pai
  * precisa ser `relative`. Com `fullWidth`, acompanha a largura do botão; sem ele, tem largura
  * mínima e cresce com o nome mais longo.
  */
@@ -33,7 +34,7 @@ export function DropdownPanel({
         <ul
             id={id}
             className={cn(
-                'bg-popover text-popover-foreground absolute top-full z-20 mt-1 max-h-60 overflow-y-auto rounded-md border p-1 shadow-md',
+                'bg-popover text-popover-foreground shadow-overlay absolute top-full z-20 mt-1 max-h-60 overflow-y-auto rounded-md p-1',
                 fullWidth ? 'inset-x-0' : 'left-0 min-w-40',
             )}
         >

@@ -79,6 +79,9 @@
     --radius-lg: 16px;
     --radius-xl: 24px;
 
+    /* Sombra de sobreposição: card que abre por cima de outra superfície, inclusive da barra escura */
+    --shadow-overlay: 0 12px 32px -4px rgb(0 0 0 / 0.55), 0 2px 6px rgb(0 0 0 / 0.35);
+
     /* Fontes (variável definida pelo next/font no layout) */
     --font-sans: var(--font-outfit), ui-sans-serif, system-ui, sans-serif;
     --font-display: var(--font-outfit), ui-sans-serif, system-ui, sans-serif;

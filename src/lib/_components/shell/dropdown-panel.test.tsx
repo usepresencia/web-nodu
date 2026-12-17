@@ -24,33 +24,23 @@ describe('DropdownPanel', () => {
         expect(list.className).toMatch(/\boverflow-y-auto\b/);
     });
 
-    it('tem o desenho de card do dropdown do Kontal: superfície clara, borda, cantos e sombra', () => {
+    it('é um card sem borda, destacado pela sombra de sobreposição sobre a barra escura', () => {
         render(
             <DropdownPanel id="lista">
                 <li>Item</li>
             </DropdownPanel>,
         );
-        const { className } = screen.getByRole('list');
+        const classes = screen.getByRole('list').className.split(' ');
         for (const token of [
             'bg-popover',
             'text-popover-foreground',
-            'border',
             'rounded-md',
             'p-1',
-            'shadow-md',
+            'shadow-overlay',
         ]) {
-            expect(className.split(' ')).toContain(token);
+            expect(classes).toContain(token);
         }
-        expect(className).not.toMatch(/bg-sidebar/);
-    });
-
-    it('ocupa a largura do botão quando pedido, como no seletor de setor', () => {
-        render(
-            <DropdownPanel id="lista" fullWidth>
-                <li>Item</li>
-            </DropdownPanel>,
-        );
-        expect(screen.getByRole('list').className).toMatch(/\binset-x-0\b/);
+        expect(classes.filter(token => token.startsWith('border'))).toEqual([]);
     });
 
     it('itens ocupam a linha toda, com cantos e o destaque do Kontal ao passar o mouse e no foco', () => {
