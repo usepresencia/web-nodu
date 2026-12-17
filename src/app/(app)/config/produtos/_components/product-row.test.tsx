@@ -6,7 +6,7 @@
  * @vitest-environment jsdom
  */
 import type { Product } from '@/lib/api/schemas/products';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 const saveProduct = vi.fn();
@@ -82,7 +82,8 @@ describe('ProductRow', () => {
         });
         renderRow();
         fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
-        const field = (await screen.findByLabelText('Preço (R$)')) as HTMLInputElement;
+        await waitFor(() => expect(document.getElementById('price-visao-error')).not.toBeNull());
+        const field = screen.getByLabelText('Preço (R$)') as HTMLInputElement;
         expect(document.getElementById('price-visao-error')!.textContent).toBe('Preço inválido.');
         expect(field.getAttribute('aria-describedby')).toContain('price-visao-error');
         expect(field.value).toBe('1,234');

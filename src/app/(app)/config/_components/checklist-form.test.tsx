@@ -5,7 +5,7 @@
  * @author presencia.com.br
  * @vitest-environment jsdom
  */
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 const saveSetting = vi.fn();
@@ -60,7 +60,8 @@ describe('ChecklistForm', () => {
         });
         renderForm();
         fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
-        const field = (await screen.findByLabelText('Itens do checklist')) as HTMLTextAreaElement;
+        await waitFor(() => expect(document.getElementById('text-error')).not.toBeNull());
+        const field = screen.getByLabelText('Itens do checklist') as HTMLTextAreaElement;
         expect(document.getElementById('text-error')!.textContent).toBe(
             'Item repetido: "dominio".',
         );
