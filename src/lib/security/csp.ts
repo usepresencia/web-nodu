@@ -8,7 +8,8 @@
 type CspInput = { nonce: string; isDev: boolean; authOrigin: string };
 
 /**
- * Monta a política do pedido. `unsafe-eval`, `unsafe-inline` e `ws:` só em dev (React e HMR);
+ * Monta a política do pedido. `style-src-attr` libera atributos `style` do HTML do servidor (o nonce
+ * não vale para atributos). `unsafe-eval`, `unsafe-inline` e `ws:` só em dev (React e HMR);
  * `form-action` inclui a origem do login central, para onde o login redireciona.
  */
 export function buildCsp({ nonce, isDev, authOrigin }: CspInput): string {
@@ -21,6 +22,7 @@ export function buildCsp({ nonce, isDev, authOrigin }: CspInput): string {
         "default-src 'self'",
         `script-src ${script.join(' ')}`,
         `style-src ${style.join(' ')}`,
+        "style-src-attr 'unsafe-inline'",
         "img-src 'self' data:",
         "font-src 'self'",
         `connect-src ${connect.join(' ')}`,

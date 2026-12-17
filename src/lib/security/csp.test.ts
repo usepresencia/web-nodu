@@ -27,6 +27,14 @@ describe('buildCsp', () => {
         expect(directive(csp, 'object-src')).toBe("object-src 'none'");
     });
 
+    it('atributos style="..." são liberados em dev e produção', () => {
+        for (const isDev of [false, true]) {
+            expect(directive(buildCsp({ ...base, isDev }), 'style-src-attr')).toBe(
+                "style-src-attr 'unsafe-inline'",
+            );
+        }
+    });
+
     it('form-action aceita a origem do login central', () => {
         expect(directive(buildCsp(base), 'form-action')).toBe(
             "form-action 'self' https://auth.web.presencia.com.br",
@@ -36,7 +44,7 @@ describe('buildCsp', () => {
     it('unsafe-eval, unsafe-inline e ws: só em dev', () => {
         const prod = buildCsp(base);
         expect(prod).not.toContain('unsafe-eval');
-        expect(prod).not.toContain('unsafe-inline');
+        expect(directive(prod, 'style-src')).not.toContain('unsafe-inline');
         expect(prod).not.toContain('ws:');
 
         const dev = buildCsp({ ...base, isDev: true });
