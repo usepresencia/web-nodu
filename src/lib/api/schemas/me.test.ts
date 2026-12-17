@@ -19,6 +19,7 @@ const me = {
     hiddenScreens: [],
     workspace: { id: COMPANY, name: 'Presencia' },
     workspaces: [{ id: COMPANY, name: 'Presencia' }],
+    brand: { agency: 'Presencia', contact: '' },
 };
 
 describe('meSchema', () => {
@@ -50,5 +51,9 @@ describe('meSchema', () => {
 
     it('recusa perfil sem a empresa da NODU', () => {
         expect(meSchema.safeParse({ ...me, workspace: undefined }).success).toBe(false);
+    });
+
+    it('recusa perfil sem a marca da empresa', () => {
+        expect(meSchema.safeParse({ ...me, brand: undefined }).success).toBe(false);
     });
 });

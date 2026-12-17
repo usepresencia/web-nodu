@@ -35,6 +35,7 @@ const me = (roles: Role[], panels: Partial<Me['panels']> = {}): Me => ({
     hiddenScreens: [],
     workspace: { id: COMPANY, name: 'Agência Exemplo' },
     workspaces: [{ id: COMPANY, name: 'Agência Exemplo' }],
+    brand: { agency: 'Agência Exemplo', contact: '' },
 });
 
 const clearCookies = () => {

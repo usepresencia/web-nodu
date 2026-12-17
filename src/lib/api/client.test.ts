@@ -102,6 +102,17 @@ describe('apiSend', () => {
         expect(headers.Authorization).toBe('Bearer tok');
     });
 
+    it('envia PUT com corpo JSON', async () => {
+        fetchMock.mockResolvedValue(reply(200, { version: 2 }));
+        await apiSend('/config/brand', z.object({ version: z.number() }), {
+            method: 'PUT',
+            body: { value: null, version: 1 },
+        });
+        const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+        expect(init.method).toBe('PUT');
+        expect(init.body).toBe(JSON.stringify({ value: null, version: 1 }));
+    });
+
     it('aceita 204 sem corpo com z.undefined()', async () => {
         fetchMock.mockResolvedValue(reply(204));
         await expect(

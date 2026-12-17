@@ -20,6 +20,7 @@ const me = (roles: Role[], panels: Partial<Me['panels']> = {}): Me => ({
     hiddenScreens: [],
     workspace: { id: COMPANY, name: 'Presencia' },
     workspaces: [{ id: COMPANY, name: 'Presencia' }],
+    brand: { agency: 'Presencia', contact: '' },
 });
 
 const titles = (person: Me, panel: Parameters<typeof visibleSections>[1]) =>

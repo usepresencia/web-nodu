@@ -13,7 +13,7 @@ import type { z } from 'zod';
 import { ApiError } from './errors';
 
 /** Escrita na api-nodu: método e corpo JSON opcional. */
-export type RequestInitApi = { method: 'POST' | 'PATCH'; body?: unknown };
+export type RequestInitApi = { method: 'POST' | 'PATCH' | 'PUT'; body?: unknown };
 
 /** Chama a api-nodu com o token informado (GET, ou escrita com `init`) e devolve a resposta sem interpretá-la. */
 export function requestApi(path: string, token: string, init?: RequestInitApi): Promise<Response> {
@@ -93,7 +93,7 @@ export function apiFetch<S extends z.ZodType>(path: string, schema: S): Promise<
 }
 
 /**
- * Escreve na api-nodu (POST ou PATCH com corpo JSON) e valida a resposta 2xx com o schema;
+ * Escreve na api-nodu (POST, PATCH ou PUT com corpo JSON) e valida a resposta 2xx com o schema;
  * 204 vale `undefined` (use `z.undefined()`). Mesmas regras de 401 e de erro do `apiFetch`.
  */
 export function apiSend<S extends z.ZodType>(

@@ -5,6 +5,7 @@
  * @author presencia.com.br
  */
 import { z } from 'zod';
+import { brandSchema } from './settings';
 
 const level = z.enum(['full', 'read']).nullable();
 
@@ -16,7 +17,7 @@ export const screenSchema = z.enum(['sales', 'operations', 'traffic', 'financial
 
 const company = z.object({ id: z.uuid({ version: 'v4' }), name: z.string() });
 
-/** Próprio perfil com o nível em cada painel, o acesso ao financeiro e a empresa da sessão e as empresas com a NODU. */
+/** Próprio perfil com o nível em cada painel, o acesso ao financeiro e a empresa da sessão, as empresas com a NODU e a marca da empresa atual. */
 export const meSchema = z.object({
     id: z.uuid(),
     email: z.string(),
@@ -27,6 +28,7 @@ export const meSchema = z.object({
     hiddenScreens: z.array(screenSchema),
     workspace: company,
     workspaces: z.array(company),
+    brand: brandSchema,
 });
 
 /** Papel validado. */
