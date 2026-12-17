@@ -100,7 +100,6 @@ describe('ProductRow', () => {
         saveProduct.mockResolvedValue({ ok: true, message: 'Alterações salvas.' });
         const { rerender } = renderRow();
         fireEvent.change(screen.getByLabelText('Preço (R$)'), { target: { value: '997' } });
-        fireEvent.click(screen.getByLabelText('Em uso'));
         fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
         await screen.findByRole('status');
 
