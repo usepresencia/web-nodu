@@ -8,7 +8,6 @@ import { serverEnv } from '@/config/env.server';
 import { toApiError } from '@/lib/api/client';
 import { ApiError } from '@/lib/api/errors';
 import { memberSchema, membersSchema, sentInvitationSchema } from '@/lib/api/schemas/access';
-import { requireSession } from '@/lib/auth/session';
 import 'server-only';
 import { z } from 'zod';
 
@@ -20,24 +19,25 @@ const PRODUCT = 'nodu';
 
 const unavailable = () => new ApiError(503, 'AUTH_UNAVAILABLE', AUTH_UNAVAILABLE_MESSAGE);
 
-/** Mudança de vínculo aceita pelo login central. */
 /** Quanto esperar o auth antes de tratá-lo como indisponível (um auth travado não prende a tela). */
 const AUTH_TIMEOUT_MS = 5_000;
 
+/** Mudança de vínculo aceita pelo login central. */
 export type MemberChange = { role?: string; status?: 'active' | 'disabled' };
 
 /**
  * Gestão do acesso à NODU no login central, em nome da pessoa do `token` (o access token da sessão,
- * que vai em `X-Actor-Token`) e com a credencial do client `web-nodu`. Recusas do auth viram
+ * que vai em `X-Actor-Token`) e com a credencial do client `web-nodu`. `workspaceId` é a empresa
+ * (UUID) que o chamador já conferiu com a da sessão; aqui não se consulta a sessão, para um
+ * redirect dela não ser engolido por quem captura erros. Recusas do auth viram
  * `ApiError` com o código e a mensagem dele; falha de rede, erro 5xx sem mensagem própria ou
  * resposta fora do contrato viram `AUTH_UNAVAILABLE`.
  */
-export function accessManagement(token: string) {
+export function accessManagement(token: string, workspaceId: string) {
     const env = serverEnv();
     const issuer = env.AUTH_ISSUER.replace(/\/+$/, '');
-    /** Rota da empresa da sessão (a do `/me`) no produto NODU. */
-    const workspace = async () =>
-        `${issuer}/access/workspaces/${encodeURIComponent((await requireSession()).workspace.id)}/products/${PRODUCT}`;
+    /** Rota da empresa no produto NODU. */
+    const workspace = `${issuer}/access/workspaces/${workspaceId}/products/${PRODUCT}`;
     const basic = Buffer.from(
         `${encodeURIComponent(env.AUTH_CLIENT_ID)}:${encodeURIComponent(env.AUTH_CLIENT_SECRET)}`,
     ).toString('base64');
@@ -97,9 +97,9 @@ export function accessManagement(token: string) {
     }
 
     return {
-        listMembers: async () => call(`${await workspace()}/members`, 'GET', membersSchema),
-        invite: async (input: { email: string; name: string; role: string }) =>
-            call(`${await workspace()}/invitations`, 'POST', sentInvitationSchema, input),
+        listMembers: () => call(`${workspace}/members`, 'GET', membersSchema),
+        invite: (input: { email: string; name: string; role: string }) =>
+            call(`${workspace}/invitations`, 'POST', sentInvitationSchema, input),
         resend: (id: string) =>
             call(
                 `${issuer}/access/invitations/${encodeURIComponent(id)}/resend`,
@@ -108,9 +108,9 @@ export function accessManagement(token: string) {
             ),
         cancel: (id: string) =>
             call(`${issuer}/access/invitations/${encodeURIComponent(id)}`, 'DELETE', z.undefined()),
-        changeMember: async (identityId: string, change: MemberChange) =>
+        changeMember: (identityId: string, change: MemberChange) =>
             call(
-                `${await workspace()}/members/${encodeURIComponent(identityId)}`,
+                `${workspace}/members/${encodeURIComponent(identityId)}`,
                 'PATCH',
                 memberSchema,
                 change,

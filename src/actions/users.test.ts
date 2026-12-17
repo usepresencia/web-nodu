@@ -122,7 +122,7 @@ describe('inviteUserAction', () => {
             message: 'Convite enviado.',
         });
         expect(requireRoles).toHaveBeenCalledWith('owner');
-        expect(accessManagement).toHaveBeenCalledWith('tok');
+        expect(accessManagement).toHaveBeenCalledWith('tok', WS);
         expect(auth.invite).toHaveBeenCalledWith({
             name: 'Bia Souza',
             email: 'bia@presencia.com.br',

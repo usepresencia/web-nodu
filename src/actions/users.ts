@@ -106,7 +106,8 @@ export async function inviteUserAction(
     _previous: UserActionState | null,
     form: FormData,
 ): Promise<UserActionState> {
-    const stale = await staleCompany(text(form, WORKSPACE_FIELD));
+    const workspaceId = text(form, WORKSPACE_FIELD);
+    const stale = await staleCompany(workspaceId);
     if (stale) return stale;
     const parsed = inviteSchema.safeParse({
         name: text(form, 'name'),
@@ -123,7 +124,9 @@ export async function inviteUserAction(
     }
     let emailSent: boolean;
     try {
-        ({ emailSent } = await accessManagement(await accessToken()).invite(parsed.data));
+        ({ emailSent } = await accessManagement(await accessToken(), workspaceId).invite(
+            parsed.data,
+        ));
     } catch (error) {
         return failure(error, 'convidar pessoa', form);
     }
@@ -145,9 +148,13 @@ function markedRoles(form: FormData): Role[] {
 }
 
 /** Muda o vínculo da pessoa no login central; sem login (`identityId` nulo) não há o que mudar. */
-async function changeAccess(identityId: string | null, change: MemberChange): Promise<void> {
+async function changeAccess(
+    workspaceId: string,
+    identityId: string | null,
+    change: MemberChange,
+): Promise<void> {
     if (identityId === null) return;
-    await accessManagement(await accessToken()).changeMember(identityId, change);
+    await accessManagement(await accessToken(), workspaceId).changeMember(identityId, change);
 }
 
 /**
@@ -187,7 +194,8 @@ export async function updateUserAccessAction(
     _previous: UserActionState | null,
     form: FormData,
 ): Promise<UserActionState> {
-    const stale = await staleCompany(text(form, WORKSPACE_FIELD));
+    const workspaceId = text(form, WORKSPACE_FIELD);
+    const stale = await staleCompany(workspaceId);
     if (stale) return stale;
     if (!isUuid(id)) return NOT_FOUND;
     const role = productRole(markedRoles(form));
@@ -203,7 +211,7 @@ export async function updateUserAccessAction(
     };
     try {
         // O auth decide primeiro (último proprietário, o próprio acesso); só então a NODU grava.
-        await changeAccess(identityId, {
+        await changeAccess(workspaceId, identityId, {
             role,
             status: form.has('active') ? 'active' : 'disabled',
         });
@@ -232,7 +240,7 @@ export async function archiveUserAction(id: string, workspaceId: string): Promis
     if ('failed' in person) return person.failed;
     const { identityId } = person;
     try {
-        await changeAccess(identityId, { status: 'disabled' });
+        await changeAccess(workspaceId, identityId, { status: 'disabled' });
     } catch (error) {
         return failure(error, 'arquivar pessoa');
     }
@@ -259,7 +267,7 @@ export async function restoreUserAction(id: string, workspaceId: string): Promis
     if ('failed' in person) return person.failed;
     const { identityId } = person;
     try {
-        await changeAccess(identityId, { status: 'active' });
+        await changeAccess(workspaceId, identityId, { status: 'active' });
     } catch (error) {
         return failure(error, 'restaurar pessoa');
     }
@@ -283,12 +291,13 @@ export async function resendInvitationAction(
     _previous: UserActionState | null,
     form: FormData,
 ): Promise<UserActionState> {
-    const stale = await staleCompany(text(form, WORKSPACE_FIELD));
+    const workspaceId = text(form, WORKSPACE_FIELD);
+    const stale = await staleCompany(workspaceId);
     if (stale) return stale;
     if (!isUuid(id)) return INVITATION_NOT_FOUND;
     let emailSent: boolean;
     try {
-        ({ emailSent } = await accessManagement(await accessToken()).resend(id));
+        ({ emailSent } = await accessManagement(await accessToken(), workspaceId).resend(id));
     } catch (error) {
         return failure(error, 'reenviar convite');
     }
@@ -307,11 +316,12 @@ export async function cancelInvitationAction(
     _previous: UserActionState | null,
     form: FormData,
 ): Promise<UserActionState> {
-    const stale = await staleCompany(text(form, WORKSPACE_FIELD));
+    const workspaceId = text(form, WORKSPACE_FIELD);
+    const stale = await staleCompany(workspaceId);
     if (stale) return stale;
     if (!isUuid(id)) return INVITATION_NOT_FOUND;
     try {
-        await accessManagement(await accessToken()).cancel(id);
+        await accessManagement(await accessToken(), workspaceId).cancel(id);
     } catch (error) {
         return failure(error, 'cancelar convite');
     }

@@ -145,7 +145,7 @@ describe('Tela de usuários e acessos', () => {
             ],
         });
         render(await UsersPage(props()));
-        expect(accessManagement).toHaveBeenCalledWith('tok');
+        expect(accessManagement).toHaveBeenCalledWith('tok', WS);
         const section = within(screen.getByRole('region', { name: 'Convites pendentes' }));
         const items = section.getAllByRole('listitem');
         expect(items).toHaveLength(3);

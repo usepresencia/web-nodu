@@ -32,9 +32,12 @@ function validity(invitation: Invitation, now: number): string {
 }
 
 /** Os convites pendentes do auth prontos para a tela; `null` quando o auth não respondeu. */
-async function pendingInvitations(): Promise<PendingInvitation[] | null> {
+async function pendingInvitations(workspaceId: string): Promise<PendingInvitation[] | null> {
     try {
-        const { invitations } = await accessManagement(await accessToken()).listMembers();
+        const { invitations } = await accessManagement(
+            await accessToken(),
+            workspaceId,
+        ).listMembers();
         const now = Date.now();
         return invitations
             .filter(invitation => invitation.status === 'pending')
@@ -67,7 +70,7 @@ export default async function UsersPage({
     const { restaurada } = await searchParams;
     const [{ users, activeCount }, invitations] = await Promise.all([
         apiFetch('/users?archived=false', usersSchema),
-        pendingInvitations(),
+        pendingInvitations(workspace.id),
     ]);
 
     return (
