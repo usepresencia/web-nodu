@@ -139,7 +139,10 @@ describe('SidebarBody', () => {
         renderBody();
         fireEvent.click(screen.getByRole('button', { name: 'Abrir menu' }));
         const dialog = screen.getByRole('dialog');
-        fireEvent.click(dialog.querySelector('a[href="/inicio"]')!);
+        const link = dialog.querySelector('a[href="/inicio"]')!;
+        // O jsdom não implementa navegação: o destino vira âncora local para o clique não navegar.
+        link.setAttribute('href', '#inicio');
+        fireEvent.click(link);
         await vi.waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     });
     it('as animações respeitam a preferência de movimento reduzido', () => {

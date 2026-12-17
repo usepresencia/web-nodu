@@ -14,7 +14,7 @@ const WS = '0b8f9a3e-5c1d-4e2f-9a6b-7c8d9e0f1a2b';
 
 const apiFetch = vi.fn();
 vi.mock('@/lib/auth/require-roles', () => ({ requireRoles }));
-vi.mock('@/lib/correlation', () => ({ currentCorrelationId: async () => undefined }));
+vi.mock('@/lib/correlation', () => ({ currentCorrelationId: async () => 'corr-usuarios' }));
 vi.mock('@/lib/api/client', () => ({ apiFetch }));
 const listMembers = vi.fn();
 const accessManagement = vi.fn(() => ({ listMembers }));
@@ -194,7 +194,13 @@ describe('Tela de usuários e acessos', () => {
             activeCount: 1,
         });
         listMembers.mockRejectedValue(new Error('rede'));
+        const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
         render(await UsersPage(props()));
+        expect(JSON.parse(String(error.mock.calls[0]?.[0]))).toMatchObject({
+            route: '/config/usuarios',
+            correlationId: 'corr-usuarios',
+        });
+        error.mockRestore();
         expect(screen.getByText('Ana')).toBeTruthy();
         const section = within(screen.getByRole('region', { name: 'Convites pendentes' }));
         expect(section.getByRole('alert').textContent).toBe(

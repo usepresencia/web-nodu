@@ -43,6 +43,19 @@ describe('logError', () => {
         expect(text).not.toContain(' at ');
     });
 
+    it('sem erro (undefined ou null) não grava errorName', () => {
+        logError('A', { error: undefined });
+        expect(JSON.parse(line())).toEqual({ level: 'error', message: 'A' });
+        vi.mocked(console.error).mockClear();
+        logError('B', { error: null });
+        expect(JSON.parse(line())).toEqual({ level: 'error', message: 'B' });
+    });
+
+    it('grava o digest quando há', () => {
+        logError('Falha', { digest: 'd-123' });
+        expect(JSON.parse(line())).toEqual({ level: 'error', message: 'Falha', digest: 'd-123' });
+    });
+
     it('erro que não é Error vira o typeof e sem contexto só há nível e mensagem', () => {
         logError('A', { error: 'texto' });
         expect(JSON.parse(line())).toEqual({ level: 'error', message: 'A', errorName: 'string' });

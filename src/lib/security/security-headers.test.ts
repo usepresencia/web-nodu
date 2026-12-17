@@ -9,7 +9,6 @@ import { securityHeaders } from './security-headers';
 
 const base = {
     nonce: 'abc',
-    isDev: false,
     production: true,
     authOrigin: 'https://auth.web.presencia.com.br',
 };
@@ -23,6 +22,13 @@ describe('securityHeaders', () => {
         expect(headers['Referrer-Policy']).toBe('strict-origin-when-cross-origin');
         expect(headers['Permissions-Policy']).toBe('camera=(), microphone=(self), geolocation=()');
         expect(headers['Strict-Transport-Security']).toBe('max-age=31536000; includeSubDomains');
+    });
+
+    it('em produção a CSP não tem unsafe-eval; fora dela, tem (derivado de production)', () => {
+        expect(securityHeaders(base)['Content-Security-Policy']).not.toContain('unsafe-eval');
+        expect(
+            securityHeaders({ ...base, production: false })['Content-Security-Policy'],
+        ).toContain("'unsafe-eval'");
     });
 
     it('HSTS só em produção', () => {

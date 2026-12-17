@@ -59,13 +59,13 @@ describe('GET /api/auth/callback', () => {
         expect(response.cookies.get('web-nodu-session')?.value).toBe('sid');
     });
 
-    it('RF-026: registra o login com o IP de x-forwarded-for e o user-agent', async () => {
+    it('RF-026: registra o login com o último IP de x-forwarded-for (o do proxy da borda) e o user-agent', async () => {
         finishLogin.mockResolvedValue({
             sessionId: 'sid',
             cookies: [{ name: 'web-nodu-session', value: 'sid', options: { httpOnly: true } }],
         });
         const response = await callback({
-            'x-forwarded-for': ' 203.0.113.7 , 10.0.0.1',
+            'x-forwarded-for': ' 10.0.0.1 , 203.0.113.7 ',
             'user-agent': 'Mozilla/5.0 teste',
         });
         expect(getAccessToken).toHaveBeenCalledWith('sid');

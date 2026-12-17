@@ -6,17 +6,16 @@
  */
 import { buildCsp } from './csp';
 
-type HeadersInput = { nonce: string; isDev: boolean; production: boolean; authOrigin: string };
+type HeadersInput = { nonce: string; production: boolean; authOrigin: string };
 
 /** Cabeçalhos de toda resposta; HSTS só em produção, para não prender o localhost em HTTPS. */
 export function securityHeaders({
     nonce,
-    isDev,
     production,
     authOrigin,
 }: HeadersInput): Record<string, string> {
     return {
-        'Content-Security-Policy': buildCsp({ nonce, isDev, authOrigin }),
+        'Content-Security-Policy': buildCsp({ nonce, isDev: !production, authOrigin }),
         'X-Content-Type-Options': 'nosniff',
         'X-Frame-Options': 'SAMEORIGIN',
         'Referrer-Policy': 'strict-origin-when-cross-origin',

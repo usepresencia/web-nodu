@@ -42,6 +42,15 @@ describe('hitRateLimit', () => {
         expect(String(error.mock.calls[0]?.[0])).not.toContain('chave-secreta');
     });
 
+    it('Redis falhando: o registro leva o correlationId recebido', async () => {
+        client.current = fakeRedis({ fail: true });
+        const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+        await hitRateLimit('k', 1, 60, 'corr-123');
+        expect(JSON.parse(String(error.mock.calls[0]?.[0]))).toMatchObject({
+            correlationId: 'corr-123',
+        });
+    });
+
     it('o segundo hit dentro da janela não renova o prazo (EXPIRE ... NX)', async () => {
         const fake = fakeRedis();
         client.current = fake;

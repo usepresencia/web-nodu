@@ -71,6 +71,8 @@ describe('TenantSwitcher', () => {
         render(<TenantSwitcher current={A} workspaces={[A, B]} />);
         fireEvent.click(screen.getByRole('button', { name: 'Agência Alfa' }));
         const link = screen.getByRole('link', { name: 'Agência Beta' });
+        // O jsdom não implementa navegação: o destino vira âncora local para o clique não navegar.
+        link.setAttribute('href', '#beta');
         expect(fireEvent.click(link)).toBe(true);
         expect((screen.getByRole('button') as HTMLButtonElement).disabled).toBe(true);
         expect(fireEvent.click(screen.getByRole('link', { name: 'Agência Beta' }))).toBe(false);

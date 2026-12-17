@@ -21,6 +21,10 @@ import { CORRELATION_HEADER } from '@/lib/correlation';
 import { clientIp } from '@/lib/security/client-ip';
 import { hitRateLimit } from '@/lib/security/rate-limit';
 import { securityHeaders } from '@/lib/security/security-headers';
+import {
+    TOO_MANY_REQUESTS_MESSAGE,
+    tooManyRequestsHtml,
+} from '@/lib/security/too-many-requests-page';
 import { NextResponse, type NextRequest } from 'next/server';
 
 const PUBLIC_PREFIXES = [
@@ -40,10 +44,15 @@ const ACTION_RATE_LIMIT = { scope: 'action', limit: 120, windowSeconds: 60 };
 
 /** Login conta no limite de login; Server Action (cabeçalho `next-action`) no de ações; o resto não conta. */
 function rateLimitFor(request: NextRequest) {
-    if (request.nextUrl.pathname === '/api/auth/login') return LOGIN_RATE_LIMIT;
+    if (request.nextUrl.pathname === LOGIN_PATH) return LOGIN_RATE_LIMIT;
     if (request.headers.has('next-action')) return ACTION_RATE_LIMIT;
     return undefined;
 }
+
+/** Navegação de página (digitou, clicou em link ou enviou formulário), não `fetch`. */
+const isPageNavigation = (request: NextRequest) =>
+    request.headers.get('sec-fetch-mode') === 'navigate' ||
+    (request.headers.get('accept') ?? '').includes('text/html');
 
 const isPublic = (pathname: string) => PUBLIC_PREFIXES.some(prefix => pathname.startsWith(prefix));
 
@@ -70,7 +79,6 @@ export async function proxy(request: NextRequest) {
     const correlationId = crypto.randomUUID();
     const headers = securityHeaders({
         nonce,
-        isDev: process.env.NODE_ENV !== 'production',
         production: process.env.NODE_ENV === 'production',
         authOrigin: new URL(AUTH_ISSUER).origin,
     });
@@ -87,16 +95,30 @@ export async function proxy(request: NextRequest) {
             `web-nodu:rl:${rule.scope}:${clientIp(request.headers)}`,
             rule.limit,
             rule.windowSeconds,
+            correlationId,
         );
         if (!allowed) {
+            const init = { status: 429, headers: { 'Retry-After': String(retryAfterSeconds) } };
+            // O cliente do Next só repassa a mensagem de uma Server Action que falha com
+            // `text/plain` exato (o error.tsx a reconhece); qualquer outro formato vira erro genérico.
+            if (request.headers.has('next-action')) {
+                return respond(
+                    new NextResponse(TOO_MANY_REQUESTS_MESSAGE, {
+                        ...init,
+                        headers: { ...init.headers, 'Content-Type': 'text/plain' },
+                    }),
+                );
+            }
             return respond(
-                NextResponse.json(
-                    {
-                        code: 'TOO_MANY_REQUESTS',
-                        message: 'Muitas tentativas. Aguarde um pouco e tente de novo.',
-                    },
-                    { status: 429, headers: { 'Retry-After': String(retryAfterSeconds) } },
-                ),
+                isPageNavigation(request)
+                    ? new NextResponse(tooManyRequestsHtml(nonce), {
+                          ...init,
+                          headers: { ...init.headers, 'Content-Type': 'text/html; charset=utf-8' },
+                      })
+                    : NextResponse.json(
+                          { code: 'TOO_MANY_REQUESTS', message: TOO_MANY_REQUESTS_MESSAGE },
+                          init,
+                      ),
             );
         }
     }

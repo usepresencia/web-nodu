@@ -8,6 +8,7 @@
 
 import { NoticePage } from '@/lib/_components/notice-page';
 import { logError } from '@/lib/log';
+import { TOO_MANY_REQUESTS_MESSAGE } from '@/lib/security/too-many-requests-page';
 import { useEffect } from 'react';
 
 /** Mostra a mensagem padrão de falha e oferece tentar carregar a página de novo. */
@@ -23,10 +24,15 @@ export default function ErrorPage({
         logError('Falha ao carregar a página', { digest: error.digest, error });
     }, [error]);
 
+    // O proxy responde 429 a uma Server Action em `text/plain`; o Next a transforma em um Error com esta mensagem.
+    const rateLimited = error.message === TOO_MANY_REQUESTS_MESSAGE;
+
     return (
         <NoticePage
-            title="Não foi possível carregar esta página"
-            message="Não foi possível concluir esta operação."
+            title={rateLimited ? 'Aguarde um pouco' : 'Não foi possível carregar esta página'}
+            message={
+                rateLimited ? TOO_MANY_REQUESTS_MESSAGE : 'Não foi possível concluir esta operação.'
+            }
             action={{ submit: async () => retry(), label: 'Tentar de novo' }}
         />
     );

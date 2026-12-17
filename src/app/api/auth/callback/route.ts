@@ -17,6 +17,7 @@ import { TENANT_COOKIE, tenantCookieOptions, tenantId } from '@/lib/auth/tenant-
 import { webAuth } from '@/lib/auth/web-auth';
 import { correlationIdOf } from '@/lib/correlation';
 import { logError } from '@/lib/log';
+import { clientIp } from '@/lib/security/client-ip';
 import { WebAuthError } from '@usepresencia/auth/web';
 import { NextResponse, type NextRequest } from 'next/server';
 
@@ -55,12 +56,13 @@ const MAX_IP = 64;
 const MAX_USER_AGENT = 512;
 
 /**
- * Dados da requisição que a api-nodu guarda com o login; o que faltar é omitido. O IP é o primeiro
- * valor de `x-forwarded-for` (o Traefik sobrescreve o que vem de origem não confiável) e serve só
- * como informação do registro: nenhuma decisão de acesso depende dele.
+ * Dados da requisição que a api-nodu guarda com o login; o que faltar é omitido. O IP é o último
+ * valor de `x-forwarded-for` (`clientIp()`, o mesmo do limite de tentativas) e serve só como
+ * informação do registro: nenhuma decisão de acesso depende dele.
  */
 function accessOrigin(request: NextRequest): { ip?: string; userAgent?: string } {
-    const ip = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim();
+    const address = clientIp(request.headers);
+    const ip = address === 'unknown' ? undefined : address;
     const userAgent = request.headers.get('user-agent');
     return {
         ...(ip ? { ip: ip.slice(0, MAX_IP) } : {}),

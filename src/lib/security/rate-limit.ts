@@ -12,12 +12,13 @@ export type RateLimitResult = { allowed: boolean; retryAfterSeconds: number };
 
 /**
  * Conta uma tentativa na chave, numa transação `MULTI`: `INCR`, `EXPIRE ... NX` (só a primeira
- * tentativa da janela define o prazo; exige Redis 7) e `TTL`. Redis fora do ar: deixa passar.
+ * tentativa da janela define o prazo; exige Redis 7) e `TTL`. Redis fora do ar: deixa passar e registra o erro (com o `correlationId` do pedido, se vier).
  */
 export async function hitRateLimit(
     key: string,
     limit: number,
     windowSeconds: number,
+    correlationId?: string,
 ): Promise<RateLimitResult> {
     try {
         const replies = await redis()
@@ -35,7 +36,7 @@ export async function hitRateLimit(
             ? { allowed: false, retryAfterSeconds: Math.max(1, ttl) }
             : { allowed: true, retryAfterSeconds: 0 };
     } catch (error) {
-        logError('Limite de tentativas indisponível', { error });
+        logError('Limite de tentativas indisponível', { correlationId, error });
         return { allowed: true, retryAfterSeconds: 0 };
     }
 }

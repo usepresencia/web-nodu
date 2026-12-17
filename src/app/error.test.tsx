@@ -25,4 +25,31 @@ describe('Página de erro', () => {
         fireEvent.click(screen.getByRole('button', { name: 'Tentar de novo' }));
         await waitFor(() => expect(retry).toHaveBeenCalledOnce());
     });
+
+    it('429 de Server Action (erro com a mensagem de limite) pede para aguardar em vez da tela genérica', () => {
+        vi.spyOn(console, 'error').mockImplementation(() => undefined);
+        render(
+            <ErrorPage
+                error={new Error('Muitas tentativas. Aguarde um pouco e tente de novo.')}
+                retry={vi.fn()}
+            />,
+        );
+        expect(
+            screen.getByText('Muitas tentativas. Aguarde um pouco e tente de novo.'),
+        ).toBeTruthy();
+        expect(screen.queryByText('Não foi possível concluir esta operação.')).toBeNull();
+        expect(screen.getByRole('button', { name: 'Tentar de novo' })).toBeTruthy();
+    });
+
+    it('registra o digest do erro quando ele existe', () => {
+        vi.spyOn(console, 'error').mockImplementation(() => undefined);
+        render(
+            <ErrorPage
+                error={Object.assign(new Error('x'), { digest: 'dig-42' })}
+                retry={vi.fn()}
+            />,
+        );
+        const logged = JSON.parse(String(vi.mocked(console.error).mock.calls.at(-1)?.[0]));
+        expect(logged.digest).toBe('dig-42');
+    });
 });

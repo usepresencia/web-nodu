@@ -23,6 +23,7 @@ vi.mock('@/config/env.server', () => ({ serverEnv: () => ({ AUTH_CLIENT_ID: 'web
 vi.mock('@/lib/auth/web-auth', () => ({
     webAuth: () => ({ logout, sessionCookieName: 'web-nodu-session' }),
 }));
+vi.mock('@/lib/correlation', () => ({ currentCorrelationId: async () => 'corr-logout' }));
 vi.mock('next/headers', () => ({
     cookies: async () => ({
         get: () => ({ value: 'sid' }),
@@ -66,5 +67,9 @@ describe('logoutAction', () => {
     it('falha ao sair leva a /erro-de-acesso?motivo=saida', async () => {
         logout.mockRejectedValue(new Error('fora do ar'));
         await expect(logoutAction()).rejects.toThrow('REDIRECT:/erro-de-acesso?motivo=saida');
+        expect(JSON.parse(String(vi.mocked(console.error).mock.calls[0]?.[0]))).toMatchObject({
+            route: 'logoutAction',
+            correlationId: 'corr-logout',
+        });
     });
 });

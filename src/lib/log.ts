@@ -24,9 +24,9 @@ export function logError(message: string, context: LogContext = {}): void {
         ...(route ? { route } : {}),
         ...(correlationId ? { correlationId } : {}),
         ...(digest ? { digest } : {}),
-        ...('error' in context
-            ? { errorName: error instanceof Error ? error.name : typeof error }
-            : {}),
+        ...(error === undefined || error === null
+            ? {}
+            : { errorName: error instanceof Error ? error.name : typeof error }),
     };
     console.error(JSON.stringify(line));
 }

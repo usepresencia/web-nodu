@@ -6,7 +6,7 @@
  */
 import { fakeRedis } from '@/lib/test/fake-redis';
 import { NextRequest } from 'next/server';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('server-only', () => ({}));
 const serverEnv = vi.fn(() => ({
@@ -24,6 +24,7 @@ const { proxy } = await import('./proxy');
 beforeEach(() => {
     client.current = fakeRedis();
 });
+afterEach(() => vi.unstubAllEnvs());
 
 const visit = (path: string, withSession = false, headers: Record<string, string> = {}) => {
     const request = new NextRequest(`http://localhost:3000${path}`, { headers });
@@ -55,23 +56,35 @@ describe('proxy', () => {
         expect((await visit('/confirmar-email')).headers.get('location')).not.toBeNull();
     });
 
-    it('rota pública não exige cookie nem lê o cookie de sessão', async () => {
-        const response = await visit('/api/health');
-        expect(response.headers.get('location')).toBeNull();
-    });
-
     it('resposta, redirecionamento ao login e rota pública levam os cabeçalhos de segurança', async () => {
-        for (const response of [
-            await visit('/inicio', true),
-            await visit('/operacional'),
-            await visit('/api/health'),
-        ]) {
+        const redirect = await visit('/operacional');
+        expect(redirect.status).toBe(307);
+        expect(redirect.headers.get('location')).toBe(
+            'http://localhost:3000/api/auth/login?returnTo=%2Foperacional',
+        );
+        const health = await visit('/api/health');
+        expect(health.status).toBe(200);
+        expect(health.headers.get('location')).toBeNull();
+        for (const response of [await visit('/inicio', true), redirect, health]) {
             const csp = response.headers.get('Content-Security-Policy') ?? '';
             expect(csp).toContain("form-action 'self' http://localhost:3340");
             expect(response.headers.get('X-Content-Type-Options')).toBe('nosniff');
             expect(response.headers.get('X-Frame-Options')).toBe('SAMEORIGIN');
             expect(response.headers.get('Strict-Transport-Security')).toBeNull();
         }
+    });
+
+    it('em produção leva HSTS e a CSP sem unsafe-eval; fora dela, a CSP aceita unsafe-eval', async () => {
+        vi.stubEnv('NODE_ENV', 'production');
+        const production = await visit('/inicio', true);
+        expect(production.headers.get('Strict-Transport-Security')).toBe(
+            'max-age=31536000; includeSubDomains',
+        );
+        expect(production.headers.get('Content-Security-Policy')).not.toContain('unsafe-eval');
+        vi.stubEnv('NODE_ENV', 'development');
+        const dev = await visit('/inicio', true);
+        expect(dev.headers.get('Strict-Transport-Security')).toBeNull();
+        expect(dev.headers.get('Content-Security-Policy')).toContain("'unsafe-eval'");
     });
 
     it('repassa o nonce e a CSP no pedido para o Next aplicar nos scripts', async () => {
@@ -157,6 +170,49 @@ describe('proxy', () => {
             expect(response.headers.get('X-Content-Type-Options')).toBe('nosniff');
         });
 
+        const page = {
+            accept: 'text/html,application/xhtml+xml',
+            'sec-fetch-mode': 'navigate',
+        };
+
+        it('navegação de página estourando o limite recebe 429 em HTML com a mensagem, Retry-After e cabeçalhos', async () => {
+            await calls(30, '/api/auth/login', ip('9.9.9.9'));
+            const response = await visit('/api/auth/login', false, { ...ip('9.9.9.9'), ...page });
+            expect(response.status).toBe(429);
+            expect(response.headers.get('Content-Type')).toContain('text/html');
+            expect(Number(response.headers.get('Retry-After'))).toBe(60);
+            const csp = response.headers.get('Content-Security-Policy') ?? '';
+            const nonce = /'nonce-([^']+)'/.exec(csp)?.[1];
+            expect(nonce).toBeTruthy();
+            expect(response.headers.get('X-Content-Type-Options')).toBe('nosniff');
+            const html = await response.text();
+            expect(html).toContain('Muitas tentativas. Aguarde um pouco e tente de novo.');
+            expect(html).toContain('lang="pt-BR"');
+            expect(html).toContain(`<style nonce="${nonce}">`);
+            expect(html).not.toMatch(/<script|style="/);
+        });
+
+        it('só o Accept com text/html também conta como navegação; fetch com Accept */* continua JSON', async () => {
+            await calls(30, '/api/auth/login', ip('9.9.9.9'));
+            const byAccept = await visit('/api/auth/login', false, {
+                ...ip('9.9.9.9'),
+                accept: 'text/html',
+            });
+            expect(byAccept.headers.get('Content-Type')).toContain('text/html');
+            const byMode = await visit('/api/auth/login', false, {
+                ...ip('9.9.9.9'),
+                'sec-fetch-mode': 'navigate',
+            });
+            expect(byMode.headers.get('Content-Type')).toContain('text/html');
+            const fetched = await visit('/api/auth/login', false, {
+                ...ip('9.9.9.9'),
+                accept: '*/*',
+                'sec-fetch-mode': 'cors',
+            });
+            expect(fetched.status).toBe(429);
+            expect(fetched.headers.get('Content-Type')).toContain('application/json');
+        });
+
         it('a chave leva o escopo e o IP', async () => {
             await visit('/api/auth/login', false, ip('9.9.9.9'));
             await visit('/inicio', true, { ...ip('8.8.8.8'), 'next-action': 'abc' });
@@ -171,6 +227,18 @@ describe('proxy', () => {
 
         it('/api/auth/callback nunca é limitado', async () => {
             expect((await calls(200, '/api/auth/callback', ip('9.9.9.9'))).status).toBe(200);
+        });
+
+        it('429 de Server Action vai em text/plain exato com a mensagem: o cliente do Next só repassa a mensagem nesse formato', async () => {
+            const headers = { ...ip('9.9.9.9'), 'next-action': 'abc', accept: 'text/x-component' };
+            await calls(120, '/inicio', headers);
+            const response = await visit('/inicio', true, headers);
+            expect(response.status).toBe(429);
+            expect(response.headers.get('Content-Type')).toBe('text/plain');
+            expect(Number(response.headers.get('Retry-After'))).toBe(60);
+            expect(await response.text()).toBe(
+                'Muitas tentativas. Aguarde um pouco e tente de novo.',
+            );
         });
 
         it('Server Action (next-action) é limitada a 120 por minuto', async () => {
@@ -196,6 +264,7 @@ describe('proxy', () => {
             const response = await calls(40, '/api/auth/login', ip('9.9.9.9'));
             expect(response.status).toBe(200);
             expect(error).toHaveBeenCalled();
+            expect(String(error.mock.calls[0]?.[0])).toMatch(/"correlationId":"[0-9a-f-]{36}"/);
             error.mockRestore();
         });
     });
