@@ -66,7 +66,7 @@ export default async function ProductsPage({
                     .filter(product => product.method === METHODS[section])
                     .map(product => (
                         <ProductRow
-                            key={`${product.code}:${product.version}`}
+                            key={product.code}
                             workspaceId={me.workspace.id}
                             product={product}
                         />

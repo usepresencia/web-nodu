@@ -44,6 +44,7 @@ export function ProductRow({ workspaceId, product }: { workspaceId: string; prod
                 <div className="flex flex-col gap-2">
                     <Label htmlFor={priceId}>Preço (R$)</Label>
                     <Input
+                        key={product.version}
                         id={priceId}
                         name="price"
                         inputMode="decimal"

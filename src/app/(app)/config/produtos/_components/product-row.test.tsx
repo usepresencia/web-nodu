@@ -84,4 +84,27 @@ describe('ProductRow', () => {
         fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
         expect((await screen.findByRole('alert')).textContent).toBe(CONFLICT);
     });
+
+    it('depois de salvar o aviso fica e a versão, o preço e o uso seguem o servidor', async () => {
+        saveProduct.mockResolvedValue({ ok: true, message: 'Alterações salvas.' });
+        const { rerender } = renderRow();
+        fireEvent.change(screen.getByLabelText('Preço (R$)'), { target: { value: '997' } });
+        fireEvent.click(screen.getByLabelText('Em uso'));
+        fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
+        await screen.findByRole('status');
+
+        rerender(
+            <ProductRow
+                workspaceId={WS}
+                product={{ ...product, priceCents: 99700, active: false, version: 3 }}
+            />,
+        );
+        expect(screen.getByRole('status').textContent).toBe('Alterações salvas.');
+        expect((screen.getByLabelText('Preço (R$)') as HTMLInputElement).value).toBe('997,00');
+        expect((screen.getByLabelText('Em uso') as HTMLInputElement).checked).toBe(false);
+
+        fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
+        await vi.waitFor(() => expect(saveProduct).toHaveBeenCalledTimes(2));
+        expect((saveProduct.mock.calls[1]![1] as FormData).get('version')).toBe('3');
+    });
 });
