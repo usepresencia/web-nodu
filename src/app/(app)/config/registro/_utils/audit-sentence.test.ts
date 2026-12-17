@@ -148,4 +148,94 @@ describe('Tradução das alterações do registro', () => {
             ).toEqual([]);
         });
     });
+    describe('entidades das configurações', () => {
+        it('produto: nome e preço em reais, nunca em centavos', () => {
+            expect(
+                auditSentence({
+                    entity: 'product',
+                    action: 'update',
+                    before: { code: 'visao', name: 'Visão', priceCents: null, active: true },
+                    after: { code: 'visao', name: 'Visão', priceCents: 150000, active: true },
+                }),
+            ).toEqual({
+                sentence: 'alterou o produto “Visão”',
+                detail: 'preço: sem preço → R$\u00a01.500,00',
+            });
+        });
+
+        it('configuração: rótulo da chave e "padrão" quando volta a seguir o padrão', () => {
+            expect(
+                auditSentence({
+                    entity: 'config',
+                    action: 'update',
+                    before: { key: 'brand', value: { agency: 'Aurora', contact: '' } },
+                    after: { key: 'brand', value: null },
+                }),
+            ).toEqual({
+                sentence: 'alterou a configuração “identidade”',
+                detail: 'valor: alterado → padrão',
+            });
+            expect(
+                auditSentence({
+                    entity: 'config',
+                    action: 'insert',
+                    before: null,
+                    after: { key: 'business_hours', value: { start: '09:00', end: '18:00' } },
+                })?.sentence,
+            ).toBe('criou a configuração “expediente”');
+            expect(
+                auditSentence({
+                    entity: 'config',
+                    action: 'insert',
+                    before: null,
+                    after: { key: 'publication_checklist', value: [] },
+                })?.sentence,
+            ).toBe('criou a configuração “checklist de publicação”');
+        });
+
+        it('feriado: inclusão com o nome e data em dia/mês/ano', () => {
+            expect(
+                auditSentence({
+                    entity: 'holiday',
+                    action: 'insert',
+                    before: null,
+                    after: { date: '2026-03-19', name: 'Aniversário da cidade', archivedAt: null },
+                }),
+            ).toEqual({ sentence: 'criou um feriado “Aniversário da cidade”', detail: '' });
+            expect(
+                auditSentence({
+                    entity: 'holiday',
+                    action: 'update',
+                    before: { date: '2026-03-19', name: 'Aniversário', archivedAt: null },
+                    after: { date: '2026-03-20', name: 'Aniversário', archivedAt: null },
+                })?.detail,
+            ).toBe('data: 19/03/2026 → 20/03/2026');
+        });
+
+        it('regra de prazo: prazo, unidade e papel em português', () => {
+            expect(
+                auditSentence({
+                    entity: 'deadline_rule',
+                    action: 'update',
+                    before: {
+                        name: 'Campanha parada',
+                        event: 'campaign_stalled',
+                        offset: 1,
+                        unit: 'business_hours',
+                        role: 'performance',
+                    },
+                    after: {
+                        name: 'Campanha parada',
+                        event: 'campaign_stalled',
+                        offset: 2,
+                        unit: 'business_days',
+                        role: 'strategy',
+                    },
+                }),
+            ).toEqual({
+                sentence: 'alterou a regra de prazo “Campanha parada”',
+                detail: 'prazo: 1 → 2; unidade: Horas úteis → Dias úteis; papel: Tráfego pago → Estratégico',
+            });
+        });
+    });
 });

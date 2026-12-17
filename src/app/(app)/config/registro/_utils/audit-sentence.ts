@@ -4,9 +4,26 @@
  * @module audit-sentence
  * @author presencia.com.br
  */
+import { toReal } from '@/lib/_utils/money';
 import type { Change } from '@/lib/api/schemas/audit';
+import type { DeadlineUnit } from '@/lib/api/schemas/deadline-rules';
+import type { Role } from '@/lib/api/schemas/me';
+import { UNIT_LABELS } from '../../_utils/deadline-labels';
+import { ROLE_LABELS } from '../../_utils/role-labels';
 
-const OBJECTS: Record<string, string> = { profiles: 'um usuário' };
+const OBJECTS: Record<string, string> = {
+    profiles: 'um usuário',
+    config: 'a configuração',
+    product: 'o produto',
+    holiday: 'um feriado',
+    deadline_rule: 'a regra de prazo',
+};
+/** Nome de cada chave de configuração, no lugar do nome que as outras entidades têm. */
+const SETTING_LABELS: Record<string, string> = {
+    brand: 'identidade',
+    publication_checklist: 'checklist de publicação',
+    business_hours: 'expediente',
+};
 const ACTIONS: Record<string, string> = { insert: 'criou', update: 'alterou', delete: 'removeu' };
 /** Campos técnicos que mudam sozinhos e não interessam a ninguém (RN-035). */
 const NOISE = new Set(['updatedAt', 'createdAt', 'authSub', 'firebaseUid']);
@@ -17,8 +34,13 @@ const FIELD_LABELS: Record<string, string> = {
     archivedAt: 'arquivamento',
     hiddenScreens: 'telas ocultas',
     email: 'e-mail',
+    priceCents: 'preço',
+    value: 'valor',
+    date: 'data',
+    offset: 'prazo',
+    unit: 'unidade',
+    role: 'papel',
 };
-
 const show = (value: unknown): string =>
     value === null || value === undefined || value === ''
         ? 'vazio'
@@ -27,6 +49,16 @@ const show = (value: unknown): string =>
           : /^\d{4}-\d{2}-\d{2}T/.test(String(value))
             ? 'preenchido'
             : String(value).slice(0, 60);
+
+const LOCAL_DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
+/** Campos cujo valor tem forma própria de aparecer. */
+const FORMATS: Record<string, (value: unknown) => string> = {
+    priceCents: value => (typeof value === 'number' ? toReal(value) : 'sem preço'),
+    value: value => (value === null || value === undefined ? 'padrão' : show(value)),
+    date: value => String(value).replace(LOCAL_DATE, '$3/$2/$1'),
+    unit: value => UNIT_LABELS[value as DeadlineUnit] ?? show(value),
+    role: value => ROLE_LABELS[value as Role] ?? show(value),
+};
 
 /** Um campo que mudou, com os valores já em texto curto. */
 export type ChangedField = { field: string; from: string; to: string; technical: boolean };
@@ -43,8 +75,8 @@ export function changedFields(
         )
         .map(key => ({
             field: FIELD_LABELS[key] ?? key.replaceAll('_', ' '),
-            from: show(before[key]),
-            to: show(after[key]),
+            from: (FORMATS[key] ?? show)(before[key]),
+            to: (FORMATS[key] ?? show)(after[key]),
             technical: !FIELD_LABELS[key],
         }));
 }
@@ -55,7 +87,8 @@ export function auditSentence(
 ): { sentence: string; detail: string } | null {
     const object = OBJECTS[change.entity] ?? change.entity.replaceAll('_', ' ');
     const action = ACTIONS[change.action] ?? change.action;
-    const label = change.after?.name ?? change.before?.name;
+    const field = (key: string) => change.after?.[key] ?? change.before?.[key];
+    const label = change.entity === 'config' ? SETTING_LABELS[String(field('key'))] : field('name');
     const name = label ? ` “${String(label).slice(0, 60)}”` : '';
     const sentence = `${action} ${object}${name}`;
     if (change.action !== 'update') return { sentence, detail: '' };
