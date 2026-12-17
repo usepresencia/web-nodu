@@ -117,6 +117,24 @@ describe('Sidebar', () => {
         expect(document.cookie).not.toContain('nodu-panel');
     });
 
+    it('recolhida, o nome da empresa fica invisível e o seletor não abre', () => {
+        const person = {
+            ...me(['sales'], { sales: 'full' }),
+            workspaces: [
+                { id: COMPANY, name: 'Agência Exemplo' },
+                { id: '7d2e4c1a-9b3f-4a5d-8c6e-1f0a2b3c4d5e', name: 'Agência Beta' },
+            ],
+        };
+        render(<Sidebar me={person} rememberedPanel={undefined} />);
+        const toggle = screen.getAllByRole('button', { name: 'Agência Exemplo' })[0];
+        expect(toggle.closest('.invisible')).toBeTruthy();
+        fireEvent.click(toggle);
+        expect(toggle.getAttribute('aria-expanded')).toBe('false');
+        expect(screen.queryByRole('link', { name: 'Agência Beta' })).toBeNull();
+        fireEvent.mouseEnter(screen.getByRole('complementary'));
+        expect(toggle.closest('.invisible')).toBeNull();
+    });
+
     it('recolhida, o item ativo vira um quadrado que cabe na barra', () => {
         pathname = '/inicio';
         render(<Sidebar me={me(['sales'], { sales: 'full' })} rememberedPanel={undefined} />);

@@ -8,11 +8,12 @@
 
 import { useSidebar } from '@/lib/_components/ui/sidebar';
 import { useDropdown } from '@/lib/_hooks/use-dropdown';
+import type { Me } from '@/lib/api/schemas/me';
 import { HOME_PATH, tenantLoginPath } from '@/lib/auth/paths';
 import { ChevronDown } from 'lucide-react';
 import { useState, type MouseEvent } from 'react';
 
-type Company = { id: string; name: string };
+type Company = Me['workspace'];
 
 /** Empresa atual e as empresas da pessoa. */
 type TenantSwitcherProps = { current: Company; workspaces: readonly Company[] };
