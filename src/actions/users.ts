@@ -219,7 +219,7 @@ export async function updateUserAccessAction(
         return failure(error, 'salvar acessos', form);
     }
     try {
-        await apiSend(`/users/${encodeURIComponent(id)}`, userSchema, { method: 'PATCH', body });
+        await apiSend(`/users/${id}`, userSchema, { method: 'PATCH', body });
     } catch (error) {
         return afterAuth(
             failure(error, 'salvar acessos', form),
@@ -245,7 +245,7 @@ export async function archiveUserAction(id: string, workspaceId: string): Promis
         return failure(error, 'arquivar pessoa');
     }
     try {
-        await apiSend(`/users/${encodeURIComponent(id)}/archive`, userSchema, { method: 'POST' });
+        await apiSend(`/users/${id}/archive`, userSchema, { method: 'POST' });
     } catch (error) {
         return afterAuth(
             failure(error, 'arquivar pessoa'),
@@ -272,7 +272,7 @@ export async function restoreUserAction(id: string, workspaceId: string): Promis
         return failure(error, 'restaurar pessoa');
     }
     try {
-        await apiSend(`/users/${encodeURIComponent(id)}/restore`, userSchema, { method: 'POST' });
+        await apiSend(`/users/${id}/restore`, userSchema, { method: 'POST' });
     } catch (error) {
         return afterAuth(
             failure(error, 'restaurar pessoa'),

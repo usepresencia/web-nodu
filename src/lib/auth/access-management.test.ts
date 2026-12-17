@@ -31,6 +31,8 @@ const callOf = (index = 0) => {
 /** Empresa da sessão, recebida do chamador. */
 const COMPANY = '0b8f9a3e-5c1d-4e2f-9a6b-7c8d9e0f1a2b';
 
+const INVITATION_ID = '1a1c2d3e-4a5b-4c6d-8e7f-901a2b3c4d55';
+
 const invitation = {
     id: 'inv-1',
     workspaceId: COMPANY,
@@ -113,15 +115,15 @@ describe('accessManagement', () => {
                 }),
             );
         const auth = accessManagement('tok', COMPANY);
-        await auth.resend('inv/1');
-        await auth.cancel('inv-1');
+        await auth.resend(INVITATION_ID);
+        await auth.cancel(INVITATION_ID);
         await auth.changeMember('id-1', { role: 'strategy', status: 'disabled' });
         expect(callOf(0)).toMatchObject({
-            url: 'http://auth.test/access/invitations/inv%2F1/resend',
+            url: `http://auth.test/access/invitations/${INVITATION_ID}/resend`,
             init: { method: 'POST' },
         });
         expect(callOf(1)).toMatchObject({
-            url: 'http://auth.test/access/invitations/inv-1',
+            url: `http://auth.test/access/invitations/${INVITATION_ID}`,
             init: { method: 'DELETE' },
         });
         expect(callOf(2).url).toBe(

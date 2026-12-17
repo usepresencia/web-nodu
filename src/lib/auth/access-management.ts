@@ -101,13 +101,8 @@ export function accessManagement(token: string, workspaceId: string) {
         invite: (input: { email: string; name: string; role: string }) =>
             call(`${workspace}/invitations`, 'POST', sentInvitationSchema, input),
         resend: (id: string) =>
-            call(
-                `${issuer}/access/invitations/${encodeURIComponent(id)}/resend`,
-                'POST',
-                sentInvitationSchema,
-            ),
-        cancel: (id: string) =>
-            call(`${issuer}/access/invitations/${encodeURIComponent(id)}`, 'DELETE', z.undefined()),
+            call(`${issuer}/access/invitations/${id}/resend`, 'POST', sentInvitationSchema),
+        cancel: (id: string) => call(`${issuer}/access/invitations/${id}`, 'DELETE', z.undefined()),
         changeMember: (identityId: string, change: MemberChange) =>
             call(
                 `${workspace}/members/${encodeURIComponent(identityId)}`,
