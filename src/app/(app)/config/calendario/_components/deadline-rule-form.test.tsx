@@ -147,3 +147,70 @@ describe('DeadlineRuleForm (editar)', () => {
         expect((updateDeadlineRule.mock.calls[1]![1] as FormData).get('version')).toBe('4');
     });
 });
+
+describe('DeadlineRuleForm (valor salvo e evento)', () => {
+    afterEach(() => {
+        cleanup();
+        vi.clearAllMocks();
+    });
+
+    it('depois de salvar, unidade e papel seguem a regra nova', async () => {
+        updateDeadlineRule.mockResolvedValue({ ok: true, message: 'Alterações salvas.' });
+        const { rerender } = render(
+            <DeadlineRuleForm workspaceId={WS} events={events} rule={rule} />,
+        );
+        fireEvent.change(screen.getByLabelText('Unidade'), { target: { value: 'business_days' } });
+        fireEvent.change(screen.getByLabelText('Papel responsável'), {
+            target: { value: 'sales' },
+        });
+        fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
+        await screen.findByRole('status');
+        rerender(
+            <DeadlineRuleForm
+                workspaceId={WS}
+                events={events}
+                rule={{ ...rule, unit: 'business_days', role: 'sales', version: 4 }}
+            />,
+        );
+        expect((screen.getByLabelText('Unidade') as HTMLSelectElement).value).toBe('business_days');
+        expect((screen.getByLabelText('Papel responsável') as HTMLSelectElement).value).toBe(
+            'sales',
+        );
+        fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
+        await vi.waitFor(() => expect(updateDeadlineRule).toHaveBeenCalledTimes(2));
+        const sent = updateDeadlineRule.mock.calls[1]![1] as FormData;
+        expect(sent.get('unit')).toBe('business_days');
+        expect(sent.get('role')).toBe('sales');
+    });
+
+    it('falha com o segundo evento e depois sucesso: evento e unidades voltam ao primeiro', async () => {
+        createDeadlineRule
+            .mockResolvedValueOnce({
+                ok: false,
+                message: 'Revise as informações e tente novamente.',
+                fieldErrors: { name: ['Nome inválido.'] },
+                values: {
+                    event: ['sla_review'],
+                    name: ['x'],
+                    offset: ['2'],
+                    unit: ['calendar_days'],
+                    role: ['owner'],
+                },
+            })
+            .mockResolvedValueOnce({ ok: true, message: 'Regra cadastrada.' });
+        render(<DeadlineRuleForm workspaceId={WS} events={events} />);
+        fireEvent.change(screen.getByLabelText('Evento'), { target: { value: 'sla_review' } });
+        fireEvent.change(screen.getByLabelText('Nome'), { target: { value: 'x' } });
+        fireEvent.change(screen.getByLabelText('Prazo'), { target: { value: '2' } });
+        fireEvent.click(screen.getByRole('button', { name: 'Cadastrar regra' }));
+        await screen.findByRole('alert');
+        expect((screen.getByLabelText('Evento') as HTMLSelectElement).value).toBe('sla_review');
+        expect(unitOptions()).toEqual(['Dias corridos']);
+
+        fireEvent.change(screen.getByLabelText('Nome'), { target: { value: 'Lembrete' } });
+        fireEvent.click(screen.getByRole('button', { name: 'Cadastrar regra' }));
+        await screen.findByRole('status');
+        expect((screen.getByLabelText('Evento') as HTMLSelectElement).value).toBe('handoff_new');
+        expect(unitOptions()).toEqual(['Horas úteis', 'Dias úteis']);
+    });
+});

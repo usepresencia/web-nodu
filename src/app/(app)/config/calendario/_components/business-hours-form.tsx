@@ -6,13 +6,14 @@
  */
 'use client';
 
+import { saveSetting } from '@/actions/settings';
 import { Button } from '@/lib/_components/ui/button';
 import { Input } from '@/lib/_components/ui/input';
 import { Label } from '@/lib/_components/ui/label';
 import type { Settings } from '@/lib/api/schemas/settings';
 import { FieldError } from '../../_components/field-error';
 import { SettingFormHeader } from '../../_components/setting-form-header';
-import { useSettingForm } from '../../_hooks/use-setting-form';
+import { useFormAction } from '../../_hooks/use-form-action';
 
 /** Expediente com o valor efetivo e a versão lidos; `workspaceId` é a empresa da sessão. */
 export function BusinessHoursForm({
@@ -24,7 +25,7 @@ export function BusinessHoursForm({
     hours: Settings['business_hours']['value'];
     version: number;
 }) {
-    const { state, action, pending, errors, kept } = useSettingForm();
+    const { state, action, pending, errors, kept } = useFormAction(saveSetting);
     const describedBy = (field: string) => (errors[field]?.[0] ? `${field}-error` : undefined);
 
     return (

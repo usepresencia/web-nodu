@@ -39,7 +39,8 @@ export function DeadlineRuleForm({
         rule ? updateDeadlineRule : createDeadlineRule,
     );
     const firstEvent = kept.event?.[0] ?? events[0]!.code;
-    const [event, setEvent] = useState(firstEvent);
+    const [chosen, setChosen] = useState<{ value: string; after: typeof state } | null>(null);
+    const event = chosen?.after === state ? chosen.value : firstEvent;
     const accepted: readonly DeadlineUnit[] = events.find(
         candidate => candidate.code === (rule?.event ?? event),
     )?.units ?? [rule!.unit];
@@ -49,7 +50,7 @@ export function DeadlineRuleForm({
     const describedBy = (field: string) => (errors[field]?.[0] ? `${id(field)}-error` : undefined);
 
     return (
-        <form action={action} onReset={() => setEvent(firstEvent)} className="flex flex-col gap-4">
+        <form action={action} className="flex flex-col gap-4">
             {rule && <input type="hidden" name="id" value={rule.id} />}
             {rule && <input type="hidden" name="version" value={rule.version} />}
             <WorkspaceField workspaceId={workspaceId} />
@@ -62,7 +63,9 @@ export function DeadlineRuleForm({
                         name="event"
                         key={firstEvent}
                         defaultValue={firstEvent}
-                        onChange={changed => setEvent(changed.target.value)}
+                        onChange={changed =>
+                            setChosen({ value: changed.target.value, after: state })
+                        }
                     >
                         {events.map(option => (
                             <option key={option.code} value={option.code}>
@@ -106,7 +109,7 @@ export function DeadlineRuleForm({
                     <Select
                         id={id('unit')}
                         name="unit"
-                        key={`${rule?.event ?? event}:${kept.unit?.[0] ?? ''}`}
+                        key={`${rule?.event ?? event}:${rule?.version}:${kept.unit?.[0] ?? ''}`}
                         defaultValue={kept.unit?.[0] ?? rule?.unit}
                         aria-invalid={!!errors.unit}
                         aria-describedby={describedBy('unit')}
@@ -124,7 +127,7 @@ export function DeadlineRuleForm({
                     <Select
                         id={id('role')}
                         name="role"
-                        key={kept.role?.[0]}
+                        key={`${rule?.version}:${kept.role?.[0] ?? ''}`}
                         defaultValue={kept.role?.[0] ?? rule?.role ?? ROLES[0]}
                         aria-invalid={!!errors.role}
                         aria-describedby={describedBy('role')}

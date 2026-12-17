@@ -6,11 +6,12 @@
  */
 'use client';
 
+import { saveSetting } from '@/actions/settings';
 import { Button } from '@/lib/_components/ui/button';
 import { Label } from '@/lib/_components/ui/label';
 import { Textarea } from '@/lib/_components/ui/textarea';
 import type { Settings } from '@/lib/api/schemas/settings';
-import { useSettingForm } from '../_hooks/use-setting-form';
+import { useFormAction } from '../_hooks/use-form-action';
 import { checklistText } from '../_utils/checklist-text';
 import { FieldError } from './field-error';
 import { SettingFormHeader } from './setting-form-header';
@@ -25,7 +26,7 @@ export function ChecklistForm({
     items: Settings['publication_checklist']['value'];
     version: number;
 }) {
-    const { state, action, pending, errors, kept } = useSettingForm();
+    const { state, action, pending, errors, kept } = useFormAction(saveSetting);
 
     return (
         <form action={action} className="flex max-w-xl flex-col gap-4">
