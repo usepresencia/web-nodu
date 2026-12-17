@@ -10,8 +10,8 @@ import { inviteUserAction } from '@/actions/users';
 import { Button } from '@/lib/_components/ui/button';
 import { Input } from '@/lib/_components/ui/input';
 import { Label } from '@/lib/_components/ui/label';
+import { ROLE_LABELS, ROLES } from '@/lib/_utils/role-labels';
 import { useActionState } from 'react';
-import { ROLE_LABELS, ROLES } from '../_utils/role-labels';
 import { WorkspaceField } from './workspace-field';
 
 /**

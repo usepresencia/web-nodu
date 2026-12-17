@@ -10,10 +10,10 @@ import { archiveUserAction, updateUserAccessAction, type UserActionState } from 
 import { Button } from '@/lib/_components/ui/button';
 import { Checkbox } from '@/lib/_components/ui/checkbox';
 import { Label } from '@/lib/_components/ui/label';
+import { ROLE_LABELS, ROLES } from '@/lib/_utils/role-labels';
 import type { userSchema } from '@/lib/api/schemas/users';
 import { useActionState, useState, useTransition } from 'react';
 import type { z } from 'zod';
-import { ROLE_LABELS, ROLES } from '../_utils/role-labels';
 import { SCREEN_LABELS, SCREENS } from '../_utils/screen-labels';
 import { WorkspaceField } from './workspace-field';
 

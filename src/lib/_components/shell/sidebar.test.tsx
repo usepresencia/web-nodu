@@ -6,7 +6,7 @@
  * @vitest-environment jsdom
  */
 import type { Me, Role } from '@/lib/api/schemas/me';
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { MotionGlobalConfig } from 'framer-motion';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -63,19 +63,20 @@ describe('Sidebar', () => {
         ).toBeNull();
     });
 
-    it('RF-014: Comercial não vê Usuários e acessos nem Registro do sistema', () => {
+    it('RF-014: Comercial não vê Configurações', () => {
         render(<Sidebar me={me(['sales'], { sales: 'full' })} rememberedPanel={undefined} />);
-        expect(screen.queryByRole('link', { name: 'Usuários e acessos' })).toBeNull();
-        expect(screen.queryByRole('link', { name: 'Registro do sistema' })).toBeNull();
+        expect(screen.queryByRole('link', { name: 'Configurações' })).toBeNull();
     });
 
-    it('RF-014: Proprietário vê os dois', () => {
+    it('RF-014: Proprietário e Estratégico veem Configurações, acesa em qualquer tela de /config', () => {
         pathname = '/config/usuarios/arquivadas';
         render(<Sidebar me={me(['owner'], { sales: 'full' })} rememberedPanel={undefined} />);
-        expect(
-            screen.getByRole('link', { name: 'Usuários e acessos' }).getAttribute('aria-current'),
-        ).toBe('page');
-        expect(screen.getByRole('link', { name: 'Registro do sistema' })).toBeTruthy();
+        const link = screen.getByRole('link', { name: 'Configurações' });
+        expect(link.getAttribute('href')).toBe('/config');
+        expect(link.getAttribute('aria-current')).toBe('page');
+        cleanup();
+        render(<Sidebar me={me(['strategy'], { sales: 'full' })} rememberedPanel={undefined} />);
+        expect(screen.getByRole('link', { name: 'Configurações' })).toBeTruthy();
     });
 
     it('em /comercial/x grava nodu-panel=sales', () => {
@@ -172,6 +173,6 @@ describe('Sidebar', () => {
         );
         expect(container.querySelector('a[href="/meu-perfil"]')).toBeNull();
         const nav = screen.getByRole('navigation', { name: 'Principal' });
-        expect(within(nav).getAllByRole('link').length).toBe(4);
+        expect(within(nav).getAllByRole('link').length).toBe(3);
     });
 });

@@ -75,7 +75,6 @@ describe('Página Início', () => {
         );
         render(await HomePage());
         expect(screen.queryByRole('button', { name: 'Sair' })).toBeNull();
-        expect(screen.queryByRole('link', { name: 'Usuários e acessos' })).toBeNull();
-        expect(screen.queryByRole('link', { name: 'Registro do sistema' })).toBeNull();
+        expect(screen.queryByRole('link', { name: 'Configurações' })).toBeNull();
     });
 });

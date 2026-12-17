@@ -11,8 +11,7 @@ import {
     House,
     LayoutDashboard,
     Megaphone,
-    ScrollText,
-    Users,
+    Settings,
     type LucideIcon,
 } from 'lucide-react';
 
@@ -87,13 +86,7 @@ export const MAIN_SECTION: NavSection = {
 export const SETTINGS_SECTION: NavSection = {
     title: 'Configuração',
     items: [
-        { title: 'Usuários e acessos', href: '/config/usuarios', icon: Users, roles: ['owner'] },
-        {
-            title: 'Registro do sistema',
-            href: '/config/registro',
-            icon: ScrollText,
-            roles: ['owner', 'strategy'],
-        },
+        { title: 'Configurações', href: '/config', icon: Settings, roles: ['owner', 'strategy'] },
     ],
 };
 

@@ -4,6 +4,7 @@
  * @module page
  * @author presencia.com.br
  */
+import { ROLE_LABELS, ROLES } from '@/lib/_utils/role-labels';
 import { apiFetch } from '@/lib/api/client';
 import type { Invitation } from '@/lib/api/schemas/access';
 import { roleSchema } from '@/lib/api/schemas/me';
@@ -12,13 +13,12 @@ import { accessManagement, AUTH_UNAVAILABLE_MESSAGE } from '@/lib/auth/access-ma
 import { accessToken } from '@/lib/auth/current-session';
 import { requireRoles } from '@/lib/auth/require-roles';
 import type { Metadata } from 'next';
-import Link from 'next/link';
 import { unstable_rethrow } from 'next/navigation';
+import { ConfigPage } from '../_components/config-page';
 import { NewUserForm } from './_components/new-user-form';
 import { type PendingInvitation, PendingInvitations } from './_components/pending-invitations';
 import { RestoredNotice } from './_components/restored-notice';
 import { UsersTable } from './_components/users-table';
-import { ROLE_LABELS, ROLES } from './_utils/role-labels';
 
 export const metadata: Metadata = { title: 'Usuários e acessos' };
 
@@ -66,7 +66,8 @@ export default async function UsersPage({
 }: {
     searchParams: Promise<{ restaurada?: string }>;
 }) {
-    const { workspace } = await requireRoles('owner');
+    const me = await requireRoles('owner');
+    const { workspace } = me;
     const { restaurada } = await searchParams;
     const [{ users, activeCount }, invitations] = await Promise.all([
         apiFetch('/users?archived=false', usersSchema),
@@ -74,39 +75,38 @@ export default async function UsersPage({
     ]);
 
     return (
-        <div className="flex max-w-2xl flex-col gap-6">
-            <h1 className="text-2xl font-semibold">Usuários e acessos</h1>
-            <RestoredNotice show={restaurada === '1'} />
-            <p className="text-muted-foreground">
-                {activeCount} {activeCount === 1 ? 'pessoa ativa' : 'pessoas ativas'}
-            </p>
-            <ul aria-label="Legenda dos papéis" className="flex flex-wrap gap-3 text-sm">
-                {ROLES.map(role => (
-                    <li key={role} className="bg-secondary rounded-full px-3 py-1">
-                        {ROLE_LABELS[role]}
-                    </li>
-                ))}
-            </ul>
-            <UsersTable users={users} />
-            <Link href="/config/usuarios/arquivadas" className="text-primary underline">
-                Pessoas arquivadas
-            </Link>
-            <section aria-labelledby="convites" className="flex flex-col gap-4">
-                <h2 id="convites" className="text-lg font-semibold">
-                    Convites pendentes
-                </h2>
-                {invitations ? (
-                    <PendingInvitations invitations={invitations} workspaceId={workspace.id} />
-                ) : (
-                    <p role="alert" className="text-destructive text-sm">
-                        {AUTH_UNAVAILABLE_MESSAGE}
-                    </p>
-                )}
-            </section>
-            <section className="flex flex-col gap-4">
-                <h2 className="text-lg font-semibold">Convidar pessoa</h2>
-                <NewUserForm workspaceId={workspace.id} />
-            </section>
-        </div>
+        <ConfigPage me={me} tab="usuarios" section="pessoas">
+            <div className="flex max-w-2xl flex-col gap-6">
+                <h2 className="text-xl font-semibold">Usuários e acessos</h2>
+                <RestoredNotice show={restaurada === '1'} />
+                <p className="text-muted-foreground">
+                    {activeCount} {activeCount === 1 ? 'pessoa ativa' : 'pessoas ativas'}
+                </p>
+                <ul aria-label="Legenda dos papéis" className="flex flex-wrap gap-3 text-sm">
+                    {ROLES.map(role => (
+                        <li key={role} className="bg-secondary rounded-full px-3 py-1">
+                            {ROLE_LABELS[role]}
+                        </li>
+                    ))}
+                </ul>
+                <UsersTable users={users} />
+                <section aria-labelledby="convites" className="flex flex-col gap-4">
+                    <h2 id="convites" className="text-lg font-semibold">
+                        Convites pendentes
+                    </h2>
+                    {invitations ? (
+                        <PendingInvitations invitations={invitations} workspaceId={workspace.id} />
+                    ) : (
+                        <p role="alert" className="text-destructive text-sm">
+                            {AUTH_UNAVAILABLE_MESSAGE}
+                        </p>
+                    )}
+                </section>
+                <section className="flex flex-col gap-4">
+                    <h2 className="text-lg font-semibold">Convidar pessoa</h2>
+                    <NewUserForm workspaceId={workspace.id} />
+                </section>
+            </div>
+        </ConfigPage>
     );
 }

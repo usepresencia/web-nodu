@@ -45,7 +45,10 @@ describe('Página de acessos de uma pessoa', () => {
     });
 
     it('RF-009: exige proprietário e mostra o formulário da pessoa encontrada na lista de ativas', async () => {
-        requireRoles.mockResolvedValue({ workspace: { id: WS, name: 'Agência' } });
+        requireRoles.mockResolvedValue({
+            roles: ['owner'],
+            workspace: { id: WS, name: 'Agência' },
+        });
         apiFetch.mockResolvedValue({ users: [ana], activeCount: 1 });
         render(await UserAccessPage({ params: Promise.resolve({ id: ID }) }));
         expect(requireRoles).toHaveBeenCalledWith('owner');
@@ -54,7 +57,10 @@ describe('Página de acessos de uma pessoa', () => {
     });
 
     it('id que não é UUID vira 404 sem chamar a API', async () => {
-        requireRoles.mockResolvedValue({ workspace: { id: WS, name: 'Agência' } });
+        requireRoles.mockResolvedValue({
+            roles: ['owner'],
+            workspace: { id: WS, name: 'Agência' },
+        });
         await expect(UserAccessPage({ params: Promise.resolve({ id: 'abc' }) })).rejects.toThrow(
             'NEXT_NOT_FOUND',
         );
@@ -62,7 +68,10 @@ describe('Página de acessos de uma pessoa', () => {
     });
 
     it('pessoa ausente das ativas (ou arquivada) vira 404', async () => {
-        requireRoles.mockResolvedValue({ workspace: { id: WS, name: 'Agência' } });
+        requireRoles.mockResolvedValue({
+            roles: ['owner'],
+            workspace: { id: WS, name: 'Agência' },
+        });
         apiFetch.mockResolvedValue({ users: [], activeCount: 0 });
         await expect(UserAccessPage({ params: Promise.resolve({ id: ID }) })).rejects.toThrow(
             'NEXT_NOT_FOUND',

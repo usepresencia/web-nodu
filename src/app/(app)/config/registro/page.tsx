@@ -8,7 +8,7 @@ import { apiFetch } from '@/lib/api/client';
 import { accessesSchema, changesSchema } from '@/lib/api/schemas/audit';
 import { requireRoles } from '@/lib/auth/require-roles';
 import type { Metadata } from 'next';
-import Link from 'next/link';
+import { ConfigPage } from '../_components/config-page';
 import { AccessesList } from './_components/accesses-list';
 import { ChangesList } from './_components/changes-list';
 
@@ -24,34 +24,17 @@ export default async function RegistryPage({
     const { aba } = await searchParams;
     const isOwner = me.roles.includes('owner');
     const showChanges = isOwner && aba === 'alteracoes';
-    const tab = 'rounded-full px-3 py-1';
 
     return (
-        <div className="flex max-w-2xl flex-col gap-6">
-            <h1 className="text-2xl font-semibold">Registro do sistema</h1>
-            <nav aria-label="Abas" className="flex gap-3 text-sm">
-                <Link
-                    href="/config/registro?aba=acessos"
-                    aria-current={showChanges ? undefined : 'page'}
-                    className={`${tab} ${showChanges ? 'bg-secondary' : 'bg-primary text-primary-foreground'}`}
-                >
-                    Acessos
-                </Link>
-                {isOwner ? (
-                    <Link
-                        href="/config/registro?aba=alteracoes"
-                        aria-current={showChanges ? 'page' : undefined}
-                        className={`${tab} ${showChanges ? 'bg-primary text-primary-foreground' : 'bg-secondary'}`}
-                    >
-                        Alterações
-                    </Link>
-                ) : null}
-            </nav>
-            {showChanges ? (
-                <ChangesList changes={await apiFetch('/audit/changes', changesSchema)} />
-            ) : (
-                <AccessesList accesses={await apiFetch('/audit/accesses', accessesSchema)} />
-            )}
-        </div>
+        <ConfigPage me={me} tab="registro" section={showChanges ? 'alteracoes' : 'acessos'}>
+            <div className="flex max-w-2xl flex-col gap-6">
+                <h2 className="text-xl font-semibold">Registro do sistema</h2>
+                {showChanges ? (
+                    <ChangesList changes={await apiFetch('/audit/changes', changesSchema)} />
+                ) : (
+                    <AccessesList accesses={await apiFetch('/audit/accesses', accessesSchema)} />
+                )}
+            </div>
+        </ConfigPage>
     );
 }

@@ -37,7 +37,10 @@ describe('Página de pessoas arquivadas', () => {
     });
 
     it('RF-061: arquivadas lista quem foi arquivado e restaura', async () => {
-        requireRoles.mockResolvedValue({ workspace: { id: WS, name: 'Agência' } });
+        requireRoles.mockResolvedValue({
+            roles: ['owner'],
+            workspace: { id: WS, name: 'Agência' },
+        });
         apiFetch.mockResolvedValue({
             users: [
                 archived('6f1c2d3e-4a5b-4c6d-8e7f-901a2b3c4d01', 'Ana'),
@@ -57,7 +60,10 @@ describe('Página de pessoas arquivadas', () => {
     });
 
     it('sem arquivadas mostra o estado vazio', async () => {
-        requireRoles.mockResolvedValue({ workspace: { id: WS, name: 'Agência' } });
+        requireRoles.mockResolvedValue({
+            roles: ['owner'],
+            workspace: { id: WS, name: 'Agência' },
+        });
         apiFetch.mockResolvedValue({ users: [], activeCount: 0 });
         render(await ArchivedPage());
         expect(screen.getByText('Nenhuma pessoa arquivada.')).toBeTruthy();

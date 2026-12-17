@@ -4,10 +4,10 @@
  * @module users-table
  * @author presencia.com.br
  */
+import { ROLE_LABELS } from '@/lib/_utils/role-labels';
 import type { userSchema } from '@/lib/api/schemas/users';
 import Link from 'next/link';
 import type { z } from 'zod';
-import { ROLE_LABELS } from '../_utils/role-labels';
 
 /** Lista as pessoas com nome, e-mail, papéis e selos; cada linha leva ao detalhe. */
 export function UsersTable({ users }: { users: z.infer<typeof userSchema>[] }) {

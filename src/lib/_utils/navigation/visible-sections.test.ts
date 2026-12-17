@@ -39,19 +39,19 @@ describe('allowedPanels', () => {
 });
 
 describe('visibleSections', () => {
-    it('RF-014: Proprietário vê Usuários e acessos e Registro do sistema', () => {
+    it('RF-014: Proprietário vê Configurações', () => {
         expect(titles(me(['owner'], { sales: 'full' }), 'sales')).toEqual([
             ['Principal', ['Início']],
             ['Comercial', ['Painel']],
-            ['Configuração', ['Usuários e acessos', 'Registro do sistema']],
+            ['Configuração', ['Configurações']],
         ]);
     });
 
-    it('RF-014: Estratégico vê só o Registro', () => {
+    it('RF-014: Estratégico vê Configurações', () => {
         expect(titles(me(['strategy'], { operations: 'full' }), 'operations')).toEqual([
             ['Principal', ['Início']],
             ['Operacional', ['Painel']],
-            ['Configuração', ['Registro do sistema']],
+            ['Configuração', ['Configurações']],
         ]);
     });
 

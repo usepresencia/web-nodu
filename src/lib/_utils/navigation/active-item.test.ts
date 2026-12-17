@@ -52,9 +52,9 @@ describe('findActiveItem', () => {
         expect(findActiveItem([item('Comercial', '/comercial')], '/comercialx')).toBeUndefined();
     });
 
-    it('/config/usuarios/arquivadas acende Usuários e acessos', () => {
+    it('qualquer tela de /config acende Configurações', () => {
         expect(findActiveItem(SETTINGS_SECTION.items, '/config/usuarios/arquivadas')?.title).toBe(
-            'Usuários e acessos',
+            'Configurações',
         );
     });
 });

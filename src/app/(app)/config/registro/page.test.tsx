@@ -52,16 +52,19 @@ describe('Tela Registro do sistema', () => {
     });
 
     it('RF-023: proprietário vê as duas abas e a de acessos por padrão', async () => {
-        requireRoles.mockResolvedValue({ roles: ['owner'] });
+        requireRoles.mockResolvedValue({
+            roles: ['owner'],
+            workspace: { id: 'w1', name: 'Agência' },
+        });
         apiFetch.mockResolvedValue([access(), access({ id: 'a2', profile: null, ipPrefix: null })]);
         await renderPage();
         expect(requireRoles).toHaveBeenCalledWith('owner', 'strategy');
         expect(apiFetch).toHaveBeenCalledWith('/audit/accesses', expect.anything());
         expect(screen.getByRole('heading', { name: 'Registro do sistema' })).toBeTruthy();
-        expect(screen.getByRole('link', { name: 'Acessos' }).getAttribute('href')).toBe(
+        expect(screen.getByRole('link', { name: /^Acessos/ }).getAttribute('href')).toBe(
             '/config/registro?aba=acessos',
         );
-        expect(screen.getByRole('link', { name: 'Alterações' }).getAttribute('href')).toBe(
+        expect(screen.getByRole('link', { name: /^Alterações/ }).getAttribute('href')).toBe(
             '/config/registro?aba=alteracoes',
         );
         expect(
@@ -72,17 +75,23 @@ describe('Tela Registro do sistema', () => {
     });
 
     it('RF-023: strategy vê só a aba de acessos, mesmo pedindo alterações', async () => {
-        requireRoles.mockResolvedValue({ roles: ['strategy'] });
+        requireRoles.mockResolvedValue({
+            roles: ['strategy'],
+            workspace: { id: 'w1', name: 'Agência' },
+        });
         apiFetch.mockResolvedValue([]);
         await renderPage('alteracoes');
-        expect(screen.queryByRole('link', { name: 'Alterações' })).toBeNull();
+        expect(screen.queryByRole('link', { name: /^Alterações/ })).toBeNull();
         expect(apiFetch).toHaveBeenCalledTimes(1);
         expect(apiFetch).toHaveBeenCalledWith('/audit/accesses', expect.anything());
         expect(screen.getByText('Nada registrado ainda.')).toBeTruthy();
     });
 
     it('RF-025: proprietário vê as alterações em português e sem as só de ruído', async () => {
-        requireRoles.mockResolvedValue({ roles: ['owner'] });
+        requireRoles.mockResolvedValue({
+            roles: ['owner'],
+            workspace: { id: 'w1', name: 'Agência' },
+        });
         apiFetch.mockResolvedValue([
             change('c1'),
             change('c2', { actor: null, action: 'insert', before: null, after: { name: 'Caio' } }),
@@ -97,7 +106,10 @@ describe('Tela Registro do sistema', () => {
     });
 
     it('lista vazia mostra o aviso', async () => {
-        requireRoles.mockResolvedValue({ roles: ['owner'] });
+        requireRoles.mockResolvedValue({
+            roles: ['owner'],
+            workspace: { id: 'w1', name: 'Agência' },
+        });
         apiFetch.mockResolvedValue([]);
         await renderPage('alteracoes');
         expect(screen.getByText('Nada registrado ainda.')).toBeTruthy();
@@ -112,11 +124,14 @@ describe('Tela Registro do sistema', () => {
     });
 
     it('aba desconhecida cai nos acessos', async () => {
-        requireRoles.mockResolvedValue({ roles: ['owner'] });
+        requireRoles.mockResolvedValue({
+            roles: ['owner'],
+            workspace: { id: 'w1', name: 'Agência' },
+        });
         apiFetch.mockResolvedValue([]);
         await renderPage('qualquer');
         expect(apiFetch).toHaveBeenCalledWith('/audit/accesses', expect.anything());
-        expect(screen.getByRole('link', { name: 'Acessos' }).getAttribute('aria-current')).toBe(
+        expect(screen.getByRole('link', { name: /^Acessos/ }).getAttribute('aria-current')).toBe(
             'page',
         );
     });
