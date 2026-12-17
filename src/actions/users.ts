@@ -9,87 +9,34 @@
 import { isUuid } from '@/lib/_utils/is-uuid';
 import { productRole } from '@/lib/_utils/product-role';
 import { WORKSPACE_FIELD } from '@/lib/_utils/workspace-field';
+import {
+    type ActionState,
+    echo,
+    formText,
+    failure as sharedFailure,
+    staleCompany,
+} from '@/lib/actions/action-state';
 import { apiFetch, apiSend } from '@/lib/api/client';
-import { ApiError } from '@/lib/api/errors';
 import { type Role, roleSchema } from '@/lib/api/schemas/me';
 import { userSchema, usersSchema } from '@/lib/api/schemas/users';
 import { accessManagement, type MemberChange } from '@/lib/auth/access-management';
 import { accessToken } from '@/lib/auth/current-session';
-import { requireRoles } from '@/lib/auth/require-roles';
 import { revalidatePath } from 'next/cache';
-import { redirect, unstable_rethrow } from 'next/navigation';
+import { redirect } from 'next/navigation';
 import { z } from 'zod';
 
 /** Resultado de uma ação de usuários: sucesso, ou mensagem e erros por campo. */
-export type UserActionState =
-    | { ok: true; message?: string }
-    | {
-          ok: false;
-          message: string;
-          fieldErrors?: Record<string, string[]>;
-          /** O que foi enviado (campo a campo), para o formulário manter as marcações. */
-          values?: Record<string, string[]>;
-      };
+export type UserActionState = ActionState;
 
-const text = (form: FormData, key: string) => {
-    const value = form.get(key);
-    return typeof value === 'string' ? value : '';
-};
-
-/** Os valores de texto enviados, por campo; ficam no estado de erro para o formulário não perdê-los. */
-function echo(form: FormData): Record<string, string[]> {
-    const values: Record<string, string[]> = {};
-    for (const [key, value] of form.entries()) {
-        if (typeof value === 'string') (values[key] ??= []).push(value);
-    }
-    return values;
-}
-
-/** Converte uma falha da API em estado da ação; erro inesperado vira mensagem genérica. */
-function failure(error: unknown, context: string, form?: FormData): UserActionState {
-    // `redirect()` (sessão encerrada, 401) e `notFound()` lançam: precisam seguir até o Next.
-    unstable_rethrow(error);
-    const values = form ? { values: echo(form) } : {};
-    // Resposta fora do contrato traz o caminho da API na mensagem: não vai para a tela.
-    if (error instanceof ApiError && error.code !== 'INVALID_RESPONSE') {
-        // O domínio não manda `errors` neste caso; o nome inválido é mostrado junto do campo.
-        const fieldErrors =
-            error.code === 'PROFILE_NAME_INVALID'
-                ? { name: [error.message] }
-                : Object.keys(error.fieldErrors).length > 0
-                  ? error.fieldErrors
-                  : undefined;
-        return {
-            ok: false,
-            message: error.message,
-            ...(fieldErrors ? { fieldErrors } : {}),
-            ...values,
-        };
-    }
-    console.error(`Falha ao ${context}: ${error instanceof Error ? error.name : typeof error}`);
-    return { ok: false, message: 'Não foi possível concluir esta operação.', ...values };
-}
+/** Em `PROFILE_NAME_INVALID` o domínio não manda `errors`: o nome inválido é mostrado junto do campo. */
+const failure = (error: unknown, context: string, form?: FormData) =>
+    sharedFailure(error, context, form, { PROFILE_NAME_INVALID: 'name' });
 
 const NOT_FOUND: UserActionState = { ok: false, message: 'Pessoa não encontrada.' };
 const LIST_PATH = '/config/usuarios';
 const ARCHIVED_PATH = '/config/usuarios/arquivadas';
 
 const INVITATION_NOT_FOUND: UserActionState = { ok: false, message: 'Convite não encontrado.' };
-
-const COMPANY_CHANGED: UserActionState = {
-    ok: false,
-    message: 'A empresa mudou. Recarregue a página.',
-};
-
-/**
- * Exige o papel de proprietário e recusa o envio feito numa página aberta em outra empresa: depois
- * de trocar de empresa, uma aba antiga mandaria o convite ou a mudança para a empresa nova.
- * `workspaceId` é a empresa da sessão quando a página foi montada.
- */
-async function staleCompany(workspaceId: string): Promise<UserActionState | null> {
-    const me = await requireRoles('owner');
-    return workspaceId === me.workspace.id ? null : COMPANY_CHANGED;
-}
 
 const inviteSchema = z.object({
     name: z
@@ -106,13 +53,13 @@ export async function inviteUserAction(
     _previous: UserActionState | null,
     form: FormData,
 ): Promise<UserActionState> {
-    const workspaceId = text(form, WORKSPACE_FIELD);
+    const workspaceId = formText(form, WORKSPACE_FIELD);
     const stale = await staleCompany(workspaceId);
     if (stale) return stale;
     const parsed = inviteSchema.safeParse({
-        name: text(form, 'name'),
-        email: text(form, 'email'),
-        role: text(form, 'role'),
+        name: formText(form, 'name'),
+        email: formText(form, 'email'),
+        role: formText(form, 'role'),
     });
     if (!parsed.success) {
         return {
@@ -194,7 +141,7 @@ export async function updateUserAccessAction(
     _previous: UserActionState | null,
     form: FormData,
 ): Promise<UserActionState> {
-    const workspaceId = text(form, WORKSPACE_FIELD);
+    const workspaceId = formText(form, WORKSPACE_FIELD);
     const stale = await staleCompany(workspaceId);
     if (stale) return stale;
     if (!isUuid(id)) return NOT_FOUND;
@@ -291,7 +238,7 @@ export async function resendInvitationAction(
     _previous: UserActionState | null,
     form: FormData,
 ): Promise<UserActionState> {
-    const workspaceId = text(form, WORKSPACE_FIELD);
+    const workspaceId = formText(form, WORKSPACE_FIELD);
     const stale = await staleCompany(workspaceId);
     if (stale) return stale;
     if (!isUuid(id)) return INVITATION_NOT_FOUND;
@@ -316,7 +263,7 @@ export async function cancelInvitationAction(
     _previous: UserActionState | null,
     form: FormData,
 ): Promise<UserActionState> {
-    const workspaceId = text(form, WORKSPACE_FIELD);
+    const workspaceId = formText(form, WORKSPACE_FIELD);
     const stale = await staleCompany(workspaceId);
     if (stale) return stale;
     if (!isUuid(id)) return INVITATION_NOT_FOUND;

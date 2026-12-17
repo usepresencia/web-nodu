@@ -1,5 +1,5 @@
 /**
- * Testes da formatação de data do registro.
+ * Testes da formatação de data e hora.
  *
  * @module format-date.test
  * @author presencia.com.br

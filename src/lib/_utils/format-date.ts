@@ -1,5 +1,5 @@
 /**
- * Formatação de data e hora do registro em pt-BR (horário de São Paulo).
+ * Formatação de data e hora em pt-BR (horário de São Paulo).
  *
  * @module format-date
  * @author presencia.com.br

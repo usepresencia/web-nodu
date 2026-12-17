@@ -5,7 +5,7 @@
  * @author presencia.com.br
  */
 import { describe, expect, it } from 'vitest';
-import { settingsSchema, type Settings } from './settings';
+import { savedSettingSchema, settingsSchema, type Settings } from './settings';
 
 const settings: Settings = {
     brand: { value: { agency: 'Presencia', contact: '' }, version: 0 },
@@ -30,5 +30,15 @@ describe('settingsSchema', () => {
             settingsSchema.safeParse({ ...settings, brand: { value: settings.brand.value } })
                 .success,
         ).toBe(false);
+    });
+});
+
+describe('savedSettingSchema', () => {
+    it('aceita a resposta de PUT /config/:key', () => {
+        expect(savedSettingSchema.parse({ value: { agency: 'A' }, version: 4 }).version).toBe(4);
+    });
+
+    it('recusa resposta sem a versão', () => {
+        expect(savedSettingSchema.safeParse({ value: 1 }).success).toBe(false);
     });
 });

@@ -1,0 +1,124 @@
+/**
+ * Testes da ação que grava a marca e o checklist da empresa.
+ *
+ * @module settings.test
+ * @author presencia.com.br
+ */
+import { ApiError } from '@/lib/api/errors';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+const requireRoles = vi.fn();
+const apiSend = vi.fn();
+const revalidatePath = vi.fn();
+vi.mock('server-only', () => ({}));
+vi.mock('@/lib/auth/require-roles', () => ({ requireRoles }));
+vi.mock('@/lib/api/client', () => ({ apiSend }));
+vi.mock('next/cache', () => ({ revalidatePath }));
+
+const { saveSetting } = await import('./settings');
+
+const WS = '0b8f9a3e-5c1d-4e2f-9a6b-7c8d9e0f1a2b';
+const STALE_WS = '7d2e4c6a-1b3f-4a5c-8e9d-0f1a2b3c4d5e';
+const CONFLICT = 'Alguém alterou isto enquanto você editava. Recarregue para ver a versão atual.';
+
+const form = (fields: Record<string, string>) => {
+    const data = new FormData();
+    Object.entries({ workspaceId: WS, version: '3', ...fields }).forEach(([key, value]) =>
+        data.set(key, value),
+    );
+    return data;
+};
+const brandForm = (overrides: Record<string, string> = {}) =>
+    form({ key: 'brand', agency: '  Clínica Aurora ', contact: 'aurora@x.com', ...overrides });
+const checklistForm = (overrides: Record<string, string> = {}) =>
+    form({ key: 'publication_checklist', text: 'ssl | SSL ativo\nPixel', ...overrides });
+
+beforeEach(() => {
+    vi.clearAllMocks();
+    requireRoles.mockResolvedValue({ workspace: { id: WS, name: 'Agência' } });
+    apiSend.mockResolvedValue({ value: {}, version: 4 });
+});
+
+describe('saveSetting', () => {
+    it('grava a marca aparada, com a versão lida, e avisa o sucesso', async () => {
+        expect(await saveSetting(null, brandForm())).toEqual({
+            ok: true,
+            message: 'Alterações salvas.',
+        });
+        expect(requireRoles).toHaveBeenCalledWith('owner');
+        expect(apiSend).toHaveBeenCalledWith('/config/brand', expect.anything(), {
+            method: 'PUT',
+            body: { value: { agency: 'Clínica Aurora', contact: 'aurora@x.com' }, version: 3 },
+        });
+        expect(revalidatePath).toHaveBeenCalledWith('/', 'layout');
+    });
+
+    it('grava o checklist como texto, sem converter, e atualiza a tela do checklist', async () => {
+        await saveSetting(null, checklistForm());
+        expect(apiSend).toHaveBeenCalledWith('/config/publication_checklist', expect.anything(), {
+            method: 'PUT',
+            body: { text: 'ssl | SSL ativo\nPixel', version: 3 },
+        });
+        expect(revalidatePath).toHaveBeenCalledWith('/config/checklist');
+    });
+
+    it('marca inválida mostra o erro no campo, sem chamar a API, e devolve o digitado', async () => {
+        const state = await saveSetting(null, brandForm({ agency: 'A', contact: 'x'.repeat(61) }));
+        expect(state).toMatchObject({
+            ok: false,
+            fieldErrors: {
+                agency: ['O nome da agência precisa ter de 2 a 60 caracteres.'],
+                contact: ['O contato pode ter até 60 caracteres.'],
+            },
+            values: { agency: ['A'] },
+        });
+        expect(apiSend).not.toHaveBeenCalled();
+    });
+
+    it('o erro do parser do checklist fica junto do campo de texto, com o texto digitado', async () => {
+        apiSend.mockRejectedValue(
+            new ApiError(422, 'SETTING_INVALID', 'Item repetido: "dominio".'),
+        );
+        const state = await saveSetting(null, checklistForm({ text: 'Domínio\ndominio' }));
+        expect(state).toMatchObject({
+            ok: false,
+            message: 'Item repetido: "dominio".',
+            fieldErrors: { text: ['Item repetido: "dominio".'] },
+            values: { text: ['Domínio\ndominio'] },
+        });
+    });
+
+    it('conflito de versão devolve o aviso da API e não revalida a tela', async () => {
+        apiSend.mockRejectedValue(new ApiError(409, 'CONFLICT', CONFLICT));
+        expect(await saveSetting(null, brandForm())).toMatchObject({
+            ok: false,
+            message: CONFLICT,
+        });
+        expect(revalidatePath).not.toHaveBeenCalled();
+    });
+
+    it('empresa trocada em outra aba é recusada sem gravar', async () => {
+        expect(await saveSetting(null, brandForm({ workspaceId: STALE_WS }))).toEqual({
+            ok: false,
+            message: 'A empresa mudou. Recarregue a página.',
+        });
+        expect(apiSend).not.toHaveBeenCalled();
+    });
+
+    it('chave desconhecida e versão inválida são recusadas sem chamar a API', async () => {
+        expect(await saveSetting(null, brandForm({ key: 'business_hours' }))).toMatchObject({
+            ok: false,
+        });
+        expect(await saveSetting(null, brandForm({ version: '-1' }))).toMatchObject({ ok: false });
+        expect(apiSend).not.toHaveBeenCalled();
+    });
+
+    it('falha inesperada vira mensagem genérica', async () => {
+        vi.spyOn(console, 'error').mockImplementation(() => undefined);
+        apiSend.mockRejectedValue(new Error('boom'));
+        expect(await saveSetting(null, brandForm())).toMatchObject({
+            ok: false,
+            message: 'Não foi possível concluir esta operação.',
+        });
+    });
+});

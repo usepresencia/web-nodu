@@ -8,8 +8,8 @@
 
 import { cancelInvitationAction, resendInvitationAction } from '@/actions/users';
 import { Button } from '@/lib/_components/ui/button';
+import { WorkspaceField } from '@/lib/_components/workspace-field';
 import { useActionState, useState } from 'react';
-import { WorkspaceField } from './workspace-field';
 
 /** Um convite como a tela o mostra: o papel já vem com o rótulo e a validade já vem em texto. */
 export type PendingInvitation = {

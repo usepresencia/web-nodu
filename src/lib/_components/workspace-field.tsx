@@ -1,5 +1,5 @@
 /**
- * Campo oculto com a empresa da página nos formulários de usuários.
+ * Campo oculto com a empresa da página nos formulários de escrita.
  *
  * @module workspace-field
  * @author presencia.com.br
