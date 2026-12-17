@@ -78,6 +78,7 @@ describe('Tela de usuários e acessos', () => {
 
     afterEach(() => {
         cleanup();
+        vi.restoreAllMocks();
         vi.clearAllMocks();
         vi.useRealTimers();
     });
@@ -200,7 +201,6 @@ describe('Tela de usuários e acessos', () => {
             route: '/config/usuarios',
             correlationId: 'corr-usuarios',
         });
-        error.mockRestore();
         expect(screen.getByText('Ana')).toBeTruthy();
         const section = within(screen.getByRole('region', { name: 'Convites pendentes' }));
         expect(section.getByRole('alert').textContent).toBe(

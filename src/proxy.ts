@@ -21,10 +21,8 @@ import { CORRELATION_HEADER } from '@/lib/correlation';
 import { clientIp } from '@/lib/security/client-ip';
 import { hitRateLimit } from '@/lib/security/rate-limit';
 import { securityHeaders } from '@/lib/security/security-headers';
-import {
-    TOO_MANY_REQUESTS_MESSAGE,
-    tooManyRequestsHtml,
-} from '@/lib/security/too-many-requests-page';
+import { TOO_MANY_REQUESTS_MESSAGE } from '@/lib/security/too-many-requests';
+import { tooManyRequestsHtml } from '@/lib/security/too-many-requests-page';
 import { NextResponse, type NextRequest } from 'next/server';
 
 const PUBLIC_PREFIXES = [

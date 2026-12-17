@@ -8,7 +8,7 @@
 
 import { NoticePage } from '@/lib/_components/notice-page';
 import { logError } from '@/lib/log';
-import { TOO_MANY_REQUESTS_MESSAGE } from '@/lib/security/too-many-requests-page';
+import { TOO_MANY_REQUESTS_MESSAGE } from '@/lib/security/too-many-requests';
 import { useEffect } from 'react';
 
 /** Mostra a mensagem padrão de falha e oferece tentar carregar a página de novo. */

@@ -5,8 +5,7 @@
  * @author presencia.com.br
  */
 
-/** Mensagem do 429, igual no JSON e na página. */
-export const TOO_MANY_REQUESTS_MESSAGE = 'Muitas tentativas. Aguarde um pouco e tente de novo.';
+import { TOO_MANY_REQUESTS_MESSAGE } from './too-many-requests';
 
 /** HTML mínimo, sem script; o estilo vai num `<style>` com o nonce do pedido (a CSP bloqueia estilo inline sem ele). */
 export function tooManyRequestsHtml(nonce: string): string {
