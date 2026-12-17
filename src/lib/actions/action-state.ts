@@ -51,10 +51,8 @@ export function failure(
     form?: FormData,
     fieldOf: Readonly<Record<string, string>> = {},
 ): ActionState {
-    // `redirect()` (sessão encerrada, 401) e `notFound()` lançam: precisam seguir até o Next.
     unstable_rethrow(error);
     const values = form ? { values: echo(form) } : {};
-    // Resposta fora do contrato traz o caminho da API na mensagem: não vai para a tela.
     if (error instanceof ApiError && error.code !== 'INVALID_RESPONSE') {
         const field = fieldOf[error.code];
         const fieldErrors = field

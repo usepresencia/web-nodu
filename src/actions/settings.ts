@@ -69,8 +69,10 @@ function payload(
             values: echo(form),
         };
     }
-    // A marca aparece na barra de todas as telas.
-    return { body: { value: parsed.data, version }, refresh: () => revalidatePath('/', 'layout') };
+    return {
+        body: { value: parsed.data, version },
+        refresh: () => revalidatePath('/config/empresa'),
+    };
 }
 
 /**

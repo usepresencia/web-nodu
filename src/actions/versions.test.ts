@@ -50,7 +50,7 @@ describe('restoreVersion', () => {
             expect.anything(),
             { method: 'POST', body: { version: 4 } },
         );
-        expect(revalidatePath).toHaveBeenCalledWith('/', 'layout');
+        expect(revalidatePath).toHaveBeenCalledWith('/config', 'layout');
     });
 
     it('restaura a versão 0 (padrão)', async () => {

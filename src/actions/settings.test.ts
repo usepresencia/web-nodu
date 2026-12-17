@@ -52,7 +52,7 @@ describe('saveSetting', () => {
             method: 'PUT',
             body: { value: { agency: 'Clínica Aurora', contact: 'aurora@x.com' }, version: 3 },
         });
-        expect(revalidatePath).toHaveBeenCalledWith('/', 'layout');
+        expect(revalidatePath).toHaveBeenCalledWith('/config/empresa');
     });
 
     it('grava o checklist como texto, sem converter, e atualiza a tela do checklist', async () => {

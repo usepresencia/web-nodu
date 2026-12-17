@@ -42,7 +42,6 @@ export async function restoreVersion(
     } catch (error) {
         return failure(error, 'restaurar versão');
     }
-    // O valor restaurado pode ser a marca, que aparece na barra de todas as telas.
-    revalidatePath('/', 'layout');
+    revalidatePath('/config', 'layout');
     return { ok: true, message: 'Versão restaurada.' };
 }
