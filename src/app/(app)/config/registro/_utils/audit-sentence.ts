@@ -57,11 +57,46 @@ const show = (value: unknown): string =>
             ? 'preenchido'
             : String(value).slice(0, 60);
 
+const MAX_TEXT = 60;
+
+/** Os nomes inteiros que cabem em 60 caracteres, mais "e mais N" para os que ficaram de fora. */
+function wholeNames(names: readonly string[]): string {
+    if (names.length === 0) return 'vazio';
+    const shown: string[] = [];
+    let length = 0;
+    for (const name of names) {
+        const next = length + (shown.length ? 2 : 0) + name.length;
+        if (shown.length > 0 && next > MAX_TEXT) break;
+        shown.push(name);
+        length = next;
+    }
+    const rest = names.length - shown.length;
+    return rest > 0 ? `${shown.join(', ')}, e mais ${rest}` : shown.join(', ');
+}
+
+const namesOf = (list: readonly unknown[]): string[] =>
+    list.map(item => String((isRecord(item) ? item.name : item) ?? ''));
+
+/** O valor de uma configuração em texto: os campos rotulados, ou os nomes dos itens da lista. */
+function showSetting(value: object): string {
+    return Array.isArray(value)
+        ? wholeNames(namesOf(value))
+        : Object.entries(value)
+              .map(([key, field]) => `${FIELD_LABELS[key] ?? key}: ${show(field)}`)
+              .join(', ');
+}
+
 const LOCAL_DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
 /** Campos cujo valor tem forma própria de aparecer. */
 const FORMATS: Record<string, (value: unknown) => string> = {
     priceCents: value => (typeof value === 'number' ? toReal(value) : 'sem preço'),
-    value: value => (value === null || value === undefined ? 'padrão' : show(value)),
+    value: value =>
+        value === null || value === undefined
+            ? 'padrão'
+            : typeof value === 'object'
+              ? showSetting(value)
+              : show(value),
+    items: value => wholeNames(value as string[]),
     date: value => String(value).replace(LOCAL_DATE, '$3/$2/$1'),
     unit: value => UNIT_LABELS[value as DeadlineUnit] ?? show(value),
     role: value => ROLE_LABELS[value as Role] ?? show(value),
@@ -74,8 +109,7 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 function spreadValue(row: Record<string, unknown>): Record<string, unknown> {
     const { value, ...rest } = row;
     if (isRecord(value)) return { ...rest, ...value };
-    const names = (value as unknown[]).map(item => (isRecord(item) ? item.name : item));
-    return { ...rest, items: names.join(', ') };
+    return { ...rest, items: namesOf(value as unknown[]) };
 }
 
 /** Os dois lados de uma configuração com valor, abertos em campos; sem valor num dos lados, como vieram. */

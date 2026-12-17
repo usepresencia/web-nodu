@@ -173,7 +173,7 @@ describe('Tradução das alterações do registro', () => {
                 }),
             ).toEqual({
                 sentence: 'alterou a configuração “identidade”',
-                detail: 'valor: alterado → padrão',
+                detail: 'valor: agência: Aurora, contato: vazio → padrão',
             });
             expect(
                 auditSentence({
@@ -225,6 +225,47 @@ describe('Tradução das alterações do registro', () => {
                     ],
                 ),
             ).toBe('itens: Briefing → Briefing, Arte');
+        });
+
+        it('checklist longo mostra os itens inteiros que cabem e "e mais N"', () => {
+            const items = ['a'.repeat(25), 'b'.repeat(25), 'c'.repeat(25)].map((name, i) => ({
+                id: String(i),
+                name,
+            }));
+            const detail = auditSentence({
+                entity: 'config',
+                action: 'update',
+                before: { key: 'publication_checklist', value: [{ id: 'x', name: 'Antes' }] },
+                after: { key: 'publication_checklist', value: items },
+            })?.detail;
+            expect(detail).toBe(`itens: Antes → ${'a'.repeat(25)}, ${'b'.repeat(25)}, e mais 1`);
+        });
+
+        it.each([
+            [
+                'brand',
+                { agency: 'Aurora', contact: 'a@x.com' },
+                'agência: Aurora, contato: a@x.com',
+            ],
+            ['business_hours', { start: '09:00', end: '18:00' }, 'início: 09:00, fim: 18:00'],
+            [
+                'publication_checklist',
+                [
+                    { id: 'a', name: 'Briefing' },
+                    { id: 'b', name: 'Arte' },
+                ],
+                'Briefing, Arte',
+            ],
+        ])('%s: do padrão para o valor e de volta mostra o valor gravado', (key, value, text) => {
+            const detail = (before: unknown, after: unknown) =>
+                auditSentence({
+                    entity: 'config',
+                    action: 'update',
+                    before: { key, value: before },
+                    after: { key, value: after },
+                })?.detail;
+            expect(detail(null, value)).toBe(`valor: padrão → ${text}`);
+            expect(detail(value, null)).toBe(`valor: ${text} → padrão`);
         });
 
         it('rótulos dos campos evento e código', () => {
