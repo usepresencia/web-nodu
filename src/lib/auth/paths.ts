@@ -23,9 +23,6 @@ export const ACCESS_DENIED_PATH = '/acesso-negado';
 /** Página de falha no login ou na saída. */
 export const ACCESS_ERROR_PATH = '/erro-de-acesso';
 
-/** Cabeçalho em que o proxy informa ao servidor o caminho da página pedida. */
-export const REQUEST_PATH_HEADER = 'x-nodu-path';
-
 const withQuery = (path: string, query: Record<string, string | undefined>) => {
     const entries = Object.entries(query).filter(
         (entry): entry is [string, string] => typeof entry[1] === 'string' && entry[1] !== '',
@@ -49,9 +46,6 @@ export const loginPath = (returnTo?: string) => withQuery(LOGIN_PATH, { returnTo
 /** Rota de login numa empresa, levando o caminho de volta. */
 export const tenantLoginPath = (tenant: string, returnTo?: string) =>
     withQuery(LOGIN_PATH, { empresa: tenant, returnTo });
-
-/** Página de sessão encerrada levando o caminho de volta. */
-export const sessionEndedPath = (returnTo?: string) => withQuery(SESSION_ENDED_PATH, { returnTo });
 
 /** Página de erro de acesso pelo motivo. */
 export const accessErrorPath = (motivo: 'login' | 'indisponivel' | 'saida') =>

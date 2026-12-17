@@ -79,9 +79,8 @@ describe('proxy', () => {
         expect(response.headers.get('location')).toBeNull();
     });
 
-    it('com o cookie de sessão a página segue e recebe o caminho pedido', () => {
+    it('com o cookie de sessão a página segue', () => {
         const response = visit('/inicio?aba=1', true);
         expect(response.headers.get('location')).toBeNull();
-        expect(response.headers.get('x-middleware-request-x-nodu-path')).toBe('/inicio?aba=1');
     });
 });

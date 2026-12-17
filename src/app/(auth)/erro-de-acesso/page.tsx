@@ -4,13 +4,15 @@
  * @module page
  * @author presencia.com.br
  */
+import { logoutAction } from '@/actions/session';
 import { NoticePage, type NoticePageProps } from '@/lib/_components/notice-page';
-import { HOME_PATH, LOGIN_PATH } from '@/lib/auth/paths';
+import { HOME_PATH } from '@/lib/auth/paths';
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = { title: 'Erro de acesso' };
 
-const RETRY_LOGIN = { href: LOGIN_PATH, label: 'Entrar de novo' };
+/** Entrar de novo pela saída completa, sem cookie nem token da tentativa anterior. */
+const RETRY_LOGIN = { submit: logoutAction, label: 'Entrar de novo' };
 
 const INVALID_LOGIN: NoticePageProps = {
     title: 'Não foi possível entrar',

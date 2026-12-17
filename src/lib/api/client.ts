@@ -5,7 +5,8 @@
  * @author presencia.com.br
  */
 import { serverEnv } from '@/config/env.server';
-import { accessToken, sessionEndedFromHere } from '@/lib/auth/current-session';
+import { accessToken } from '@/lib/auth/current-session';
+import { SESSION_ENDED_PATH } from '@/lib/auth/paths';
 import { redirect } from 'next/navigation';
 import 'server-only';
 import type { z } from 'zod';
@@ -74,7 +75,7 @@ async function call<S extends z.ZodType>(
 ): Promise<z.infer<S>> {
     const response = await requestApi(path, await accessToken(), init);
 
-    if (response.status === 401) redirect(await sessionEndedFromHere());
+    if (response.status === 401) redirect(SESSION_ENDED_PATH);
     if (!response.ok) throw await toApiError(response);
 
     const text = response.status === 204 ? '' : await response.text();

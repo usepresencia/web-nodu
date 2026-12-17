@@ -11,7 +11,6 @@ import {
     HOME_PATH,
     LOGIN_PATH,
     loginPath,
-    REQUEST_PATH_HEADER,
     safeReturnTo,
     SESSION_ENDED_PATH,
     tenantLoginPath,
@@ -47,21 +46,16 @@ function loginFor(request: NextRequest): string {
 
 /**
  * Checagem otimista de sessão (só a presença do cookie); quem autoriza é a api-nodu.
- * Grava o caminho pedido no cabeçalho `x-nodu-path` para as páginas do servidor.
  */
 export function proxy(request: NextRequest) {
-    const { pathname, search } = request.nextUrl;
-    const requested = pathname + search;
+    const { pathname } = request.nextUrl;
     if (!isPublic(pathname)) {
         const { APP_URL, AUTH_CLIENT_ID } = serverEnv();
         if (!request.cookies.get(sessionCookieName(APP_URL, AUTH_CLIENT_ID))) {
             return NextResponse.redirect(new URL(loginFor(request), APP_URL));
         }
     }
-
-    const headers = new Headers(request.headers);
-    headers.set(REQUEST_PATH_HEADER, requested);
-    return NextResponse.next({ request: { headers } });
+    return NextResponse.next();
 }
 
 export const config = {

@@ -6,27 +6,19 @@
  * @vitest-environment jsdom
  */
 import { cleanup, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
-import SessionEndedPage from './page';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
-const renderWith = async (returnTo?: string) =>
-    render(await SessionEndedPage({ searchParams: Promise.resolve({ returnTo }) }));
+vi.mock('@/actions/session', () => ({ logoutAction: vi.fn() }));
+
+const { default: SessionEndedPage } = await import('./page');
 
 describe('Página de sessão encerrada', () => {
     afterEach(cleanup);
 
-    it('leva ao login com o caminho de volta', async () => {
-        await renderWith('/operacional');
+    it('entra de novo por uma saída completa, sem link direto para o login', async () => {
+        render(await SessionEndedPage());
         expect(screen.getByRole('heading', { name: 'Sua sessão terminou' })).toBeTruthy();
-        expect(screen.getByRole('link', { name: 'Entrar de novo' }).getAttribute('href')).toBe(
-            '/api/auth/login?returnTo=%2Foperacional',
-        );
-    });
-
-    it('descarta caminho de volta externo', async () => {
-        await renderWith('//exemplo.com');
-        expect(screen.getByRole('link', { name: 'Entrar de novo' }).getAttribute('href')).toBe(
-            '/api/auth/login',
-        );
+        expect(screen.getByRole('button', { name: 'Entrar de novo' })).toBeTruthy();
+        expect(screen.queryByRole('link')).toBeNull();
     });
 });

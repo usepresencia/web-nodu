@@ -10,7 +10,6 @@ import {
     authProductsUrl,
     loginPath,
     safeReturnTo,
-    sessionEndedPath,
     tenantLoginPath,
 } from './paths';
 
@@ -28,10 +27,6 @@ describe('paths', () => {
         expect(tenantLoginPath(id, '/inicio')).toBe(
             `/api/auth/login?empresa=${id}&returnTo=%2Finicio`,
         );
-    });
-
-    it('monta a página de sessão encerrada com o caminho de volta', () => {
-        expect(sessionEndedPath('/inicio')).toBe('/sessao-expirada?returnTo=%2Finicio');
     });
 
     it('monta a página de erro de acesso pelo motivo', () => {

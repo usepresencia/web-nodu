@@ -6,18 +6,13 @@
  */
 import { ApiError } from '@/lib/api/errors';
 import { WebAuthError } from '@usepresencia/auth/web';
-import { cookies, headers } from 'next/headers';
+import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import 'server-only';
-import { REQUEST_PATH_HEADER, sessionEndedPath } from './paths';
+import { SESSION_ENDED_PATH } from './paths';
 import { webAuth } from './web-auth';
 
 const UNAVAILABLE = 'O login está indisponível no momento. Tente novamente.';
-
-/** Página de sessão encerrada levando o caminho em que a pessoa estava. */
-export async function sessionEndedFromHere(): Promise<string> {
-    return sessionEndedPath((await headers()).get(REQUEST_PATH_HEADER) ?? undefined);
-}
 
 /**
  * Entrega um access token válido da sessão; sem sessão leva à página de sessão encerrada.
@@ -35,5 +30,5 @@ export async function accessToken(): Promise<string> {
             throw new ApiError(503, 'AUTH_UNAVAILABLE', UNAVAILABLE);
         }
     }
-    redirect(await sessionEndedFromHere());
+    redirect(SESSION_ENDED_PATH);
 }

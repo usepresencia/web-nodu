@@ -17,7 +17,6 @@ vi.mock('@/config/env.server', () => ({
 }));
 vi.mock('@/lib/auth/current-session', () => ({
     accessToken: async () => 'tok',
-    sessionEndedFromHere: async () => '/sessao-expirada?returnTo=%2Finicio',
 }));
 
 const { apiFetch, apiSend } = await import('./client');
@@ -47,9 +46,7 @@ describe('apiFetch', () => {
 
     it('401 leva à página de sessão encerrada', async () => {
         fetchMock.mockResolvedValue(reply(401, { code: 'UNAUTHORIZED' }));
-        await expect(apiFetch('/me', z.unknown())).rejects.toThrow(
-            'REDIRECT:/sessao-expirada?returnTo=%2Finicio',
-        );
+        await expect(apiFetch('/me', z.unknown())).rejects.toThrow('REDIRECT:/sessao-expirada');
     });
 
     it('erro da API vira ApiError com código e mensagem', async () => {
@@ -118,7 +115,7 @@ describe('apiSend', () => {
     it('401 leva à página de sessão encerrada', async () => {
         fetchMock.mockResolvedValue(reply(401, { code: 'UNAUTHORIZED' }));
         await expect(apiSend('/users', z.unknown(), { method: 'POST' })).rejects.toThrow(
-            'REDIRECT:/sessao-expirada?returnTo=%2Finicio',
+            'REDIRECT:/sessao-expirada',
         );
     });
 

@@ -15,7 +15,6 @@ vi.mock('server-only', () => ({}));
 vi.mock('next/navigation', () => ({ redirect }));
 vi.mock('next/headers', () => ({
     cookies: async () => ({ get: () => ({ value: 'sid' }) }),
-    headers: async () => new Headers({ 'x-nodu-path': '/operacional' }),
 }));
 vi.mock('./web-auth', () => ({
     webAuth: () => ({ getAccessToken, sessionCookieName: 'web-nodu-session' }),
@@ -34,11 +33,9 @@ describe('accessToken', () => {
         expect(getAccessToken).toHaveBeenCalledWith('sid');
     });
 
-    it('sessão encerrada leva à página de sessão expirada com o caminho atual', async () => {
+    it('sessão encerrada leva à página de sessão expirada', async () => {
         getAccessToken.mockRejectedValue(new WebAuthError('SESSION_ENDED'));
-        await expect(accessToken()).rejects.toThrow(
-            'REDIRECT:/sessao-expirada?returnTo=%2Foperacional',
-        );
+        await expect(accessToken()).rejects.toThrow('REDIRECT:/sessao-expirada');
     });
 
     it('login indisponível vira ApiError 503', async () => {
