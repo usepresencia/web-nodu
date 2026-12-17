@@ -12,11 +12,15 @@ import { cn } from '@/lib/_utils/cn';
 import { panelByKey, type PanelKey } from '@/lib/_utils/navigation/panels';
 import { ChevronDown } from 'lucide-react';
 import Link from 'next/link';
+import { DropdownPanel, dropdownItemClass } from './dropdown-panel';
 
 /** Painéis liberados e o atual. */
 type PanelSwitcherProps = { panels: readonly PanelKey[]; current: PanelKey | null };
 
-/** Painel atual com seta; abre a lista para ir aos outros. Só existe com mais de um painel. */
+/**
+ * Painel atual com seta; abre por cima da barra a lista dos outros, no mesmo painel flutuante do
+ * seletor de empresa. Só existe com mais de um painel.
+ */
 export function PanelSwitcher({ panels, current }: PanelSwitcherProps) {
     const { open } = useSidebar();
     const { expanded, listId, button, container, close, toggle, closeOnEscape } = useDropdown(open);
@@ -25,7 +29,7 @@ export function PanelSwitcher({ panels, current }: PanelSwitcherProps) {
 
     const { title, icon: Icon } = panelByKey(current);
     return (
-        <div ref={container} className="flex flex-col gap-1 pt-4" onKeyDown={closeOnEscape}>
+        <div ref={container} className="relative mt-4 flex flex-col" onKeyDown={closeOnEscape}>
             <button
                 ref={button}
                 type="button"
@@ -45,24 +49,32 @@ export function PanelSwitcher({ panels, current }: PanelSwitcherProps) {
                 )}
             </button>
             {expanded && (
-                <ul id={listId} className="flex flex-col gap-1">
+                <DropdownPanel id={listId} fullWidth>
                     {panels
                         .filter(key => key !== current)
                         .map(key => {
-                            const other = panelByKey(key);
+                            const { href, title: otherTitle, icon: OtherIcon } = panelByKey(key);
                             return (
                                 <li key={key}>
                                     <Link
-                                        href={other.href}
+                                        href={href}
                                         onClick={close}
-                                        className="hover:bg-sidebar-muted focus-visible:ring-ring block rounded-md px-2 py-1 pl-10 text-sm focus-visible:ring-2 focus-visible:outline-none"
+                                        className={cn(
+                                            dropdownItemClass,
+                                            'flex items-center gap-3 text-sm',
+                                        )}
                                     >
-                                        Ir para {other.title}
+                                        <OtherIcon
+                                            aria-hidden="true"
+                                            className="size-4 shrink-0"
+                                            strokeWidth={2}
+                                        />
+                                        <span className="truncate">Ir para {otherTitle}</span>
                                     </Link>
                                 </li>
                             );
                         })}
-                </ul>
+                </DropdownPanel>
             )}
         </div>
     );
