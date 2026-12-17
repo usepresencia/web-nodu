@@ -51,10 +51,10 @@ describe('BrandForm', () => {
         });
         renderForm();
         fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
-        const field = (await screen.findByLabelText('Nome da agência')) as HTMLInputElement;
         expect(
-            screen.getByText('O nome da agência precisa ter de 2 a 60 caracteres.'),
+            await screen.findByText('O nome da agência precisa ter de 2 a 60 caracteres.'),
         ).toBeTruthy();
+        const field = screen.getByLabelText('Nome da agência') as HTMLInputElement;
         expect(field.getAttribute('aria-invalid')).toBe('true');
         expect(field.value).toBe('A');
     });
