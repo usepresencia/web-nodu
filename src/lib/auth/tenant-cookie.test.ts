@@ -4,15 +4,31 @@
  * @module tenant-cookie.test
  * @author presencia.com.br
  */
-import { describe, expect, it } from 'vitest';
-import { TENANT_COOKIE, TENANT_COOKIE_OPTIONS, tenantId } from './tenant-cookie';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { TENANT_COOKIE, tenantCookieOptions, tenantId } from './tenant-cookie';
 
 const COMPANY = '0b8f9a3e-5c1d-4e2f-9a6b-7c8d9e0f1a2b';
 
 describe('tenant-cookie', () => {
-    it('o cookie se chama nodu-tenant, com as mesmas opções do nodu-panel', () => {
+    afterEach(() => {
+        vi.unstubAllEnvs();
+    });
+
+    it('o cookie se chama nodu-tenant, só do servidor, por um ano em todo o site', () => {
+        vi.stubEnv('NODE_ENV', 'development');
         expect(TENANT_COOKIE).toBe('nodu-tenant');
-        expect(TENANT_COOKIE_OPTIONS).toEqual({ path: '/', maxAge: 31536000, sameSite: 'lax' });
+        expect(tenantCookieOptions()).toEqual({
+            path: '/',
+            maxAge: 31536000,
+            sameSite: 'lax',
+            httpOnly: true,
+            secure: false,
+        });
+    });
+
+    it('em produção o cookie é secure', () => {
+        vi.stubEnv('NODE_ENV', 'production');
+        expect(tenantCookieOptions().secure).toBe(true);
     });
 
     it('só aceita UUID v4', () => {

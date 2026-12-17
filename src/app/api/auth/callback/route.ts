@@ -13,7 +13,7 @@ import {
     authProductsUrl,
     safeReturnTo,
 } from '@/lib/auth/paths';
-import { TENANT_COOKIE, TENANT_COOKIE_OPTIONS, tenantId } from '@/lib/auth/tenant-cookie';
+import { TENANT_COOKIE, tenantCookieOptions, tenantId } from '@/lib/auth/tenant-cookie';
 import { webAuth } from '@/lib/auth/web-auth';
 import { WebAuthError } from '@usepresencia/auth/web';
 import { NextResponse, type NextRequest } from 'next/server';
@@ -109,7 +109,7 @@ export async function GET(request: NextRequest) {
               : authProductsUrl(AUTH_ISSUER);
         const response = NextResponse.redirect(destination);
         cookies.forEach(({ name, value, options }) => response.cookies.set(name, value, options));
-        if (tenant) response.cookies.set(TENANT_COOKIE, tenant, TENANT_COOKIE_OPTIONS);
+        if (tenant) response.cookies.set(TENANT_COOKIE, tenant, tenantCookieOptions());
         return response;
     } catch (error) {
         return failure(

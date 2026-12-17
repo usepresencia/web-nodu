@@ -9,8 +9,15 @@ import { z } from 'zod';
 /** Cookie com a última empresa usada. */
 export const TENANT_COOKIE = 'nodu-tenant';
 
-/** Opções do cookie: as mesmas do `nodu-panel`, valendo por um ano em todo o site. */
-export const TENANT_COOKIE_OPTIONS = { path: '/', maxAge: 31536000, sameSite: 'lax' } as const;
+/** Opções do cookie: só do servidor, `secure` em produção, valendo por um ano em todo o site. */
+export const tenantCookieOptions = () =>
+    ({
+        path: '/',
+        maxAge: 31536000,
+        sameSite: 'lax',
+        httpOnly: true,
+        secure: process.env.NODE_ENV === 'production',
+    }) as const;
 
 const tenantSchema = z.uuid({ version: 'v4' });
 
