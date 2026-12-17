@@ -7,6 +7,7 @@
 'use client';
 
 import { NoticePage } from '@/lib/_components/notice-page';
+import { logError } from '@/lib/log';
 import { useEffect } from 'react';
 
 /** Mostra a mensagem padrão de falha e oferece tentar carregar a página de novo. */
@@ -19,7 +20,7 @@ export default function ErrorPage({
     retry: () => void;
 }) {
     useEffect(() => {
-        console.error(`Falha ao carregar a página: ${error.digest ?? error.name}`);
+        logError('Falha ao carregar a página', { digest: error.digest, error });
     }, [error]);
 
     return (

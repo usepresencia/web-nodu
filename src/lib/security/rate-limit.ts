@@ -4,6 +4,7 @@
  * @module rate-limit
  * @author presencia.com.br
  */
+import { logError } from '@/lib/log';
 import { redis } from '@/lib/redis';
 import 'server-only';
 
@@ -32,9 +33,7 @@ export async function hitRateLimit(
             ? { allowed: false, retryAfterSeconds: Math.max(1, ttl) }
             : { allowed: true, retryAfterSeconds: 0 };
     } catch (error) {
-        console.error(
-            `Limite de tentativas indisponível: ${error instanceof Error ? error.name : 'erro'}`,
-        );
+        logError('Limite de tentativas indisponível', { error });
         return { allowed: true, retryAfterSeconds: 0 };
     }
 }

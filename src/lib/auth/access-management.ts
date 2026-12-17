@@ -8,6 +8,7 @@ import { serverEnv } from '@/config/env.server';
 import { toApiError } from '@/lib/api/client';
 import { ApiError } from '@/lib/api/errors';
 import { memberSchema, membersSchema, sentInvitationSchema } from '@/lib/api/schemas/access';
+import { logError } from '@/lib/log';
 import 'server-only';
 import { z } from 'zod';
 
@@ -80,7 +81,7 @@ export function accessManagement(token: string, workspaceId: string) {
                 signal,
             });
         } catch (error) {
-            console.error(`Login central indisponível: ${(error as Error).name}`);
+            logError('Login central indisponível', { error });
             throw unavailable();
         }
         if (!response.ok) {

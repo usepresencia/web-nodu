@@ -6,6 +6,7 @@
  */
 import { ApiError } from '@/lib/api/errors';
 import { requireRoles } from '@/lib/auth/require-roles';
+import { logError } from '@/lib/log';
 import { unstable_rethrow } from 'next/navigation';
 
 /** Resultado de uma ação: sucesso, ou mensagem e erros por campo. */
@@ -67,7 +68,7 @@ export function failure(
             ...values,
         };
     }
-    console.error(`Falha ao ${context}: ${error instanceof Error ? error.name : typeof error}`);
+    logError(`Falha ao ${context}`, { error });
     return { ok: false, message: 'Não foi possível concluir esta operação.', ...values };
 }
 

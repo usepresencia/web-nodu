@@ -131,8 +131,17 @@ describe('failure', () => {
         expect(failure(invalid, 'salvar')).toEqual(generic);
         expect(failure(new TypeError('segredo'), 'salvar')).toEqual(generic);
         expect(failure('texto', 'salvar')).toEqual(generic);
-        expect(console.error).toHaveBeenCalledWith('Falha ao salvar: TypeError');
-        expect(console.error).toHaveBeenCalledWith('Falha ao salvar: string');
+        const lines = vi.mocked(console.error).mock.calls.map(([line]) => JSON.parse(String(line)));
+        expect(lines).toContainEqual({
+            level: 'error',
+            message: 'Falha ao salvar',
+            errorName: 'TypeError',
+        });
+        expect(lines).toContainEqual({
+            level: 'error',
+            message: 'Falha ao salvar',
+            errorName: 'string',
+        });
         expect(JSON.stringify(vi.mocked(console.error).mock.calls)).not.toContain('segredo');
     });
 });

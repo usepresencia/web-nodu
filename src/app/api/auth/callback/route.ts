@@ -15,6 +15,7 @@ import {
 } from '@/lib/auth/paths';
 import { TENANT_COOKIE, tenantCookieOptions, tenantId } from '@/lib/auth/tenant-cookie';
 import { webAuth } from '@/lib/auth/web-auth';
+import { logError } from '@/lib/log';
 import { WebAuthError } from '@usepresencia/auth/web';
 import { NextResponse, type NextRequest } from 'next/server';
 
@@ -29,6 +30,7 @@ function failure(
     appUrl: string,
     productsUrl: string,
     lastTenant: string | undefined,
+    correlationId: string | undefined,
 ): NextResponse {
     const code = error instanceof WebAuthError ? error.code : undefined;
     if (code === 'TENANT_REQUIRED') return NextResponse.redirect(productsUrl);
@@ -40,7 +42,11 @@ function failure(
     }
     if (code === 'LOGIN_INVALID') return NextResponse.redirect(appUrl + accessErrorPath('login'));
     if (code === 'ACCESS_DENIED') return NextResponse.redirect(appUrl + ACCESS_DENIED_PATH);
-    console.error(`Falha ao concluir o login: ${(error as Error).name}`);
+    logError('Falha ao concluir o login', {
+        route: '/api/auth/callback',
+        correlationId,
+        error,
+    });
     return NextResponse.redirect(appUrl + accessErrorPath('indisponivel'));
 }
 
@@ -77,7 +83,11 @@ async function recordLogin(sessionId: string, request: NextRequest): Promise<str
         const { code } = await toApiError(response);
         return code === ACCESS_NOT_GRANTED ? ACCESS_DENIED_PATH : null;
     } catch (error) {
-        console.error(`Falha ao registrar o login: ${(error as Error).name}`);
+        logError('Falha ao registrar o login', {
+            route: '/api/auth/callback',
+            correlationId: request.headers.get('x-correlation-id') ?? undefined,
+            error,
+        });
         return null;
     }
 }
@@ -117,6 +127,7 @@ export async function GET(request: NextRequest) {
             appUrl,
             authProductsUrl(AUTH_ISSUER),
             tenantId(request.cookies.get(TENANT_COOKIE)?.value),
+            request.headers.get('x-correlation-id') ?? undefined,
         );
     }
 }

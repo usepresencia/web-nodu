@@ -5,6 +5,7 @@
  * @author presencia.com.br
  */
 import { serverEnv } from '@/config/env.server';
+import { logError } from '@/lib/log';
 import { Redis } from 'ioredis';
 import 'server-only';
 
@@ -17,7 +18,7 @@ export function redis(): Redis {
             maxRetriesPerRequest: 1,
             commandTimeout: 3000,
         });
-        instance.on('error', error => console.error(`Redis indisponível: ${error.name}`));
+        instance.on('error', error => logError('Redis indisponível', { error }));
     }
     return instance;
 }

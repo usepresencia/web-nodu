@@ -10,7 +10,7 @@ const nextConfig: NextConfig = {
     output: 'standalone',
     poweredByHeader: false,
     agentRules: false,
-    experimental: { agentUpgrade: false },
+    experimental: { agentUpgrade: false, serverActions: { bodySizeLimit: '25mb' } },
 };
 
 export default nextConfig;

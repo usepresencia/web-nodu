@@ -11,6 +11,7 @@ import { usersSchema } from '@/lib/api/schemas/users';
 import { accessManagement, AUTH_UNAVAILABLE_MESSAGE } from '@/lib/auth/access-management';
 import { accessToken } from '@/lib/auth/current-session';
 import { requireRoles } from '@/lib/auth/require-roles';
+import { logError } from '@/lib/log';
 import type { Metadata } from 'next';
 import { unstable_rethrow } from 'next/navigation';
 import { ConfigPage } from '../_components/config-page';
@@ -53,9 +54,7 @@ async function pendingInvitations(workspaceId: string): Promise<PendingInvitatio
     } catch (error) {
         // Sessão encerrada (401) redireciona: o erro do `redirect()` precisa seguir até o Next.
         unstable_rethrow(error);
-        console.error(
-            `Falha ao listar convites: ${error instanceof Error ? error.name : typeof error}`,
-        );
+        logError('Falha ao listar convites', { route: '/config/usuarios', error });
         return null;
     }
 }

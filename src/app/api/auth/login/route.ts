@@ -8,6 +8,7 @@ import { serverEnv } from '@/config/env.server';
 import { accessErrorPath, safeReturnTo } from '@/lib/auth/paths';
 import { TENANT_COOKIE, tenantId } from '@/lib/auth/tenant-cookie';
 import { webAuth } from '@/lib/auth/web-auth';
+import { logError } from '@/lib/log';
 import { NextResponse, type NextRequest } from 'next/server';
 
 /**
@@ -25,7 +26,11 @@ export async function GET(request: NextRequest) {
         response.cookies.set(cookie.name, cookie.value, cookie.options);
         return response;
     } catch (error) {
-        console.error(`Falha ao iniciar o login: ${(error as Error).name}`);
+        logError('Falha ao iniciar o login', {
+            route: '/api/auth/login',
+            correlationId: request.headers.get('x-correlation-id') ?? undefined,
+            error,
+        });
         return NextResponse.redirect(serverEnv().APP_URL + accessErrorPath('indisponivel'));
     }
 }

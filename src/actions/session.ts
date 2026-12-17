@@ -10,6 +10,7 @@ import { serverEnv } from '@/config/env.server';
 import { accessErrorPath } from '@/lib/auth/paths';
 import { TENANT_COOKIE } from '@/lib/auth/tenant-cookie';
 import { webAuth } from '@/lib/auth/web-auth';
+import { logError } from '@/lib/log';
 import type { FinishedLogout } from '@usepresencia/auth/web';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
@@ -27,7 +28,7 @@ export async function logoutAction(): Promise<void> {
     try {
         finished = await auth.logout(store.get(auth.sessionCookieName)?.value);
     } catch (error) {
-        console.error(`Falha ao sair: ${(error as Error).name}`);
+        logError('Falha ao sair', { route: 'logoutAction', error });
         redirect(accessErrorPath('saida'));
     }
     const prefix = `${serverEnv().AUTH_CLIENT_ID}-`;
