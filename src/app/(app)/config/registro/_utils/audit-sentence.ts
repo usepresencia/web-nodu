@@ -40,6 +40,13 @@ const FIELD_LABELS: Record<string, string> = {
     offset: 'prazo',
     unit: 'unidade',
     role: 'papel',
+    event: 'evento',
+    code: 'código',
+    agency: 'agência',
+    contact: 'contato',
+    start: 'início',
+    end: 'fim',
+    items: 'itens',
 };
 const show = (value: unknown): string =>
     value === null || value === undefined || value === ''
@@ -59,6 +66,29 @@ const FORMATS: Record<string, (value: unknown) => string> = {
     unit: value => UNIT_LABELS[value as DeadlineUnit] ?? show(value),
     role: value => ROLE_LABELS[value as Role] ?? show(value),
 };
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+    typeof value === 'object' && value !== null && !Array.isArray(value);
+
+/** Abre o valor de uma configuração em campos próprios, para mostrar só o que mudou nele. */
+function spreadValue(row: Record<string, unknown>): Record<string, unknown> {
+    const { value, ...rest } = row;
+    if (isRecord(value)) return { ...rest, ...value };
+    const names = (value as unknown[]).map(item => (isRecord(item) ? item.name : item));
+    return { ...rest, items: names.join(', ') };
+}
+
+/** Os dois lados de uma configuração com valor, abertos em campos; sem valor num dos lados, como vieram. */
+function spreadSetting(
+    before: Record<string, unknown> | null,
+    after: Record<string, unknown> | null,
+): [Record<string, unknown> | null, Record<string, unknown> | null] {
+    const hasValue = (row: Record<string, unknown> | null) =>
+        isRecord(row?.value) || Array.isArray(row?.value);
+    return before && after && hasValue(before) && hasValue(after)
+        ? [spreadValue(before), spreadValue(after)]
+        : [before, after];
+}
 
 /** Um campo que mudou, com os valores já em texto curto. */
 export type ChangedField = { field: string; from: string; to: string; technical: boolean };
@@ -92,7 +122,11 @@ export function auditSentence(
     const name = label ? ` “${String(label).slice(0, 60)}”` : '';
     const sentence = `${action} ${object}${name}`;
     if (change.action !== 'update') return { sentence, detail: '' };
-    const fields = changedFields(change.before, change.after);
+    const [before, after] =
+        change.entity === 'config'
+            ? spreadSetting(change.before, change.after)
+            : [change.before, change.after];
+    const fields = changedFields(before, after);
     if (!fields.length) return null;
     const main = fields.filter(f => !f.technical).slice(0, 3);
     const detail = (main.length ? main : fields.slice(0, 2))

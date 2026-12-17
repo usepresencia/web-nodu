@@ -193,6 +193,47 @@ describe('Tradução das alterações do registro', () => {
             ).toBe('criou a configuração “checklist de publicação”');
         });
 
+        it('valor objeto: mostra o que mudou na marca, no expediente e no checklist', () => {
+            const detail = (key: string, before: unknown, after: unknown) =>
+                auditSentence({
+                    entity: 'config',
+                    action: 'update',
+                    before: { key, value: before },
+                    after: { key, value: after },
+                })?.detail;
+            expect(
+                detail(
+                    'brand',
+                    { agency: 'Aurora', contact: 'a@x.com' },
+                    { agency: 'Aurora Digital', contact: 'a@x.com' },
+                ),
+            ).toBe('agência: Aurora → Aurora Digital');
+            expect(
+                detail(
+                    'business_hours',
+                    { start: '09:00', end: '18:00' },
+                    { start: '08:00', end: '18:00' },
+                ),
+            ).toBe('início: 09:00 → 08:00');
+            expect(
+                detail(
+                    'publication_checklist',
+                    [{ id: 'a', name: 'Briefing' }],
+                    [
+                        { id: 'a', name: 'Briefing' },
+                        { id: 'b', name: 'Arte' },
+                    ],
+                ),
+            ).toBe('itens: Briefing → Briefing, Arte');
+        });
+
+        it('rótulos dos campos evento e código', () => {
+            expect(changedFields({ event: 'a', code: 'x' }, { event: 'b', code: 'y' })).toEqual([
+                { field: 'evento', from: 'a', to: 'b', technical: false },
+                { field: 'código', from: 'x', to: 'y', technical: false },
+            ]);
+        });
+
         it('feriado: inclusão com o nome e data em dia/mês/ano', () => {
             expect(
                 auditSentence({
