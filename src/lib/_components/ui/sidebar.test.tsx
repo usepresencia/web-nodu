@@ -5,7 +5,8 @@
  * @author presencia.com.br
  * @vitest-environment jsdom
  */
-import { fireEvent, render, screen } from '@testing-library/react';
+import { useDropdown } from '@/lib/_hooks/use-dropdown';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import * as motion from 'framer-motion';
 import { MotionGlobalConfig } from 'framer-motion';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -26,6 +27,19 @@ vi.mock('framer-motion', async original => {
 MotionGlobalConfig.skipAnimations = true;
 
 const { SidebarBody } = await import('./sidebar');
+
+/** Menu suspenso dentro da gaveta, como o seletor de empresa. */
+function Menu() {
+    const { expanded, button, container, toggle, closeOnEscape } = useDropdown();
+    return (
+        <div ref={container} onKeyDown={closeOnEscape}>
+            <button ref={button} type="button" aria-expanded={expanded} onClick={toggle}>
+                Empresa
+            </button>
+            {expanded && <a href="/outra">Outra</a>}
+        </div>
+    );
+}
 
 const renderBody = () =>
     render(
@@ -73,6 +87,27 @@ describe('SidebarBody', () => {
         fireEvent.keyDown(document, { key: 'Escape' });
         await vi.waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
         expect(document.activeElement).toBe(button);
+    });
+
+    it('Escape dentro de um menu aberto fecha só o menu, não a gaveta', async () => {
+        render(
+            <SidebarBody mobileTitle="Comercial">
+                <Menu />
+            </SidebarBody>,
+        );
+        fireEvent.click(screen.getByRole('button', { name: 'Abrir menu' }));
+        const dialog = screen.getByRole('dialog');
+        const toggle = within(dialog).getByRole('button', { name: 'Empresa' });
+        fireEvent.click(toggle);
+        const link = within(dialog).getByRole('link', { name: 'Outra' });
+        link.focus();
+        fireEvent.keyDown(link, { key: 'Escape' });
+        expect(toggle.getAttribute('aria-expanded')).toBe('false');
+        // A gaveta sai com animação: dá tempo de ela sumir se o Escape tivesse chegado a ela.
+        await new Promise(resolve => setTimeout(resolve, 50));
+        expect(screen.getByRole('dialog')).toBeTruthy();
+        fireEvent.keyDown(toggle, { key: 'Escape' });
+        await vi.waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     });
 
     it('o botão Fechar menu fecha a gaveta', async () => {
