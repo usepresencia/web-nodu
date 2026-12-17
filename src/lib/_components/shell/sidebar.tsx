@@ -47,7 +47,7 @@ function useCurrentPanel(me: Me, rememberedPanel: string | undefined) {
 function SidebarHeader({ me }: { me: Me }) {
     const { open } = useSidebar();
     return (
-        <div className="flex items-start gap-3 pb-4">
+        <div className="flex items-center gap-3 pb-4">
             <Image
                 src="/brand/nodu-simbolo.svg"
                 alt=""
