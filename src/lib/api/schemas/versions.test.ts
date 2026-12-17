@@ -40,4 +40,8 @@ describe('restoredSchema', () => {
     it('aceita a versão devolvida por POST .../restore', () => {
         expect(restoredSchema.parse({ version: 3 })).toEqual({ version: 3 });
     });
+
+    it.each([{}, { version: '3' }, { version: 1.5 }, { version: null }])('recusa %j', body => {
+        expect(restoredSchema.safeParse(body).success).toBe(false);
+    });
 });
