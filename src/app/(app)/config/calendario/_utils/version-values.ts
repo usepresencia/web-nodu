@@ -6,8 +6,8 @@
  */
 import { deadlineRuleValueSchema } from '@/lib/api/schemas/deadline-rules';
 import { businessHoursSchema } from '@/lib/api/schemas/settings';
+import { formatDeadline } from '../../_utils/deadline-labels';
 import { ROLE_LABELS } from '../../_utils/role-labels';
-import { formatDeadline } from './deadline-labels';
 
 const UNRECOGNIZED = 'Valor não reconhecido.';
 

@@ -6,9 +6,9 @@
  */
 import { archiveDeadlineRule, unarchiveDeadlineRule } from '@/actions/deadline-rules';
 import type { DeadlineEvent, DeadlineRule } from '@/lib/api/schemas/deadline-rules';
+import { formatDeadline } from '../../_utils/deadline-labels';
 import { formatShortDateTime } from '../../_utils/format-date';
 import { ROLE_LABELS } from '../../_utils/role-labels';
-import { formatDeadline } from '../_utils/deadline-labels';
 import { ArchiveToggle } from './archive-toggle';
 import { DeadlineRuleForm } from './deadline-rule-form';
 

@@ -4,9 +4,9 @@
  * @module changes-list
  * @author presencia.com.br
  */
-import { auditSentence } from '@/lib/_utils/audit-sentence';
 import type { Change } from '@/lib/api/schemas/audit';
 import { formatDate } from '../../_utils/format-date';
+import { auditSentence } from '../_utils/audit-sentence';
 
 /** Mostra quem alterou o quê; esconde as linhas que só tiveram ruído técnico. */
 export function ChangesList({ changes }: { changes: Change[] }) {

@@ -18,8 +18,8 @@ import { ActionFeedback } from '../../_components/action-feedback';
 import { FieldError } from '../../_components/field-error';
 import { WorkspaceField } from '../../_components/workspace-field';
 import { useFormAction } from '../../_hooks/use-form-action';
+import { UNIT_LABELS } from '../../_utils/deadline-labels';
 import { ROLE_LABELS, ROLES } from '../../_utils/role-labels';
-import { UNIT_LABELS } from '../_utils/deadline-labels';
 
 /**
  * Sem `rule`, cadastra uma regra para o evento escolhido; com ela, edita nome, prazo, unidade,
