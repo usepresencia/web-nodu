@@ -43,7 +43,12 @@ const expectNativePost = (tags: string[]) => {
 describe('envio progressivo (HTML do servidor)', () => {
     it('marca: o formulário faz POST para a Server Action e leva a empresa', () => {
         const html = renderToString(
-            <BrandForm workspaceId={WS} brand={{ agency: 'A', contact: '' }} version={1} />,
+            <BrandForm
+                workspaceId={WS}
+                brand={{ agency: 'A', contact: '' }}
+                version={1}
+                isDefault={false}
+            />,
         );
         expectNativePost(formTags(html));
         expect(html).toContain(`<input type="hidden" name="workspaceId" value="${WS}"/>`);

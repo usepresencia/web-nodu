@@ -19,9 +19,13 @@ vi.mock('@/actions/versions', () => ({ restoreVersion: vi.fn() }));
 const { default: CompanyPage } = await import('./page');
 
 const settings = {
-    brand: { value: { agency: 'Clínica Aurora', contact: 'a@x.com' }, version: 2 },
-    publication_checklist: { value: [{ id: 'ssl', name: 'SSL' }], version: 0 },
-    business_hours: { value: { start: '08:00', end: '18:00' }, version: 0 },
+    brand: {
+        value: { agency: 'Clínica Aurora', contact: 'a@x.com' },
+        version: 2,
+        isDefault: false,
+    },
+    publication_checklist: { value: [{ id: 'ssl', name: 'SSL' }], version: 0, isDefault: true },
+    business_hours: { value: { start: '08:00', end: '18:00' }, version: 0, isDefault: true },
 };
 const history = {
     versions: [
@@ -60,6 +64,15 @@ describe('Aba Empresa', () => {
             '/config-versions/config:brand',
             expect.anything(),
         );
+    });
+
+    it('marca no padrão: a identidade avisa que segue o nome do login central', async () => {
+        apiFetch.mockResolvedValueOnce({
+            ...settings,
+            brand: { ...settings.brand, version: 0, isDefault: true },
+        });
+        render(await CompanyPage(props()));
+        expect(screen.getByText(/segue o da empresa no login central/)).toBeTruthy();
     });
 
     it('em ?secao=versoes mostra o histórico da marca, com Restaurar', async () => {

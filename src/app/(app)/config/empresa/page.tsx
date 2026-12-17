@@ -47,7 +47,12 @@ export default async function CompanyPage({
     return (
         <ConfigPage me={me} tab="empresa" section="identidade">
             <h2 className="mb-6 text-xl font-semibold">Identidade</h2>
-            <BrandForm workspaceId={me.workspace.id} brand={brand.value} version={brand.version} />
+            <BrandForm
+                workspaceId={me.workspace.id}
+                brand={brand.value}
+                version={brand.version}
+                isDefault={brand.isDefault}
+            />
         </ConfigPage>
     );
 }

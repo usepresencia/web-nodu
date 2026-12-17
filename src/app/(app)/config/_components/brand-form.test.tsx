@@ -17,7 +17,10 @@ const WS = '0b8f9a3e-5c1d-4e2f-9a6b-7c8d9e0f1a2b';
 const brand = { agency: 'Clínica Aurora', contact: 'aurora@x.com' };
 const CONFLICT = 'Alguém alterou isto enquanto você editava. Recarregue para ver a versão atual.';
 
-const renderForm = () => render(<BrandForm workspaceId={WS} brand={brand} version={3} />);
+const FOLLOWS = 'O nome segue o da empresa no login central. Ao salvar, os valores ficam fixos.';
+
+const renderForm = (isDefault = false) =>
+    render(<BrandForm workspaceId={WS} brand={brand} version={3} isDefault={isDefault} />);
 
 describe('BrandForm', () => {
     afterEach(() => {
@@ -40,6 +43,16 @@ describe('BrandForm', () => {
         expect(sent.get('workspaceId')).toBe(WS);
         expect(sent.get('agency')).toBe('Clínica Aurora');
         expect(sent.get('contact')).toBe('novo@x.com');
+    });
+
+    it('seguindo o padrão: avisa que o nome vem do login central e que salvar fixa os valores', () => {
+        renderForm(true);
+        expect(screen.getByText(FOLLOWS)).toBeTruthy();
+    });
+
+    it('com valor gravado: não mostra o aviso do padrão', () => {
+        renderForm();
+        expect(screen.queryByText(FOLLOWS)).toBeNull();
     });
 
     it('erro de validação aparece junto do campo e mantém o digitado', async () => {

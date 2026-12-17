@@ -8,12 +8,13 @@ import { describe, expect, it } from 'vitest';
 import { savedSettingSchema, settingsSchema, type Settings } from './settings';
 
 const settings: Settings = {
-    brand: { value: { agency: 'Presencia', contact: '' }, version: 0 },
+    brand: { value: { agency: 'Presencia', contact: '' }, version: 0, isDefault: true },
     publication_checklist: {
         value: [{ id: 'dominio', name: 'Domínio apontado e site no ar' }],
         version: 2,
+        isDefault: false,
     },
-    business_hours: { value: { start: '08:00', end: '18:00' }, version: 1 },
+    business_hours: { value: { start: '08:00', end: '18:00' }, version: 1, isDefault: false },
 };
 
 describe('settingsSchema', () => {
@@ -30,6 +31,11 @@ describe('settingsSchema', () => {
             settingsSchema.safeParse({ ...settings, brand: { value: settings.brand.value } })
                 .success,
         ).toBe(false);
+    });
+
+    it('recusa chave sem dizer se segue o padrão', () => {
+        const { isDefault: _, ...brand } = settings.brand;
+        expect(settingsSchema.safeParse({ ...settings, brand }).success).toBe(false);
     });
 });
 

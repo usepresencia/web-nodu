@@ -20,11 +20,14 @@ const state = <S extends z.ZodType>(value: S) => z.object({ value, version: z.nu
 /** Resposta de `PUT /config/:key`: o valor gravado e a versão nova. */
 export const savedSettingSchema = state(z.unknown());
 
-/** Resposta de `GET /config`: valor efetivo (com o padrão aplicado) e versão de cada chave. */
+/** Chave lida: valor efetivo, versão e `isDefault`, verdadeiro quando segue o padrão (nada gravado). */
+const reading = <S extends z.ZodType>(value: S) => state(value).extend({ isDefault: z.boolean() });
+
+/** Resposta de `GET /config`: valor efetivo (com o padrão aplicado), versão e se segue o padrão, por chave. */
 export const settingsSchema = z.object({
-    brand: state(brandSchema),
-    publication_checklist: state(checklistSchema),
-    business_hours: state(businessHoursSchema),
+    brand: reading(brandSchema),
+    publication_checklist: reading(checklistSchema),
+    business_hours: reading(businessHoursSchema),
 });
 
 /** Configurações da empresa, já validadas. */

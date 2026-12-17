@@ -15,15 +15,20 @@ import { useFormAction } from '../_hooks/use-form-action';
 import { FieldError } from './field-error';
 import { SettingFormHeader } from './setting-form-header';
 
-/** Marca com a agência e o contato, preenchidos com o valor efetivo e a versão lida; `workspaceId` é a empresa da sessão. */
+/**
+ * Marca com a agência e o contato, preenchidos com o valor efetivo e a versão lida; `workspaceId` é
+ * a empresa da sessão. Com `isDefault`, avisa que o nome segue o login central até o primeiro envio.
+ */
 export function BrandForm({
     workspaceId,
     brand,
     version,
+    isDefault,
 }: {
     workspaceId: string;
     brand: Settings['brand']['value'];
     version: number;
+    isDefault: boolean;
 }) {
     const { state, action, pending, errors, kept } = useFormAction(saveSetting);
     const describedBy = (field: string) => (errors[field]?.[0] ? `${field}-error` : undefined);
@@ -46,6 +51,12 @@ export function BrandForm({
                     aria-invalid={!!errors.agency}
                     aria-describedby={describedBy('agency')}
                 />
+                {isDefault && (
+                    <p className="text-muted-foreground text-sm">
+                        O nome segue o da empresa no login central. Ao salvar, os valores ficam
+                        fixos.
+                    </p>
+                )}
                 <FieldError field="agency" errors={errors} />
             </div>
             <div className="flex flex-col gap-2">
