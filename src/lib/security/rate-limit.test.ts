@@ -41,4 +41,36 @@ describe('hitRateLimit', () => {
         expect(error).toHaveBeenCalledTimes(1);
         expect(String(error.mock.calls[0]?.[0])).not.toContain('chave-secreta');
     });
+
+    it('o segundo hit dentro da janela não renova o prazo (EXPIRE ... NX)', async () => {
+        const fake = fakeRedis();
+        client.current = fake;
+        await hitRateLimit('k', 5, 60);
+        fake.ttls.set('k', 10); // a janela já correu 50 s
+        await hitRateLimit('k', 5, 60);
+        expect(fake.ttls.get('k')).toBe(10);
+    });
+
+    it('erro de comando dentro do MULTI: deixa passar e registra o erro', async () => {
+        client.current = {
+            multi: () => {
+                const chain = {
+                    incr: () => chain,
+                    expire: () => chain,
+                    ttl: () => chain,
+                    exec: () =>
+                        Promise.resolve([
+                            [new Error('WRONGTYPE detalhe interno'), null],
+                            [null, 0],
+                            [null, -1],
+                        ]),
+                };
+                return chain;
+            },
+        };
+        const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+        expect(await hitRateLimit('k', 1, 60)).toEqual({ allowed: true, retryAfterSeconds: 0 });
+        expect(error).toHaveBeenCalledTimes(1);
+        expect(String(error.mock.calls[0]?.[0])).not.toContain('WRONGTYPE');
+    });
 });

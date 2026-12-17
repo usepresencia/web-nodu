@@ -26,6 +26,8 @@ export async function hitRateLimit(
             .expire(key, windowSeconds, 'NX')
             .ttl(key)
             .exec();
+        // Erro de comando dentro do MULTI vem como `[erro, null]`: é falha do Redis, não contagem zero.
+        if (replies?.some(([commandError]) => commandError)) throw new Error('comando recusado');
         const count = Number(replies?.[0]?.[1]);
         const ttl = Number(replies?.[2]?.[1]);
         if (!Number.isFinite(count) || !Number.isFinite(ttl)) throw new Error('resposta inválida');

@@ -17,6 +17,7 @@ import {
 } from '@/lib/auth/paths';
 import { sessionCookieName } from '@/lib/auth/session-cookie-name';
 import { tenantId } from '@/lib/auth/tenant-cookie';
+import { CORRELATION_HEADER } from '@/lib/correlation';
 import { clientIp } from '@/lib/security/client-ip';
 import { hitRateLimit } from '@/lib/security/rate-limit';
 import { securityHeaders } from '@/lib/security/security-headers';
@@ -59,12 +60,14 @@ function loginFor(request: NextRequest): string {
 
 /**
  * Checagem otimista de sessão (só a presença do cookie); quem autoriza é a api-nodu.
- * Toda resposta leva os cabeçalhos de segurança; o nonce e a CSP também vão no pedido repassado,
- * que é de onde o Next tira o nonce para os scripts dele.
+ * Toda resposta leva os cabeçalhos de segurança e o correlationId do pedido; o nonce, a CSP e o
+ * correlationId também vão no pedido repassado (o Next tira dele o nonce, e os logs, o id).
  */
 export async function proxy(request: NextRequest) {
     const { APP_URL, AUTH_CLIENT_ID, AUTH_ISSUER } = serverEnv();
     const nonce = btoa(crypto.randomUUID());
+    // Sempre novo: um id vindo de fora não entra nos logs.
+    const correlationId = crypto.randomUUID();
     const headers = securityHeaders({
         nonce,
         isDev: process.env.NODE_ENV !== 'production',
@@ -74,6 +77,7 @@ export async function proxy(request: NextRequest) {
 
     const respond = (response: NextResponse) => {
         for (const [name, value] of Object.entries(headers)) response.headers.set(name, value);
+        response.headers.set(CORRELATION_HEADER, correlationId);
         return response;
     };
 
@@ -106,6 +110,7 @@ export async function proxy(request: NextRequest) {
 
     const requestHeaders = new Headers(request.headers);
     requestHeaders.set('x-nonce', nonce);
+    requestHeaders.set(CORRELATION_HEADER, correlationId);
     requestHeaders.set('Content-Security-Policy', headers['Content-Security-Policy']);
     return respond(NextResponse.next({ request: { headers: requestHeaders } }));
 }

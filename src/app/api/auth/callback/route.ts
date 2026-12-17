@@ -15,6 +15,7 @@ import {
 } from '@/lib/auth/paths';
 import { TENANT_COOKIE, tenantCookieOptions, tenantId } from '@/lib/auth/tenant-cookie';
 import { webAuth } from '@/lib/auth/web-auth';
+import { correlationIdOf } from '@/lib/correlation';
 import { logError } from '@/lib/log';
 import { WebAuthError } from '@usepresencia/auth/web';
 import { NextResponse, type NextRequest } from 'next/server';
@@ -85,7 +86,7 @@ async function recordLogin(sessionId: string, request: NextRequest): Promise<str
     } catch (error) {
         logError('Falha ao registrar o login', {
             route: '/api/auth/callback',
-            correlationId: request.headers.get('x-correlation-id') ?? undefined,
+            correlationId: correlationIdOf(request.headers),
             error,
         });
         return null;
@@ -127,7 +128,7 @@ export async function GET(request: NextRequest) {
             appUrl,
             authProductsUrl(AUTH_ISSUER),
             tenantId(request.cookies.get(TENANT_COOKIE)?.value),
-            request.headers.get('x-correlation-id') ?? undefined,
+            correlationIdOf(request.headers),
         );
     }
 }

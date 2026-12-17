@@ -13,6 +13,7 @@ const unstable_rethrow = vi.fn();
 vi.mock('server-only', () => ({}));
 vi.mock('@/lib/auth/require-roles', () => ({ requireRoles }));
 vi.mock('next/navigation', () => ({ unstable_rethrow }));
+vi.mock('@/lib/correlation', () => ({ currentCorrelationId: async () => 'req-12345678' }));
 
 const { echo, failure, formText, formVersion, INVALID_RECORD, INVALID_VERSION, staleCompany } =
     await import('./action-state');
@@ -77,69 +78,71 @@ describe('failure', () => {
         vi.clearAllMocks();
     });
 
-    it('deixa o Next tratar o redirect e o notFound', () => {
+    it('deixa o Next tratar o redirect e o notFound', async () => {
         const thrown = new Error('NEXT_REDIRECT');
         unstable_rethrow.mockImplementation(() => {
             throw thrown;
         });
-        expect(() => failure(thrown, 'salvar')).toThrow(thrown);
+        await expect(failure(thrown, 'salvar')).rejects.toBe(thrown);
         unstable_rethrow.mockReset();
     });
 
-    it('erro da API: mensagem e erros por campo', () => {
+    it('erro da API: mensagem e erros por campo', async () => {
         const error = new ApiError(400, 'VALIDATION_ERROR', 'Dados inválidos.', {
             name: ['Obrigatório.'],
         });
-        expect(failure(error, 'salvar')).toEqual({
+        expect(await failure(error, 'salvar')).toEqual({
             ok: false,
             message: 'Dados inválidos.',
             fieldErrors: { name: ['Obrigatório.'] },
         });
     });
 
-    it('código sem erros por campo vai para o campo indicado em fieldOf', () => {
+    it('código sem erros por campo vai para o campo indicado em fieldOf', async () => {
         const error = new ApiError(400, 'SETTING_INVALID', 'Valor inválido.');
-        expect(failure(error, 'salvar', undefined, { SETTING_INVALID: 'agency' })).toEqual({
+        expect(await failure(error, 'salvar', undefined, { SETTING_INVALID: 'agency' })).toEqual({
             ok: false,
             message: 'Valor inválido.',
             fieldErrors: { agency: ['Valor inválido.'] },
         });
     });
 
-    it('sem campo para o código nem erros por campo, só a mensagem', () => {
-        expect(failure(new ApiError(409, 'CONFLICT', 'Conflito.'), 'salvar')).toEqual({
+    it('sem campo para o código nem erros por campo, só a mensagem', async () => {
+        expect(await failure(new ApiError(409, 'CONFLICT', 'Conflito.'), 'salvar')).toEqual({
             ok: false,
             message: 'Conflito.',
         });
     });
 
-    it('guarda o que foi enviado para o formulário manter os valores', () => {
+    it('guarda o que foi enviado para o formulário manter os valores', async () => {
         const form = formOf([['name', 'Ana']]);
-        expect(failure(new ApiError(409, 'CONFLICT', 'Conflito.'), 'salvar', form)).toEqual({
+        expect(await failure(new ApiError(409, 'CONFLICT', 'Conflito.'), 'salvar', form)).toEqual({
             ok: false,
             message: 'Conflito.',
             values: { name: ['Ana'] },
         });
     });
 
-    it('resposta fora do contrato e erro inesperado viram a mensagem genérica, sem o detalhe', () => {
+    it('resposta fora do contrato e erro inesperado viram a mensagem genérica, sem o detalhe', async () => {
         const generic = {
             ok: false,
             message: 'Não foi possível concluir esta operação.',
         };
         const invalid = new ApiError(502, 'INVALID_RESPONSE', 'GET /config: campo x ausente');
-        expect(failure(invalid, 'salvar')).toEqual(generic);
-        expect(failure(new TypeError('segredo'), 'salvar')).toEqual(generic);
-        expect(failure('texto', 'salvar')).toEqual(generic);
+        expect(await failure(invalid, 'salvar')).toEqual(generic);
+        expect(await failure(new TypeError('segredo'), 'salvar')).toEqual(generic);
+        expect(await failure('texto', 'salvar')).toEqual(generic);
         const lines = vi.mocked(console.error).mock.calls.map(([line]) => JSON.parse(String(line)));
         expect(lines).toContainEqual({
             level: 'error',
             message: 'Falha ao salvar',
+            correlationId: 'req-12345678',
             errorName: 'TypeError',
         });
         expect(lines).toContainEqual({
             level: 'error',
             message: 'Falha ao salvar',
+            correlationId: 'req-12345678',
             errorName: 'string',
         });
         expect(JSON.stringify(vi.mocked(console.error).mock.calls)).not.toContain('segredo');

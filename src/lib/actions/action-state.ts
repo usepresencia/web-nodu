@@ -6,6 +6,7 @@
  */
 import { ApiError } from '@/lib/api/errors';
 import { requireRoles } from '@/lib/auth/require-roles';
+import { currentCorrelationId } from '@/lib/correlation';
 import { logError } from '@/lib/log';
 import { unstable_rethrow } from 'next/navigation';
 
@@ -46,12 +47,12 @@ export function echo(form: FormData): Record<string, string[]> {
  * Converte uma falha da API em estado da ação; erro inesperado vira mensagem genérica.
  * `fieldOf` diz em que campo mostrar a mensagem de um código de erro que não traz `errors`.
  */
-export function failure(
+export async function failure(
     error: unknown,
     context: string,
     form?: FormData,
     fieldOf: Readonly<Record<string, string>> = {},
-): ActionState {
+): Promise<ActionState> {
     unstable_rethrow(error);
     const values = form ? { values: echo(form) } : {};
     if (error instanceof ApiError && error.code !== 'INVALID_RESPONSE') {
@@ -68,7 +69,7 @@ export function failure(
             ...values,
         };
     }
-    logError(`Falha ao ${context}`, { error });
+    logError(`Falha ao ${context}`, { correlationId: await currentCorrelationId(), error });
     return { ok: false, message: 'Não foi possível concluir esta operação.', ...values };
 }
 

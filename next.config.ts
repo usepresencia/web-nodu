@@ -10,7 +10,12 @@ const nextConfig: NextConfig = {
     output: 'standalone',
     poweredByHeader: false,
     agentRules: false,
-    experimental: { agentUpgrade: false, serverActions: { bodySizeLimit: '25mb' } },
+    experimental: {
+        agentUpgrade: false,
+        serverActions: { bodySizeLimit: '25mb' },
+        // O proxy casa com o POST das Server Actions; sem isto o corpo é cortado em 10 MB.
+        proxyClientMaxBodySize: '25mb',
+    },
 };
 
 export default nextConfig;

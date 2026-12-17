@@ -83,6 +83,17 @@ describe('proxy', () => {
         expect(response.headers.get('x-middleware-request-content-security-policy')).toBe(csp);
     });
 
+    it('grava um correlationId UUID novo no pedido repassado e na resposta, ignorando o de fora', async () => {
+        const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+        const response = await visit('/inicio', true, { 'x-correlation-id': 'forjado-12345678' });
+        const forwarded = response.headers.get('x-middleware-request-x-correlation-id');
+        expect(forwarded).toMatch(uuid);
+        expect(forwarded).not.toBe('forjado-12345678');
+        expect(response.headers.get('x-correlation-id')).toBe(forwarded);
+        const next = await visit('/inicio', true);
+        expect(next.headers.get('x-correlation-id')).not.toBe(forwarded);
+    });
+
     it('cada pedido recebe um nonce diferente', async () => {
         const nonceOf = (response: Response) =>
             /'nonce-([^']+)'/.exec(response.headers.get('Content-Security-Policy') ?? '')?.[1];

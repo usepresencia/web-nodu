@@ -124,7 +124,7 @@ async function identityOf(
         const user = users.find(candidate => candidate.id === id);
         return user ? { identityId: user.identityId } : { failed: NOT_FOUND };
     } catch (error) {
-        return { failed: failure(error, context) };
+        return { failed: await failure(error, context) };
     }
 }
 
@@ -162,7 +162,7 @@ export async function updateUserAccessAction(
         await apiSend(`/users/${id}`, userSchema, { method: 'PATCH', body });
     } catch (error) {
         return afterAuth(
-            failure(error, 'salvar acessos', form),
+            await failure(error, 'salvar acessos', form),
             identityId,
             'O acesso foi alterado no login central, mas a NODU não salvou os papéis e as telas ocultas. Salve de novo.',
         );
@@ -188,7 +188,7 @@ export async function archiveUserAction(id: string, workspaceId: string): Promis
         await apiSend(`/users/${id}/archive`, userSchema, { method: 'POST' });
     } catch (error) {
         return afterAuth(
-            failure(error, 'arquivar pessoa'),
+            await failure(error, 'arquivar pessoa'),
             identityId,
             'O acesso foi desativado no login central, mas a NODU não arquivou a pessoa. Tente arquivar de novo.',
         );
@@ -215,7 +215,7 @@ export async function restoreUserAction(id: string, workspaceId: string): Promis
         await apiSend(`/users/${id}/restore`, userSchema, { method: 'POST' });
     } catch (error) {
         return afterAuth(
-            failure(error, 'restaurar pessoa'),
+            await failure(error, 'restaurar pessoa'),
             identityId,
             'O acesso foi reativado no login central, mas a NODU não restaurou a pessoa. Tente restaurar de novo.',
         );

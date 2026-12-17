@@ -15,6 +15,10 @@ vi.mock('next/navigation', () => ({ redirect }));
 vi.mock('@/config/env.server', () => ({
     serverEnv: () => ({ NODU_API_URL: 'http://api.test/api/v1' }),
 }));
+vi.mock('@/lib/correlation', () => ({
+    CORRELATION_HEADER: 'x-correlation-id',
+    currentCorrelationId: async () => 'req-12345678',
+}));
 vi.mock('@/lib/auth/current-session', () => ({
     accessToken: async () => 'tok',
 }));
@@ -42,6 +46,13 @@ describe('apiFetch', () => {
         const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
         expect(url).toBe('http://api.test/api/v1/me');
         expect((init.headers as Record<string, string>).Authorization).toBe('Bearer tok');
+    });
+
+    it('envia o correlationId do pedido à api', async () => {
+        fetchMock.mockResolvedValue(reply(200, { ok: true }));
+        await apiFetch('/me', z.unknown());
+        const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+        expect((init.headers as Record<string, string>)['x-correlation-id']).toBe('req-12345678');
     });
 
     it('401 leva à página de sessão encerrada', async () => {

@@ -40,6 +40,19 @@ describe('GET /api/auth/login', () => {
         expect(response.cookies.get('tx')?.value).toBe('abc');
     });
 
+    it('falha ao iniciar o login: a linha de log leva o correlationId do pedido', async () => {
+        const log = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+        startLogin.mockRejectedValue(new Error('boom'));
+        await GET(
+            new NextRequest('http://localhost:3000/api/auth/login', {
+                headers: { 'x-correlation-id': 'req-12345678' },
+            }),
+        );
+        expect(JSON.parse(String(log.mock.calls[0]?.[0]))).toMatchObject({
+            correlationId: 'req-12345678',
+        });
+    });
+
     it('descarta returnTo externo', async () => {
         startLogin.mockResolvedValue({
             url: 'https://auth.example/authorize',

@@ -7,6 +7,7 @@
 import { serverEnv } from '@/config/env.server';
 import { accessToken } from '@/lib/auth/current-session';
 import { SESSION_ENDED_PATH } from '@/lib/auth/paths';
+import { CORRELATION_HEADER, currentCorrelationId } from '@/lib/correlation';
 import { redirect } from 'next/navigation';
 import 'server-only';
 import type { z } from 'zod';
@@ -16,13 +17,19 @@ import { ApiError } from './errors';
 export type RequestInitApi = { method: 'POST' | 'PATCH' | 'PUT'; body?: unknown };
 
 /** Chama a api-nodu com o token informado (GET, ou escrita com `init`) e devolve a resposta sem interpretá-la. */
-export function requestApi(path: string, token: string, init?: RequestInitApi): Promise<Response> {
+export async function requestApi(
+    path: string,
+    token: string,
+    init?: RequestInitApi,
+): Promise<Response> {
     const hasBody = init?.body !== undefined;
+    const correlationId = await currentCorrelationId();
     return fetch(`${serverEnv().NODU_API_URL}${path}`, {
         method: init?.method ?? 'GET',
         headers: {
             Authorization: `Bearer ${token}`,
             Accept: 'application/json',
+            ...(correlationId ? { [CORRELATION_HEADER]: correlationId } : {}),
             ...(hasBody ? { 'Content-Type': 'application/json' } : {}),
         },
         ...(hasBody ? { body: JSON.stringify(init.body) } : {}),
