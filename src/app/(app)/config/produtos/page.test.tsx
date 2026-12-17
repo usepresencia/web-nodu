@@ -1,0 +1,101 @@
+/**
+ * Testes da aba Produtos.
+ *
+ * @module page.test
+ * @author presencia.com.br
+ * @vitest-environment jsdom
+ */
+import { makeMe } from '@/lib/test/make-me';
+import { cleanup, render, screen } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+const requireRoles = vi.fn();
+const apiFetch = vi.fn();
+vi.mock('@/lib/auth/require-roles', () => ({ requireRoles }));
+vi.mock('@/lib/api/client', () => ({ apiFetch }));
+vi.mock('@/actions/products', () => ({ saveProduct: vi.fn() }));
+vi.mock('@/actions/versions', () => ({ restoreVersion: vi.fn() }));
+
+const { default: ProductsPage } = await import('./page');
+
+const product = (code: string, name: string, method: string, priceCents: number | null) => ({
+    code,
+    name,
+    method,
+    kind: 'one_time',
+    priceCents,
+    active: true,
+    sortOrder: 1,
+    version: 1,
+});
+const catalog = {
+    products: [
+        product('visao', 'Visão', 'pulso', 99700),
+        product('prova_sprint', 'Sprint', 'prova', null),
+        product('landing', 'Landing', 'avulso', 50),
+    ],
+};
+const history = {
+    versions: [
+        {
+            version: 1,
+            value: { priceCents: 99700, active: true },
+            restoredFrom: null,
+            createdAt: '2026-12-14T15:30:00.000Z',
+            authorName: 'Ana',
+        },
+        { version: 0, value: null, restoredFrom: null, createdAt: null, authorName: null },
+    ],
+};
+
+const props = (params: { secao?: string; item?: string } = {}) => ({
+    searchParams: Promise.resolve(params),
+});
+
+describe('Aba Produtos', () => {
+    beforeEach(() => {
+        requireRoles.mockResolvedValue(makeMe(['owner']));
+        apiFetch.mockImplementation(async (path: string) =>
+            path === '/products' ? catalog : history,
+        );
+    });
+    afterEach(() => {
+        cleanup();
+        vi.clearAllMocks();
+    });
+
+    it('exige o proprietário e mostra só os produtos do PULSO por padrão', async () => {
+        render(await ProductsPage(props()));
+        expect(requireRoles).toHaveBeenCalledWith('owner');
+        expect(screen.getByRole('heading', { name: 'Visão' })).toBeTruthy();
+        expect(screen.queryByRole('heading', { name: 'Sprint' })).toBeNull();
+        expect((screen.getByLabelText('Preço (R$)') as HTMLInputElement).value).toBe('997,00');
+    });
+
+    it.each([
+        ['prova', 'Sprint'],
+        ['avulsos', 'Landing'],
+    ])('?secao=%s mostra só os produtos do método', async (secao, name) => {
+        render(await ProductsPage(props({ secao })));
+        expect(screen.getAllByRole('heading', { level: 3 }).map(h => h.textContent)).toEqual([
+            name,
+        ]);
+    });
+
+    it('em ?secao=versoes escolhe o produto e mostra o histórico formatado', async () => {
+        render(await ProductsPage(props({ secao: 'versoes', item: 'product:prova_sprint' })));
+        expect(apiFetch).toHaveBeenCalledWith(
+            '/config-versions/product:prova_sprint',
+            expect.anything(),
+        );
+        expect(screen.getByRole('link', { name: 'Sprint' }).getAttribute('aria-current')).toBe(
+            'page',
+        );
+        expect(screen.getByRole('listitem', { name: 'Versão 1' }).textContent).toContain('Em uso');
+    });
+
+    it('em ?secao=versoes sem item (ou com item desconhecido) usa o primeiro produto', async () => {
+        render(await ProductsPage(props({ secao: 'versoes', item: 'product:nada' })));
+        expect(apiFetch).toHaveBeenCalledWith('/config-versions/product:visao', expect.anything());
+    });
+});

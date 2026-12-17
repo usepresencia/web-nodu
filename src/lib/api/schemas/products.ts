@@ -1,12 +1,13 @@
 /**
- * Schema da resposta de `GET /products`.
+ * Schemas das respostas das rotas de produtos e do valor versionado de um produto.
  *
  * @module products
  * @author presencia.com.br
  */
 import { z } from 'zod';
 
-const productSchema = z.object({
+/** Resposta de `PATCH /products/:code`: o produto gravado. */
+export const savedProductSchema = z.object({
     code: z.string(),
     name: z.string(),
     method: z.enum(['pulso', 'prova', 'avulso']),
@@ -17,8 +18,14 @@ const productSchema = z.object({
     version: z.number().int(),
 });
 
+/** Valor de um produto numa versão do histórico: preço em centavos e se está em uso. */
+export const productValueSchema = z.object({
+    priceCents: z.number().int().nonnegative().nullable(),
+    active: z.boolean(),
+});
+
 /** Resposta de `GET /products`. */
-export const productsSchema = z.object({ products: z.array(productSchema) });
+export const productsSchema = z.object({ products: z.array(savedProductSchema) });
 
 /** Produto do catálogo, já validado. */
-export type Product = z.infer<typeof productSchema>;
+export type Product = z.infer<typeof savedProductSchema>;
