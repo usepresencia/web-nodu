@@ -17,6 +17,7 @@ import {
 } from '@/lib/auth/paths';
 import { sessionCookieName } from '@/lib/auth/session-cookie-name';
 import { tenantId } from '@/lib/auth/tenant-cookie';
+import { securityHeaders } from '@/lib/security/security-headers';
 import { NextResponse, type NextRequest } from 'next/server';
 
 const PUBLIC_PREFIXES = [
@@ -46,16 +47,35 @@ function loginFor(request: NextRequest): string {
 
 /**
  * Checagem otimista de sessão (só a presença do cookie); quem autoriza é a api-nodu.
+ * Toda resposta leva os cabeçalhos de segurança; o nonce e a CSP também vão no pedido repassado,
+ * que é de onde o Next tira o nonce para os scripts dele.
  */
 export function proxy(request: NextRequest) {
-    const { pathname } = request.nextUrl;
-    if (!isPublic(pathname)) {
-        const { APP_URL, AUTH_CLIENT_ID } = serverEnv();
-        if (!request.cookies.get(sessionCookieName(APP_URL, AUTH_CLIENT_ID))) {
-            return NextResponse.redirect(new URL(loginFor(request), APP_URL));
-        }
+    const { APP_URL, AUTH_CLIENT_ID, AUTH_ISSUER } = serverEnv();
+    const nonce = btoa(crypto.randomUUID());
+    const headers = securityHeaders({
+        nonce,
+        isDev: process.env.NODE_ENV !== 'production',
+        production: process.env.NODE_ENV === 'production',
+        authOrigin: new URL(AUTH_ISSUER).origin,
+    });
+
+    const respond = (response: NextResponse) => {
+        for (const [name, value] of Object.entries(headers)) response.headers.set(name, value);
+        return response;
+    };
+
+    if (
+        !isPublic(request.nextUrl.pathname) &&
+        !request.cookies.get(sessionCookieName(APP_URL, AUTH_CLIENT_ID))
+    ) {
+        return respond(NextResponse.redirect(new URL(loginFor(request), APP_URL)));
     }
-    return NextResponse.next();
+
+    const requestHeaders = new Headers(request.headers);
+    requestHeaders.set('x-nonce', nonce);
+    requestHeaders.set('Content-Security-Policy', headers['Content-Security-Policy']);
+    return respond(NextResponse.next({ request: { headers: requestHeaders } }));
 }
 
 export const config = {

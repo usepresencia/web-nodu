@@ -8,7 +8,11 @@ import { NextRequest } from 'next/server';
 import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('server-only', () => ({}));
-const serverEnv = vi.fn(() => ({ APP_URL: 'http://localhost:3000', AUTH_CLIENT_ID: 'web-nodu' }));
+const serverEnv = vi.fn(() => ({
+    APP_URL: 'http://localhost:3000',
+    AUTH_CLIENT_ID: 'web-nodu',
+    AUTH_ISSUER: 'http://localhost:3340',
+}));
 vi.mock('@/config/env.server', () => ({ serverEnv }));
 
 const { proxy } = await import('./proxy');
@@ -43,10 +47,38 @@ describe('proxy', () => {
         expect(visit('/confirmar-email').headers.get('location')).not.toBeNull();
     });
 
-    it('rota pública não depende do ambiente', () => {
-        serverEnv.mockClear();
-        expect(visit('/api/health').headers.get('location')).toBeNull();
-        expect(serverEnv).not.toHaveBeenCalled();
+    it('rota pública não exige cookie nem lê o cookie de sessão', () => {
+        const response = visit('/api/health');
+        expect(response.headers.get('location')).toBeNull();
+    });
+
+    it('resposta, redirecionamento ao login e rota pública levam os cabeçalhos de segurança', () => {
+        for (const response of [
+            visit('/inicio', true),
+            visit('/operacional'),
+            visit('/api/health'),
+        ]) {
+            const csp = response.headers.get('Content-Security-Policy') ?? '';
+            expect(csp).toContain("form-action 'self' http://localhost:3340");
+            expect(response.headers.get('X-Content-Type-Options')).toBe('nosniff');
+            expect(response.headers.get('X-Frame-Options')).toBe('SAMEORIGIN');
+            expect(response.headers.get('Strict-Transport-Security')).toBeNull();
+        }
+    });
+
+    it('repassa o nonce e a CSP no pedido para o Next aplicar nos scripts', () => {
+        const response = visit('/inicio', true);
+        const csp = response.headers.get('Content-Security-Policy') ?? '';
+        const nonce = /'nonce-([^']+)'/.exec(csp)?.[1];
+        expect(nonce).toBeTruthy();
+        expect(response.headers.get('x-middleware-request-x-nonce')).toBe(nonce);
+        expect(response.headers.get('x-middleware-request-content-security-policy')).toBe(csp);
+    });
+
+    it('cada pedido recebe um nonce diferente', () => {
+        const nonceOf = (response: Response) =>
+            /'nonce-([^']+)'/.exec(response.headers.get('Content-Security-Policy') ?? '')?.[1];
+        expect(nonceOf(visit('/inicio', true))).not.toBe(nonceOf(visit('/inicio', true)));
     });
 
     it('o portal ainda não existe e pede login', () => {
