@@ -7,8 +7,8 @@
 import { Avatar } from '@/lib/_components/ui/avatar';
 import { Card } from '@/lib/_components/ui/card';
 import { productRole } from '@/lib/_utils/product-role';
-import { ROLE_LABELS } from '@/lib/_utils/role-labels';
 import type { Me } from '@/lib/api/schemas/me';
+import { ROLE_LABELS } from '../_utils/role-labels';
 
 /** Avatar e nome da empresa, com o papel principal da pessoa. */
 export function ConfigSummary({ me }: { me: Me }) {

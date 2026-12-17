@@ -7,10 +7,10 @@
 'use client';
 
 import { restoreVersion } from '@/actions/versions';
-import { ActionFeedback } from '@/lib/_components/action-feedback';
 import { Button } from '@/lib/_components/ui/button';
-import { WorkspaceField } from '@/lib/_components/workspace-field';
 import { useActionState, type ReactNode } from 'react';
+import { ActionFeedback } from './action-feedback';
+import { WorkspaceField } from './workspace-field';
 
 /**
  * "Restaurar" abre a confirmação (um `<details>`, que funciona sem JavaScript) com o valor que

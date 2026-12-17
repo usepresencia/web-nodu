@@ -7,13 +7,13 @@
 'use client';
 
 import { createHoliday, renameHoliday } from '@/actions/holidays';
-import { ActionFeedback } from '@/lib/_components/action-feedback';
 import { Button } from '@/lib/_components/ui/button';
 import { Input } from '@/lib/_components/ui/input';
 import { Label } from '@/lib/_components/ui/label';
-import { WorkspaceField } from '@/lib/_components/workspace-field';
 import type { Holiday } from '@/lib/api/schemas/holidays';
+import { ActionFeedback } from '../../_components/action-feedback';
 import { FieldError } from '../../_components/field-error';
+import { WorkspaceField } from '../../_components/workspace-field';
 import { useFormAction } from '../../_hooks/use-form-action';
 
 /** Sem `holiday`, inclui um feriado novo (data e nome); com ele, só renomeia. `workspaceId` é a empresa da sessão. */

@@ -4,7 +4,6 @@
  * @module page
  * @author presencia.com.br
  */
-import { ROLE_LABELS, ROLES } from '@/lib/_utils/role-labels';
 import { apiFetch } from '@/lib/api/client';
 import type { Invitation } from '@/lib/api/schemas/access';
 import { roleSchema } from '@/lib/api/schemas/me';
@@ -15,6 +14,7 @@ import { requireRoles } from '@/lib/auth/require-roles';
 import type { Metadata } from 'next';
 import { unstable_rethrow } from 'next/navigation';
 import { ConfigPage } from '../_components/config-page';
+import { ROLE_LABELS, ROLES } from '../_utils/role-labels';
 import { NewUserForm } from './_components/new-user-form';
 import { type PendingInvitation, PendingInvitations } from './_components/pending-invitations';
 import { RestoredNotice } from './_components/restored-notice';

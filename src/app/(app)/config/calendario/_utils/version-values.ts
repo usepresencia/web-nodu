@@ -4,9 +4,9 @@
  * @module version-values
  * @author presencia.com.br
  */
-import { ROLE_LABELS } from '@/lib/_utils/role-labels';
 import { deadlineRuleValueSchema } from '@/lib/api/schemas/deadline-rules';
 import { businessHoursSchema } from '@/lib/api/schemas/settings';
+import { ROLE_LABELS } from '../../_utils/role-labels';
 import { formatDeadline } from './deadline-labels';
 
 const UNRECOGNIZED = 'Valor não reconhecido.';

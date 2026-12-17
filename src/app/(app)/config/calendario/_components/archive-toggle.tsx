@@ -6,11 +6,11 @@
  */
 'use client';
 
-import { ActionFeedback } from '@/lib/_components/action-feedback';
 import { Button } from '@/lib/_components/ui/button';
-import { WorkspaceField } from '@/lib/_components/workspace-field';
 import type { ActionState } from '@/lib/actions/action-state';
 import { useActionState } from 'react';
+import { ActionFeedback } from '../../_components/action-feedback';
+import { WorkspaceField } from '../../_components/workspace-field';
 
 /**
  * Formulário de um botão: "Arquivar" (ou "Desarquivar", com `archived`) o registro `id`, chamado

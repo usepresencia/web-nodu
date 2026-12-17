@@ -4,8 +4,8 @@
  * @module accesses-list
  * @author presencia.com.br
  */
-import { formatDate } from '@/lib/_utils/format-date';
 import type { Access } from '@/lib/api/schemas/audit';
+import { formatDate } from '../../_utils/format-date';
 
 /** Mostra uma linha por acesso: quem entrou, o aparelho e o prefixo do IP. */
 export function AccessesList({ accesses }: { accesses: Access[] }) {

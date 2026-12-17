@@ -7,18 +7,18 @@
 'use client';
 
 import { createDeadlineRule, updateDeadlineRule } from '@/actions/deadline-rules';
-import { ActionFeedback } from '@/lib/_components/action-feedback';
 import { Button } from '@/lib/_components/ui/button';
 import { Checkbox } from '@/lib/_components/ui/checkbox';
 import { Input } from '@/lib/_components/ui/input';
 import { Label } from '@/lib/_components/ui/label';
 import { Select } from '@/lib/_components/ui/select';
-import { WorkspaceField } from '@/lib/_components/workspace-field';
-import { ROLE_LABELS, ROLES } from '@/lib/_utils/role-labels';
 import type { DeadlineEvent, DeadlineRule, DeadlineUnit } from '@/lib/api/schemas/deadline-rules';
 import { useState } from 'react';
+import { ActionFeedback } from '../../_components/action-feedback';
 import { FieldError } from '../../_components/field-error';
+import { WorkspaceField } from '../../_components/workspace-field';
 import { useFormAction } from '../../_hooks/use-form-action';
+import { ROLE_LABELS, ROLES } from '../../_utils/role-labels';
 import { UNIT_LABELS } from '../_utils/deadline-labels';
 
 /**

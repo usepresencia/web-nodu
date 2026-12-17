@@ -5,9 +5,9 @@
  * @author presencia.com.br
  */
 import { archiveDeadlineRule, unarchiveDeadlineRule } from '@/actions/deadline-rules';
-import { formatShortDateTime } from '@/lib/_utils/format-date';
-import { ROLE_LABELS } from '@/lib/_utils/role-labels';
 import type { DeadlineEvent, DeadlineRule } from '@/lib/api/schemas/deadline-rules';
+import { formatShortDateTime } from '../../_utils/format-date';
+import { ROLE_LABELS } from '../../_utils/role-labels';
 import { formatDeadline } from '../_utils/deadline-labels';
 import { ArchiveToggle } from './archive-toggle';
 import { DeadlineRuleForm } from './deadline-rule-form';

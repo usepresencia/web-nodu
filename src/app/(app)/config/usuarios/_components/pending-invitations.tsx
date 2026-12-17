@@ -7,10 +7,10 @@
 'use client';
 
 import { cancelInvitationAction, resendInvitationAction } from '@/actions/users';
-import { ActionFeedback } from '@/lib/_components/action-feedback';
 import { Button } from '@/lib/_components/ui/button';
-import { WorkspaceField } from '@/lib/_components/workspace-field';
 import { useActionState, useState } from 'react';
+import { ActionFeedback } from '../../_components/action-feedback';
+import { WorkspaceField } from '../../_components/workspace-field';
 
 /** Um convite como a tela o mostra: o papel já vem com o rótulo e a validade já vem em texto. */
 export type PendingInvitation = {

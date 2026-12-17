@@ -4,8 +4,8 @@
  * @module versions-panel
  * @author presencia.com.br
  */
-import { formatDate } from '@/lib/_utils/format-date';
 import type { VersionItem } from '@/lib/api/schemas/versions';
+import { formatDate } from '../_utils/format-date';
 import { RestoreVersionForm } from './restore-version-form';
 
 const DEFAULT_LABEL = 'Padrão';

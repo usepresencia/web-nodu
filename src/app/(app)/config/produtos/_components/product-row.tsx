@@ -7,16 +7,16 @@
 'use client';
 
 import { saveProduct } from '@/actions/products';
-import { ActionFeedback } from '@/lib/_components/action-feedback';
 import { Button } from '@/lib/_components/ui/button';
 import { Checkbox } from '@/lib/_components/ui/checkbox';
 import { Input } from '@/lib/_components/ui/input';
 import { Label } from '@/lib/_components/ui/label';
-import { WorkspaceField } from '@/lib/_components/workspace-field';
 import { toRealField } from '@/lib/_utils/money';
 import type { Product } from '@/lib/api/schemas/products';
 import { useActionState } from 'react';
+import { ActionFeedback } from '../../_components/action-feedback';
 import { FieldError } from '../../_components/field-error';
+import { WorkspaceField } from '../../_components/workspace-field';
 
 /** Formulário de um produto, com o valor e a versão lidos; `workspaceId` é a empresa da sessão. */
 export function ProductRow({ workspaceId, product }: { workspaceId: string; product: Product }) {

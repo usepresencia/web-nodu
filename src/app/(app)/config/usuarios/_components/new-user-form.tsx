@@ -7,13 +7,13 @@
 'use client';
 
 import { inviteUserAction } from '@/actions/users';
-import { ActionFeedback } from '@/lib/_components/action-feedback';
 import { Button } from '@/lib/_components/ui/button';
 import { Input } from '@/lib/_components/ui/input';
 import { Label } from '@/lib/_components/ui/label';
-import { WorkspaceField } from '@/lib/_components/workspace-field';
-import { ROLE_LABELS, ROLES } from '@/lib/_utils/role-labels';
 import { useActionState } from 'react';
+import { ActionFeedback } from '../../_components/action-feedback';
+import { WorkspaceField } from '../../_components/workspace-field';
+import { ROLE_LABELS, ROLES } from '../../_utils/role-labels';
 
 /**
  * Formulário com nome, e-mail e um papel; mostra o resultado e limpa os campos ao convidar.

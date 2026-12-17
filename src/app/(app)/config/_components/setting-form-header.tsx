@@ -4,9 +4,9 @@
  * @module setting-form-header
  * @author presencia.com.br
  */
-import { ActionFeedback } from '@/lib/_components/action-feedback';
-import { WorkspaceField } from '@/lib/_components/workspace-field';
 import type { ActionState } from '@/lib/actions/action-state';
+import { ActionFeedback } from './action-feedback';
+import { WorkspaceField } from './workspace-field';
 
 /**
  * Leva a chave, a versão lida e a empresa da página (a ação recusa o envio de uma aba antiga) e
