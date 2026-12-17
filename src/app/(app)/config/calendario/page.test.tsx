@@ -6,6 +6,7 @@
  * @vitest-environment jsdom
  */
 import { makeMe } from '@/lib/test/make-me';
+import { resolveServerTree } from '@/lib/test/resolve-server-tree';
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -95,6 +96,8 @@ const history = {
     ],
 };
 
+const renderPage = async (params: Record<string, string> = {}) =>
+    render(await resolveServerTree(await CalendarPage(props(params))));
 const props = (params: Record<string, string> = {}) => ({ searchParams: Promise.resolve(params) });
 
 describe('Aba Calendário', () => {
@@ -113,7 +116,7 @@ describe('Aba Calendário', () => {
     });
 
     it('exige o proprietário e mostra os feriados do ano atual, com os nacionais sem ações', async () => {
-        render(await CalendarPage(props()));
+        await renderPage();
         expect(requireRoles).toHaveBeenCalledWith('owner');
         expect(apiFetch).toHaveBeenCalledWith(
             '/holidays?year=2026&archived=false',
@@ -127,13 +130,13 @@ describe('Aba Calendário', () => {
     });
 
     it('?ano= escolhe o ano e ?arquivados=1 pede os arquivados', async () => {
-        render(await CalendarPage(props({ ano: '2027' })));
+        await renderPage({ ano: '2027' });
         expect(apiFetch).toHaveBeenCalledWith(
             '/holidays?year=2027&archived=false',
             expect.anything(),
         );
         cleanup();
-        render(await CalendarPage(props({ arquivados: '1' })));
+        await renderPage({ arquivados: '1' });
         expect(apiFetch).toHaveBeenCalledWith(
             '/holidays?year=2026&archived=true',
             expect.anything(),
@@ -141,13 +144,13 @@ describe('Aba Calendário', () => {
     });
 
     it('?secao=expediente mostra o expediente lido da configuração', async () => {
-        render(await CalendarPage(props({ secao: 'expediente' })));
+        await renderPage({ secao: 'expediente' });
         expect((screen.getByLabelText('Início') as HTMLInputElement).value).toBe('09:00');
         expect((screen.getByLabelText('Fim') as HTMLInputElement).value).toBe('17:00');
     });
 
     it('?secao=regras-de-prazo mostra as regras com o vencimento de exemplo e o formulário de nova regra', async () => {
-        render(await CalendarPage(props({ secao: 'regras-de-prazo' })));
+        await renderPage({ secao: 'regras-de-prazo' });
         expect(apiFetch).toHaveBeenCalledWith('/deadline-rules?archived=false', expect.anything());
         expect(apiFetch).toHaveBeenCalledWith('/deadline-rules/events', expect.anything());
         expect(screen.getByText('Se acontecer agora, vence em 18/12 às 10:05')).toBeTruthy();
@@ -155,13 +158,13 @@ describe('Aba Calendário', () => {
     });
 
     it('?secao=regras-de-prazo&arquivados=1 lista as arquivadas e esconde o formulário de nova regra', async () => {
-        render(await CalendarPage(props({ secao: 'regras-de-prazo', arquivados: '1' })));
+        await renderPage({ secao: 'regras-de-prazo', arquivados: '1' });
         expect(apiFetch).toHaveBeenCalledWith('/deadline-rules?archived=true', expect.anything());
         expect(screen.queryByRole('button', { name: 'Cadastrar regra' })).toBeNull();
     });
 
     it('em ?secao=versoes escolhe entre o expediente e as regras, e começa pelo expediente', async () => {
-        render(await CalendarPage(props({ secao: 'versoes' })));
+        await renderPage({ secao: 'versoes' });
         expect(apiFetch).toHaveBeenCalledWith(
             '/config-versions/config:business_hours',
             expect.anything(),
@@ -176,7 +179,7 @@ describe('Aba Calendário', () => {
     });
 
     it('em ?secao=versoes&item=deadline_rule:<id> mostra o histórico da regra', async () => {
-        render(await CalendarPage(props({ secao: 'versoes', item: `deadline_rule:${RULE_ID}` })));
+        await renderPage({ secao: 'versoes', item: `deadline_rule:${RULE_ID}` });
         expect(apiFetch).toHaveBeenCalledWith(
             `/config-versions/deadline_rule:${RULE_ID}`,
             expect.anything(),

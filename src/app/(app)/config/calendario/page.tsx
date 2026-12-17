@@ -27,25 +27,25 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
         case 'expediente':
             return (
                 <ConfigPage me={me} tab="calendario" section="expediente">
-                    {await BusinessHoursSection({ workspaceId })}
+                    <BusinessHoursSection workspaceId={workspaceId} />
                 </ConfigPage>
             );
         case 'regras-de-prazo':
             return (
                 <ConfigPage me={me} tab="calendario" section="regras-de-prazo">
-                    {await DeadlineRulesSection({ workspaceId, archived })}
+                    <DeadlineRulesSection workspaceId={workspaceId} archived={archived} />
                 </ConfigPage>
             );
         case 'versoes':
             return (
                 <ConfigPage me={me} tab="calendario" section="versoes">
-                    {await VersionsSection({ workspaceId, item })}
+                    <VersionsSection workspaceId={workspaceId} item={item} />
                 </ConfigPage>
             );
         default:
             return (
                 <ConfigPage me={me} tab="calendario" section="feriados">
-                    {await HolidaysSection({ workspaceId, ano, archived })}
+                    <HolidaysSection workspaceId={workspaceId} ano={ano} archived={archived} />
                 </ConfigPage>
             );
     }
