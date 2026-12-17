@@ -5,8 +5,8 @@
  * @author presencia.com.br
  * @vitest-environment jsdom
  */
-import { fireEvent, render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { useDropdown } from './use-dropdown';
 
 /** Dropdown mínimo: botão, um link dentro e um botão fora do contêiner. */
@@ -34,6 +34,8 @@ function Harness({ active = true }: { active?: boolean }) {
 const opener = () => screen.getByRole('button', { name: 'Abrir' });
 
 describe('useDropdown', () => {
+    afterEach(() => vi.restoreAllMocks());
+
     it('Escape fecha e devolve o foco ao botão', () => {
         render(<Harness />);
         fireEvent.click(opener());
@@ -73,6 +75,44 @@ describe('useDropdown', () => {
         fireEvent.focusOut(opener(), {
             relatedTarget: screen.getByRole('link', { name: 'Dentro' }),
         });
+        expect(opener().getAttribute('aria-expanded')).toBe('true');
+    });
+
+    const nextFrame = () =>
+        act(() => new Promise<void>(resolve => requestAnimationFrame(() => resolve())));
+
+    it('Tab que leva o foco ao body (sem relatedTarget) fecha', async () => {
+        vi.spyOn(document, 'hasFocus').mockReturnValue(true);
+        render(<Harness />);
+        fireEvent.click(opener());
+        const link = screen.getByRole('link', { name: 'Dentro' });
+        link.focus();
+        fireEvent.keyDown(link, { key: 'Tab' });
+        link.blur();
+        await nextFrame();
+        expect(opener().getAttribute('aria-expanded')).toBe('false');
+    });
+
+    it('trocar de janela (documento sem foco) não fecha', async () => {
+        vi.spyOn(document, 'hasFocus').mockReturnValue(false);
+        render(<Harness />);
+        fireEvent.click(opener());
+        const link = screen.getByRole('link', { name: 'Dentro' });
+        link.focus();
+        fireEvent.keyDown(link, { key: 'Tab' });
+        link.blur();
+        await nextFrame();
+        expect(opener().getAttribute('aria-expanded')).toBe('true');
+    });
+
+    it('Tab com o foco ainda dentro não fecha', async () => {
+        vi.spyOn(document, 'hasFocus').mockReturnValue(true);
+        render(<Harness />);
+        fireEvent.click(opener());
+        opener().focus();
+        fireEvent.keyDown(opener(), { key: 'Tab' });
+        screen.getByRole('link', { name: 'Dentro' }).focus();
+        await nextFrame();
         expect(opener().getAttribute('aria-expanded')).toBe('true');
     });
 

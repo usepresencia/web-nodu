@@ -10,8 +10,10 @@ import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
 
 /**
  * Controla a abertura do dropdown. Com `active` falso (barra recolhida) ele fica fechado e não
- * guarda estado aberto. Escape fecha e devolve o foco ao botão (e não segue adiante); clique ou toque fora
- * do `container` fecha sem mexer no foco, e o foco que sai do `container` (Tab) também fecha.
+ * guarda estado aberto. Escape fecha, devolve o foco ao botão e não segue adiante. Clique ou toque
+ * fora do `container` fecha sem mexer no foco. O foco que sai do `container` com Tab também
+ * fecha, inclusive quando vai ao body ou ao fim da página (sem `relatedTarget`), desde que o
+ * documento continue com o foco: trocar de janela não fecha.
  */
 export function useDropdown(active = true) {
     const [expanded, setExpanded] = useState(false);
@@ -29,12 +31,23 @@ export function useDropdown(active = true) {
             const next = event.relatedTarget;
             if (next instanceof Node && !container.current?.contains(next)) setExpanded(false);
         };
+        const closeOnTabToBody = (event: globalThis.KeyboardEvent) => {
+            if (event.key !== 'Tab') return;
+            // O foco só chega ao destino depois do Tab: espera o quadro para ler onde ele parou.
+            requestAnimationFrame(() => {
+                if (document.hasFocus() && !container.current?.contains(document.activeElement)) {
+                    setExpanded(false);
+                }
+            });
+        };
         const element = container.current;
+        element?.addEventListener('keydown', closeOnTabToBody);
         document.addEventListener('pointerdown', closeOutside);
         element?.addEventListener('focusout', closeOnFocusOut);
         return () => {
             document.removeEventListener('pointerdown', closeOutside);
             element?.removeEventListener('focusout', closeOnFocusOut);
+            element?.removeEventListener('keydown', closeOnTabToBody);
         };
     }, [expanded]);
 
