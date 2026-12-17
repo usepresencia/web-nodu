@@ -38,12 +38,12 @@ export function DeadlineRuleForm({
     const { state, action, pending, errors, kept } = useFormAction(
         rule ? updateDeadlineRule : createDeadlineRule,
     );
-    const firstEvent = kept.event?.[0] ?? events[0]!.code;
+    const firstEvent = kept.event?.[0] ?? events[0]?.code ?? '';
     const [chosen, setChosen] = useState<{ value: string; after: typeof state } | null>(null);
     const event = chosen?.after === state ? chosen.value : firstEvent;
-    const accepted: readonly DeadlineUnit[] = events.find(
-        candidate => candidate.code === (rule?.event ?? event),
-    )?.units ?? [rule!.unit];
+    const accepted: readonly DeadlineUnit[] =
+        events.find(candidate => candidate.code === (rule?.event ?? event))?.units ??
+        (rule ? [rule.unit] : []);
     const active = state?.ok === false && state.values ? 'active' in kept : rule?.active;
     const scope = rule?.id ?? 'new';
     const id = (field: string) => `${scope}-${field}`;

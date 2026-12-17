@@ -56,6 +56,12 @@ describe('DeadlineRuleForm (nova regra)', () => {
         expect(unitOptions()).toEqual(['Dias corridos']);
     });
 
+    it('com o catálogo vazio mostra o formulário sem opções de evento nem de unidade', () => {
+        render(<DeadlineRuleForm workspaceId={WS} events={[]} />);
+        expect(within(screen.getByLabelText('Evento')).queryAllByRole('option')).toEqual([]);
+        expect(within(screen.getByLabelText('Unidade')).queryAllByRole('option')).toEqual([]);
+    });
+
     it('envia o evento, os campos e a empresa', async () => {
         createDeadlineRule.mockResolvedValue({ ok: true, message: 'Regra cadastrada.' });
         render(<DeadlineRuleForm workspaceId={WS} events={events} />);
@@ -118,6 +124,11 @@ describe('DeadlineRuleForm (editar)', () => {
             'strategy',
         );
         expect((screen.getByLabelText('Em uso') as HTMLInputElement).checked).toBe(true);
+    });
+
+    it('com o evento fora do catálogo mantém a unidade da própria regra', () => {
+        render(<DeadlineRuleForm workspaceId={WS} events={[]} rule={rule} />);
+        expect(unitOptions()).toEqual(['Horas úteis']);
     });
 
     it('envia o id e a versão lida, e a versão seguinte depois de salvar', async () => {
