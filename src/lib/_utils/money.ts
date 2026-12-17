@@ -10,13 +10,16 @@ export type CentsResult = { ok: true; cents: number | null } | { ok: false; mess
 
 const CURRENCY_SYMBOL = /^R\$\s*/;
 const NEGATIVE = /^-/;
+/** Maior preço que a API aceita, em centavos. */
+const MAX_CENTS = 99_999_999_999;
 const PRICE = /^(\d+|\d{1,3}(?:\.\d{3})+)(?:,(\d{1,2}))?$/;
 
 const invalid = (message: string): CentsResult => ({ ok: false, message });
 
 /**
  * Lê o preço digitado em reais: vírgula é o separador decimal (até 2 casas) e ponto só separa
- * milhares; "R$" é aceito no início e texto vazio vale nulo. Usa só aritmética de inteiros.
+ * milhares; "R$" é aceito no início e texto vazio vale nulo. Recusa acima do limite da API
+ * (99.999.999.999 centavos). Usa só aritmética de inteiros.
  */
 export function toCents(input: string): CentsResult {
     const text = input.trim().replace(CURRENCY_SYMBOL, '');
@@ -26,7 +29,7 @@ export function toCents(input: string): CentsResult {
     if (!match) return invalid('Preço inválido.');
     const reais = Number(match[1]!.replaceAll('.', ''));
     const cents = reais * 100 + Number((match[2] ?? '').padEnd(2, '0'));
-    return Number.isSafeInteger(cents) ? { ok: true, cents } : invalid('Preço inválido.');
+    return cents > MAX_CENTS ? invalid('O preço passa do limite permitido.') : { ok: true, cents };
 }
 
 const WHOLE = new Intl.NumberFormat('pt-BR');

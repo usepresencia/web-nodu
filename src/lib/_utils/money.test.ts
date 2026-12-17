@@ -29,20 +29,28 @@ describe('toCents', () => {
         expect(toCents(input)).toEqual({ ok: false, message: 'O preço não pode ser negativo.' });
     });
 
-    it.each([
-        'abc',
-        '1,234',
-        '1,2,3',
-        '1.23',
-        '1..234',
-        '12.34,5',
-        ',5',
-        '5,',
-        '1e3',
-        '99999999999999999999',
-    ])('"%s" é inválido', input => {
-        expect(toCents(input)).toEqual({ ok: false, message: 'Preço inválido.' });
+    it.each(['abc', '1,234', '1,2,3', '1.23', '1..234', '12.34,5', ',5', '5,', '1e3'])(
+        '"%s" é inválido',
+        input => {
+            expect(toCents(input)).toEqual({ ok: false, message: 'Preço inválido.' });
+        },
+    );
+});
+
+describe('toCents: limite', () => {
+    it('aceita o máximo de 99.999.999.999 centavos', () => {
+        expect(toCents('999.999.999,99')).toEqual({ ok: true, cents: 99_999_999_999 });
     });
+
+    it.each(['1.000.000.000', '1.000.000.000,00', '1.000.000.000,01', '99999999999999999999'])(
+        '"%s" passa do limite',
+        input => {
+            expect(toCents(input)).toEqual({
+                ok: false,
+                message: 'O preço passa do limite permitido.',
+            });
+        },
+    );
 });
 
 describe('toReal', () => {
