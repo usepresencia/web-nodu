@@ -35,7 +35,6 @@ export default async function ChecklistPage({
                 <VersionsPanel
                     subject={SUBJECT}
                     versions={versions}
-                    canRestore
                     workspaceId={me.workspace.id}
                     formatValue={formatChecklistValue}
                 />

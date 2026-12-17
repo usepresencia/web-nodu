@@ -40,12 +40,11 @@ const versions: VersionItem[] = [
 ];
 const format = (value: unknown) => `valor ${JSON.stringify(value)}`;
 
-const renderPanel = (canRestore = true) =>
+const renderPanel = () =>
     render(
         <VersionsPanel
             subject="config:brand"
             versions={versions}
-            canRestore={canRestore}
             workspaceId={WS}
             formatValue={format}
         />,
@@ -92,11 +91,6 @@ describe('VersionsPanel', () => {
         expect(within(row('Padrão')).getByText('Restaurar')).toBeTruthy();
     });
 
-    it('sem permissão de restaurar, nenhuma linha tem o botão', () => {
-        renderPanel(false);
-        expect(screen.queryByText('Restaurar')).toBeNull();
-    });
-
     it('Restaurar pede confirmação mostrando o valor que volta e só então envia', async () => {
         restoreVersion.mockResolvedValue({ ok: true, message: 'Versão restaurada.' });
         renderPanel();
@@ -126,7 +120,6 @@ describe('VersionsPanel', () => {
                     { version: 2, value: null, restoredFrom: 0, createdAt: null, authorName: null },
                     { version: 0, value: 1, restoredFrom: null, createdAt: null, authorName: null },
                 ]}
-                canRestore={false}
                 workspaceId={WS}
                 formatValue={format}
             />,

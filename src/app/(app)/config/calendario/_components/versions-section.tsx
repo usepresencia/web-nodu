@@ -47,7 +47,6 @@ export async function VersionsSection({
             <VersionsPanel
                 subject={selected.subject}
                 versions={versions}
-                canRestore
                 workspaceId={workspaceId}
                 formatValue={
                     selected.subject === HOURS_SUBJECT

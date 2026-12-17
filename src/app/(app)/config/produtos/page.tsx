@@ -57,7 +57,6 @@ export default async function ProductsPage({
                 <VersionsPanel
                     subject={`${SUBJECT_PREFIX}${selected.code}`}
                     versions={versions}
-                    canRestore
                     workspaceId={me.workspace.id}
                     formatValue={formatProductValue}
                 />

@@ -77,7 +77,6 @@ describe('envio progressivo (HTML do servidor)', () => {
             <VersionsPanel
                 subject="config:brand"
                 versions={versions}
-                canRestore
                 workspaceId={WS}
                 formatValue={String}
             />,

@@ -19,13 +19,11 @@ const DEFAULT_LABEL = 'Padrão';
 export function VersionsPanel({
     subject,
     versions,
-    canRestore,
     workspaceId,
     formatValue,
 }: {
     subject: string;
     versions: readonly VersionItem[];
-    canRestore: boolean;
     workspaceId: string;
     formatValue: (value: unknown) => string;
 }) {
@@ -62,7 +60,7 @@ export function VersionsPanel({
                             </p>
                         )}
                         <p className="text-sm whitespace-pre-line">{value}</p>
-                        {canRestore && item.version !== current && (
+                        {item.version !== current && (
                             <RestoreVersionForm
                                 subject={subject}
                                 version={item.version}
