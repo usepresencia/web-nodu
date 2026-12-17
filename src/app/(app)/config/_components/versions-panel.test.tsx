@@ -112,11 +112,12 @@ describe('VersionsPanel', () => {
         expect(within(row('Padrão')).getAllByText('valor {"agency":"Padrão"}')).toHaveLength(2);
     });
 
-    it('versão com valor nulo mostra Padrão no lugar do valor', () => {
+    it('versão com valor nulo mostra Padrão no lugar do valor, também na confirmação do Restaurar', () => {
         render(
             <VersionsPanel
                 subject="config:brand"
                 versions={[
+                    { version: 3, value: 1, restoredFrom: null, createdAt: null, authorName: null },
                     { version: 2, value: null, restoredFrom: 0, createdAt: null, authorName: null },
                     { version: 0, value: 1, restoredFrom: null, createdAt: null, authorName: null },
                 ]}
@@ -124,7 +125,9 @@ describe('VersionsPanel', () => {
                 formatValue={format}
             />,
         );
-        expect(within(row('Versão 2')).getByText('Padrão', { selector: 'p' })).toBeTruthy();
+        expect(within(row('Versão 2')).getAllByText('Padrão', { selector: 'p, div' })).toHaveLength(
+            2,
+        );
     });
 
     it('conflito na restauração mostra o aviso', async () => {
