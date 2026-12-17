@@ -11,8 +11,9 @@ import { RestoreVersionForm } from './restore-version-form';
 const DEFAULT_LABEL = 'Padrão';
 
 /**
- * Lista as versões (da mais nova à mais antiga). A versão 0 e as de valor nulo aparecem como
- * "Padrão". `formatValue` escreve o valor de cada versão (quem usa o painel conhece o formato);
+ * Lista as versões (da mais nova à mais antiga). A versão 0 aparece como "Padrão" e as de valor nulo
+ * mostram "Padrão" no lugar do valor. `formatValue` escreve o valor de cada versão não nula (quem usa o painel conhece o
+ * formato e o que um valor nulo significa);
  * `workspaceId` é a empresa da sessão, conferida pela ação ao restaurar.
  */
 export function VersionsPanel({
@@ -33,11 +34,8 @@ export function VersionsPanel({
     return (
         <ul className="flex max-w-2xl flex-col gap-3">
             {versions.map(item => {
-                const isDefault = item.version === 0 || item.value === null;
                 const label = item.version === 0 ? DEFAULT_LABEL : `Versão ${item.version}`;
-                const value = isDefault
-                    ? `${DEFAULT_LABEL}: volta a seguir o padrão da empresa.`
-                    : formatValue(item.value);
+                const value = item.value === null ? DEFAULT_LABEL : formatValue(item.value);
                 return (
                     <li
                         key={item.version}

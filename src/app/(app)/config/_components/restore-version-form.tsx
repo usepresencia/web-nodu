@@ -7,6 +7,7 @@
 'use client';
 
 import { restoreVersion } from '@/actions/versions';
+import { ActionFeedback } from '@/lib/_components/action-feedback';
 import { Button } from '@/lib/_components/ui/button';
 import { WorkspaceField } from '@/lib/_components/workspace-field';
 import { useActionState, type ReactNode } from 'react';
@@ -44,12 +45,7 @@ export function RestoreVersionForm({
                 <div className="bg-secondary rounded-md p-3 text-sm whitespace-pre-line">
                     {children}
                 </div>
-                {state?.ok === false && (
-                    <p role="alert" className="text-destructive text-sm">
-                        {state.message}
-                    </p>
-                )}
-                {state?.ok === true && <p role="status">{state.message}</p>}
+                <ActionFeedback state={state} />
                 <Button type="submit" size="sm" disabled={pending} className="self-start">
                     Confirmar restauração
                 </Button>

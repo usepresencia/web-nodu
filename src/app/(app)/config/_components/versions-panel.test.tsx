@@ -30,7 +30,13 @@ const versions: VersionItem[] = [
         createdAt: '2026-01-01T02:05:00.000Z',
         authorName: 'Bia',
     },
-    { version: 0, value: null, restoredFrom: null, createdAt: null, authorName: null },
+    {
+        version: 0,
+        value: { agency: 'Padrão' },
+        restoredFrom: null,
+        createdAt: null,
+        authorName: null,
+    },
 ];
 const format = (value: unknown) => `valor ${JSON.stringify(value)}`;
 
@@ -107,10 +113,25 @@ describe('VersionsPanel', () => {
         expect(sent.get('workspaceId')).toBe(WS);
     });
 
-    it('restaurar o Padrão mostra "Padrão" como valor que volta', () => {
+    it('a versão 0 mostra o valor padrão formatado, também na confirmação do Restaurar', () => {
         renderPanel();
-        const standard = row('Padrão');
-        expect(within(standard).getAllByText(/volta a seguir o padrão/i)).toBeTruthy();
+        expect(within(row('Padrão')).getAllByText('valor {"agency":"Padrão"}')).toHaveLength(2);
+    });
+
+    it('versão com valor nulo mostra Padrão no lugar do valor', () => {
+        render(
+            <VersionsPanel
+                subject="config:brand"
+                versions={[
+                    { version: 2, value: null, restoredFrom: 0, createdAt: null, authorName: null },
+                    { version: 0, value: 1, restoredFrom: null, createdAt: null, authorName: null },
+                ]}
+                canRestore={false}
+                workspaceId={WS}
+                formatValue={format}
+            />,
+        );
+        expect(within(row('Versão 2')).getByText('Padrão', { selector: 'p' })).toBeTruthy();
     });
 
     it('conflito na restauração mostra o aviso', async () => {

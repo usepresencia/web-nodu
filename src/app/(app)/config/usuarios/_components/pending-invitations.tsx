@@ -7,6 +7,7 @@
 'use client';
 
 import { cancelInvitationAction, resendInvitationAction } from '@/actions/users';
+import { ActionFeedback } from '@/lib/_components/action-feedback';
 import { Button } from '@/lib/_components/ui/button';
 import { WorkspaceField } from '@/lib/_components/workspace-field';
 import { useActionState, useState } from 'react';
@@ -32,12 +33,7 @@ function InvitationActions({ id, workspaceId }: { id: string; workspaceId: strin
 
     return (
         <div className="flex flex-col items-end gap-1">
-            {state?.ok === false && (
-                <p role="alert" className="text-destructive text-sm">
-                    {state.message}
-                </p>
-            )}
-            {state?.ok === true && <p role="status">{state.message}</p>}
+            <ActionFeedback state={state} />
             <div className="flex gap-2">
                 <form action={resend} onSubmit={() => setLast('resend')}>
                     <WorkspaceField workspaceId={workspaceId} />

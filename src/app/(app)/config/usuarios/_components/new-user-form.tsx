@@ -7,6 +7,7 @@
 'use client';
 
 import { inviteUserAction } from '@/actions/users';
+import { ActionFeedback } from '@/lib/_components/action-feedback';
 import { Button } from '@/lib/_components/ui/button';
 import { Input } from '@/lib/_components/ui/input';
 import { Label } from '@/lib/_components/ui/label';
@@ -38,12 +39,7 @@ export function NewUserForm({ workspaceId }: { workspaceId: string }) {
     return (
         <form action={action} className="flex flex-col gap-4">
             <WorkspaceField workspaceId={workspaceId} />
-            {state?.ok === false && (
-                <p role="alert" className="text-destructive text-sm">
-                    {state.message}
-                </p>
-            )}
-            {state?.ok === true && <p role="status">{state.message}</p>}
+            <ActionFeedback state={state} />
             <div className="flex flex-col gap-2">
                 <Label htmlFor="name">Nome</Label>
                 <Input

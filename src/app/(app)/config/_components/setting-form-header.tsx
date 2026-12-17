@@ -4,6 +4,7 @@
  * @module setting-form-header
  * @author presencia.com.br
  */
+import { ActionFeedback } from '@/lib/_components/action-feedback';
 import { WorkspaceField } from '@/lib/_components/workspace-field';
 import type { ActionState } from '@/lib/actions/action-state';
 
@@ -27,12 +28,7 @@ export function SettingFormHeader({
             <input type="hidden" name="key" value={settingKey} />
             <input type="hidden" name="version" value={version} />
             <WorkspaceField workspaceId={workspaceId} />
-            {state?.ok === false && (
-                <p role="alert" className="text-destructive text-sm">
-                    {state.message}
-                </p>
-            )}
-            {state?.ok === true && <p role="status">{state.message}</p>}
+            <ActionFeedback state={state} />
         </>
     );
 }
