@@ -4,6 +4,10 @@
  * @module users.test
  * @author presencia.com.br
  */
+import { makeMe } from '@/lib/test/make-me';
+
+import { TEST_COMPANY_ID } from '@/lib/test/ids';
+
 import { ApiError } from '@/lib/api/errors';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -59,7 +63,7 @@ const nextRedirect = () =>
     });
 const INVITATION = '1a1c2d3e-4a5b-4c6d-8e7f-901a2b3c4d55';
 /** Empresa da sessão e a de uma aba aberta antes da troca de empresa. */
-const WS = '0b8f9a3e-5c1d-4e2f-9a6b-7c8d9e0f1a2b';
+const WS = TEST_COMPANY_ID;
 const STALE_WS = '7d2e4c6a-1b3f-4a5c-8e9d-0f1a2b3c4d5e';
 const COMPANY_CHANGED = { ok: false, message: 'A empresa mudou. Recarregue a página.' };
 /** Formulário só com a empresa em que a página foi aberta (Reenviar e Cancelar). */
@@ -107,7 +111,7 @@ const accessFormIn = (workspaceId: string) => {
 
 beforeEach(() => {
     vi.clearAllMocks();
-    requireRoles.mockResolvedValue({ workspace: { id: WS, name: 'Agência' } });
+    requireRoles.mockResolvedValue(makeMe(['owner']));
     // A pessoa como a api-nodu a devolve: o identityId vem daqui, não do navegador.
     accessToken.mockResolvedValue('tok');
     apiFetch.mockResolvedValue(team({ id: ID, identityId: IDENTITY }));

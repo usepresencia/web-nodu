@@ -5,22 +5,20 @@
  * @author presencia.com.br
  */
 'use server';
+import { CONFIG_ROUTES } from '@/lib/_utils/navigation/config-routes';
+import { invalidForm } from '@/lib/api/form-state';
 
+import { echo, formText } from '@/lib/_utils/form-data';
 import { isUuid } from '@/lib/_utils/is-uuid';
 import { productRole } from '@/lib/_utils/product-role';
 import { WORKSPACE_FIELD } from '@/lib/_utils/workspace-field';
-import {
-    type ActionState,
-    echo,
-    formText,
-    failure as sharedFailure,
-    staleCompany,
-} from '@/lib/actions/action-state';
 import { apiFetch, apiSend } from '@/lib/api/client';
+import { type ActionState, failure as sharedFailure } from '@/lib/api/form-state';
 import { type Role, roleSchema } from '@/lib/api/schemas/me';
 import { userSchema, usersSchema } from '@/lib/api/schemas/users';
 import { accessManagement, type MemberChange } from '@/lib/auth/access-management';
 import { accessToken } from '@/lib/auth/current-session';
+import { requireOwnerForm } from '@/lib/auth/require-owner-form';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { z } from 'zod';
@@ -30,8 +28,8 @@ const failure = (error: unknown, context: string, form?: FormData) =>
     sharedFailure(error, context, form, { PROFILE_NAME_INVALID: 'name' });
 
 const NOT_FOUND: ActionState = { ok: false, message: 'Pessoa não encontrada.' };
-const LIST_PATH = '/config/usuarios';
-const ARCHIVED_PATH = '/config/usuarios/arquivadas';
+const LIST_PATH = CONFIG_ROUTES.users;
+const ARCHIVED_PATH = CONFIG_ROUTES.archivedUsers;
 
 const INVITATION_NOT_FOUND: ActionState = { ok: false, message: 'Convite não encontrado.' };
 
@@ -51,7 +49,7 @@ export async function inviteUserAction(
     form: FormData,
 ): Promise<ActionState> {
     const workspaceId = formText(form, WORKSPACE_FIELD);
-    const stale = await staleCompany(workspaceId);
+    const stale = await requireOwnerForm(form);
     if (stale) return stale;
     const parsed = inviteSchema.safeParse({
         name: formText(form, 'name'),
@@ -59,12 +57,7 @@ export async function inviteUserAction(
         role: formText(form, 'role'),
     });
     if (!parsed.success) {
-        return {
-            ok: false,
-            message: 'Revise as informações e tente novamente.',
-            fieldErrors: z.flattenError(parsed.error).fieldErrors,
-            values: echo(form),
-        };
+        return invalidForm(form, z.flattenError(parsed.error).fieldErrors);
     }
     let emailSent: boolean;
     try {
@@ -101,19 +94,12 @@ async function changeAccess(
     await accessManagement(await accessToken(), workspaceId).changeMember(identityId, change);
 }
 
-/**
- * Falha da api-nodu depois de o auth aceitar: o login central já mudou, então a mensagem diz isso
- * em vez de sugerir que nada aconteceu. Sem login no auth, a falha segue como veio.
- */
+/** Informa a alteração parcial quando o auth já aceitou a operação. */
 function afterAuth(state: ActionState, identityId: string | null, message: string): ActionState {
     return identityId === null || state.ok ? state : { ...state, message };
 }
 
-/**
- * A pessoa no login central, lida da api-nodu: o `identityId` nunca vem do navegador, para um
- * formulário alterado não mudar o auth de uma pessoa e a NODU de outra. A API não tem busca
- * individual: a pessoa sai da lista (arquivadas para restaurar, as demais para o resto).
- */
+/** Identidade lida da lista de pessoas da API. */
 async function identityOf(
     id: string,
     archived: boolean,
@@ -135,22 +121,19 @@ export async function updateUserAccessAction(
     form: FormData,
 ): Promise<ActionState> {
     const workspaceId = formText(form, WORKSPACE_FIELD);
-    const stale = await staleCompany(workspaceId);
+    const stale = await requireOwnerForm(form);
     if (stale) return stale;
     if (!isUuid(id)) return NOT_FOUND;
     const role = productRole(markedRoles(form));
-    // Sem papel, a NODU ficaria sem painel e o auth com o papel antigo: as duas pontas divergiriam.
     if (!role) return { ok: false, message: 'Marque ao menos um papel.', values: echo(form) };
     const person = await identityOf(id, false, 'salvar acessos');
     if ('failed' in person) return person.failed;
     const { identityId } = person;
-    // A situação ativa é do login central: a NODU a recebe pelo webhook, não por este PATCH.
     const body = {
         roles: form.getAll('roles').filter(role => typeof role === 'string'),
         hiddenScreens: form.getAll('hiddenScreens').filter(screen => typeof screen === 'string'),
     };
     try {
-        // O auth decide primeiro (último proprietário, o próprio acesso); só então a NODU grava.
         await changeAccess(workspaceId, identityId, {
             role,
             status: form.has('active') ? 'active' : 'disabled',
@@ -173,7 +156,9 @@ export async function updateUserAccessAction(
 
 /** Arquiva uma pessoa (só proprietário): desativa no login central e arquiva na NODU. */
 export async function archiveUserAction(id: string, workspaceId: string): Promise<ActionState> {
-    const stale = await staleCompany(workspaceId);
+    const form = new FormData();
+    form.set(WORKSPACE_FIELD, workspaceId);
+    const stale = await requireOwnerForm(form);
     if (stale) return stale;
     if (!isUuid(id)) return NOT_FOUND;
     const person = await identityOf(id, false, 'arquivar pessoa');
@@ -200,7 +185,9 @@ export async function archiveUserAction(id: string, workspaceId: string): Promis
 
 /** Restaura uma pessoa arquivada (só proprietário): reativa no login central e restaura na NODU. */
 export async function restoreUserAction(id: string, workspaceId: string): Promise<ActionState> {
-    const stale = await staleCompany(workspaceId);
+    const form = new FormData();
+    form.set(WORKSPACE_FIELD, workspaceId);
+    const stale = await requireOwnerForm(form);
     if (stale) return stale;
     if (!isUuid(id)) return NOT_FOUND;
     const person = await identityOf(id, true, 'restaurar pessoa');
@@ -232,7 +219,7 @@ export async function resendInvitationAction(
     form: FormData,
 ): Promise<ActionState> {
     const workspaceId = formText(form, WORKSPACE_FIELD);
-    const stale = await staleCompany(workspaceId);
+    const stale = await requireOwnerForm(form);
     if (stale) return stale;
     if (!isUuid(id)) return INVITATION_NOT_FOUND;
     let emailSent: boolean;
@@ -257,7 +244,7 @@ export async function cancelInvitationAction(
     form: FormData,
 ): Promise<ActionState> {
     const workspaceId = formText(form, WORKSPACE_FIELD);
-    const stale = await staleCompany(workspaceId);
+    const stale = await requireOwnerForm(form);
     if (stale) return stale;
     if (!isUuid(id)) return INVITATION_NOT_FOUND;
     try {

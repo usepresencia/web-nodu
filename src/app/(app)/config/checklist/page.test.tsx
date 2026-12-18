@@ -13,8 +13,8 @@ const requireRoles = vi.fn();
 const apiFetch = vi.fn();
 vi.mock('@/lib/auth/require-roles', () => ({ requireRoles }));
 vi.mock('@/lib/api/client', () => ({ apiFetch }));
-vi.mock('@/actions/settings', () => ({ saveSetting: vi.fn() }));
-vi.mock('@/actions/versions', () => ({ restoreVersion: vi.fn() }));
+vi.mock('@/actions/settings', () => ({ saveSettingAction: vi.fn() }));
+vi.mock('@/actions/versions', () => ({ restoreVersionAction: vi.fn() }));
 
 const { default: ChecklistPage } = await import('./page');
 

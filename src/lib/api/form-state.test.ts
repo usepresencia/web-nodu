@@ -1,11 +1,10 @@
 /**
  * Testes do estado e dos utilitários comuns das Server Actions de escrita.
  *
- * @module action-state.test
+ * @module form-state.test
  * @author presencia.com.br
  */
 import { ApiError } from '@/lib/api/errors';
-import { makeMe } from '@/lib/test/make-me';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const requireRoles = vi.fn();
@@ -15,59 +14,12 @@ vi.mock('@/lib/auth/require-roles', () => ({ requireRoles }));
 vi.mock('next/navigation', () => ({ unstable_rethrow }));
 vi.mock('@/lib/correlation', () => ({ currentCorrelationId: async () => 'req-12345678' }));
 
-const { echo, failure, formText, formVersion, INVALID_RECORD, INVALID_VERSION, staleCompany } =
-    await import('./action-state');
-
+const { failure, invalidForm, INVALID_RECORD, INVALID_VERSION } = await import('./form-state');
 const formOf = (entries: [string, string | Blob][]) => {
     const form = new FormData();
     for (const [key, value] of entries) form.append(key, value);
     return form;
 };
-
-describe('formText', () => {
-    it('devolve o texto do campo, e vazio quando falta ou não é texto', () => {
-        const form = formOf([
-            ['name', 'Ana'],
-            ['file', new Blob(['x'])],
-        ]);
-        expect(formText(form, 'name')).toBe('Ana');
-        expect(formText(form, 'missing')).toBe('');
-        expect(formText(form, 'file')).toBe('');
-    });
-});
-
-describe('formVersion', () => {
-    it.each([
-        ['0', 0],
-        ['7', 7],
-        [String(Number.MAX_SAFE_INTEGER), Number.MAX_SAFE_INTEGER],
-    ])('"%s" vale %s', (text, version) => {
-        expect(formVersion(formOf([['v', text]]), 'v')).toBe(version);
-    });
-
-    it.each(['', '-1', '1.5', '1e3', ' 2', 'abc', String(Number.MAX_SAFE_INTEGER + 1)])(
-        '"%s" não é versão',
-        text => {
-            expect(formVersion(formOf([['v', text]]), 'v')).toBeNull();
-        },
-    );
-
-    it('campo ausente não é versão', () => {
-        expect(formVersion(new FormData(), 'v')).toBeNull();
-    });
-});
-
-describe('echo', () => {
-    it('agrupa os textos por campo, com os repetidos em lista, e deixa os arquivos de fora', () => {
-        const form = formOf([
-            ['roles', 'owner'],
-            ['roles', 'sales'],
-            ['name', 'Ana'],
-            ['file', new Blob(['x'])],
-        ]);
-        expect(echo(form)).toEqual({ roles: ['owner', 'sales'], name: ['Ana'] });
-    });
-});
 
 describe('failure', () => {
     beforeEach(() => {
@@ -162,21 +114,16 @@ describe('recusas fixas', () => {
     });
 });
 
-describe('staleCompany', () => {
-    afterEach(() => vi.clearAllMocks());
-
-    it('exige o proprietário e deixa passar quando a empresa é a da sessão', async () => {
-        const me = makeMe(['owner']);
-        requireRoles.mockResolvedValue(me);
-        expect(await staleCompany(me.workspace.id)).toBeNull();
-        expect(requireRoles).toHaveBeenCalledWith('owner');
-    });
-
-    it('recusa o envio de uma página aberta em outra empresa', async () => {
-        requireRoles.mockResolvedValue(makeMe(['owner']));
-        expect(await staleCompany('outra-empresa')).toEqual({
+describe('invalidForm', () => {
+    it('preserva campos repetidos e filtra erros indefinidos', () => {
+        const form = new FormData();
+        form.append('roles', 'sales');
+        form.append('roles', 'owner');
+        expect(invalidForm(form, { roles: ['Inválido'], name: undefined })).toEqual({
             ok: false,
-            message: 'A empresa mudou. Recarregue a página.',
+            message: 'Revise as informações e tente novamente.',
+            fieldErrors: { roles: ['Inválido'] },
+            values: { roles: ['sales', 'owner'] },
         });
     });
 });

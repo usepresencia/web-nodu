@@ -4,12 +4,12 @@
  * @module deadline-rules-list
  * @author presencia.com.br
  */
-import { archiveDeadlineRule, unarchiveDeadlineRule } from '@/actions/deadline-rules';
+import { archiveDeadlineRuleAction, unarchiveDeadlineRuleAction } from '@/actions/deadline-rules';
 import type { DeadlineEvent, DeadlineRule } from '@/lib/api/schemas/deadline-rules';
+import { ArchiveToggle } from '../../_components/archive-toggle';
 import { formatDeadline } from '../../_utils/deadline-labels';
 import { formatShortDateTime } from '../../_utils/format-date';
 import { ROLE_LABELS } from '../../_utils/role-labels';
-import { ArchiveToggle } from './archive-toggle';
 import { DeadlineRuleForm } from './deadline-rule-form';
 
 /**
@@ -62,7 +62,9 @@ export function DeadlineRulesList({
                             )}
                         </div>
                         <ArchiveToggle
-                            action={archived ? unarchiveDeadlineRule : archiveDeadlineRule}
+                            action={
+                                archived ? unarchiveDeadlineRuleAction : archiveDeadlineRuleAction
+                            }
                             id={rule.id}
                             name={rule.name}
                             workspaceId={workspaceId}

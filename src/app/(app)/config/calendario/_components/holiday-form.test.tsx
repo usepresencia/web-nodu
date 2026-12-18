@@ -8,9 +8,9 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-const createHoliday = vi.fn();
-const renameHoliday = vi.fn();
-vi.mock('@/actions/holidays', () => ({ createHoliday, renameHoliday }));
+const createHolidayAction = vi.fn();
+const renameHolidayAction = vi.fn();
+vi.mock('@/actions/holidays', () => ({ createHolidayAction, renameHolidayAction }));
 
 const { HolidayForm } = await import('./holiday-form');
 
@@ -25,7 +25,7 @@ describe('HolidayForm', () => {
     });
 
     it('incluir em data nacional mostra o erro junto do campo de data e mantém o digitado', async () => {
-        createHoliday.mockResolvedValue({
+        createHolidayAction.mockResolvedValue({
             ok: false,
             message: NATIONAL,
             fieldErrors: { date: [NATIONAL] },
@@ -45,20 +45,20 @@ describe('HolidayForm', () => {
     });
 
     it('envia a data, o nome e a empresa', async () => {
-        createHoliday.mockResolvedValue({ ok: true, message: 'Feriado incluído.' });
+        createHolidayAction.mockResolvedValue({ ok: true, message: 'Feriado incluído.' });
         render(<HolidayForm workspaceId={WS} />);
         fireEvent.change(screen.getByLabelText('Data'), { target: { value: '2026-03-19' } });
         fireEvent.change(screen.getByLabelText('Nome'), { target: { value: 'Aniversário' } });
         fireEvent.click(screen.getByRole('button', { name: 'Incluir feriado' }));
         expect((await screen.findByRole('status')).textContent).toBe('Feriado incluído.');
-        const sent = createHoliday.mock.calls[0]![1] as FormData;
+        const sent = createHolidayAction.mock.calls[0]![1] as FormData;
         expect(sent.get('date')).toBe('2026-03-19');
         expect(sent.get('name')).toBe('Aniversário');
         expect(sent.get('workspaceId')).toBe(WS);
     });
 
     it('editar leva só o nome, com o id do feriado', async () => {
-        renameHoliday.mockResolvedValue({ ok: true, message: 'Alterações salvas.' });
+        renameHolidayAction.mockResolvedValue({ ok: true, message: 'Alterações salvas.' });
         render(
             <HolidayForm
                 workspaceId={WS}
@@ -75,7 +75,7 @@ describe('HolidayForm', () => {
         fireEvent.change(screen.getByLabelText('Nome'), { target: { value: 'Outro nome' } });
         fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
         await screen.findByRole('status');
-        const sent = renameHoliday.mock.calls[0]![1] as FormData;
+        const sent = renameHolidayAction.mock.calls[0]![1] as FormData;
         expect(sent.get('id')).toBe(ID);
         expect(sent.get('name')).toBe('Outro nome');
     });

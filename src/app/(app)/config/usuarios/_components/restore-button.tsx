@@ -8,7 +8,7 @@
 
 import { restoreUserAction } from '@/actions/users';
 import { Button } from '@/lib/_components/ui/button';
-import type { ActionState } from '@/lib/actions/action-state';
+import type { ActionState } from '@/lib/api/form-state';
 import { useState, useTransition } from 'react';
 import { ActionFeedback } from '../../_components/action-feedback';
 

@@ -9,9 +9,9 @@ import type { DeadlineEvent, DeadlineRule } from '@/lib/api/schemas/deadline-rul
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-const createDeadlineRule = vi.fn();
-const updateDeadlineRule = vi.fn();
-vi.mock('@/actions/deadline-rules', () => ({ createDeadlineRule, updateDeadlineRule }));
+const createDeadlineRuleAction = vi.fn();
+const updateDeadlineRuleAction = vi.fn();
+vi.mock('@/actions/deadline-rules', () => ({ createDeadlineRuleAction, updateDeadlineRuleAction }));
 
 const { DeadlineRuleForm } = await import('./deadline-rule-form');
 
@@ -63,7 +63,7 @@ describe('DeadlineRuleForm (nova regra)', () => {
     });
 
     it('envia o evento, os campos e a empresa', async () => {
-        createDeadlineRule.mockResolvedValue({ ok: true, message: 'Regra cadastrada.' });
+        createDeadlineRuleAction.mockResolvedValue({ ok: true, message: 'Regra cadastrada.' });
         render(<DeadlineRuleForm workspaceId={WS} events={events} />);
         fireEvent.change(screen.getByLabelText('Nome'), { target: { value: 'Lembrete' } });
         fireEvent.change(screen.getByLabelText('Prazo'), { target: { value: '5' } });
@@ -73,7 +73,7 @@ describe('DeadlineRuleForm (nova regra)', () => {
         });
         fireEvent.click(screen.getByRole('button', { name: 'Cadastrar regra' }));
         expect((await screen.findByRole('status')).textContent).toBe('Regra cadastrada.');
-        const sent = createDeadlineRule.mock.calls[0]![1] as FormData;
+        const sent = createDeadlineRuleAction.mock.calls[0]![1] as FormData;
         expect(Object.fromEntries(sent.entries())).toEqual({
             workspaceId: WS,
             event: 'handoff_new',
@@ -85,7 +85,7 @@ describe('DeadlineRuleForm (nova regra)', () => {
     });
 
     it('o erro da unidade fica junto do campo e o digitado é mantido', async () => {
-        createDeadlineRule.mockResolvedValue({
+        createDeadlineRuleAction.mockResolvedValue({
             ok: false,
             message: 'Este evento não aceita a unidade escolhida.',
             fieldErrors: { unit: ['Este evento não aceita a unidade escolhida.'] },
@@ -132,14 +132,14 @@ describe('DeadlineRuleForm (editar)', () => {
     });
 
     it('envia o id e a versão lida, e a versão seguinte depois de salvar', async () => {
-        updateDeadlineRule.mockResolvedValue({ ok: true, message: 'Alterações salvas.' });
+        updateDeadlineRuleAction.mockResolvedValue({ ok: true, message: 'Alterações salvas.' });
         const { rerender } = render(
             <DeadlineRuleForm workspaceId={WS} events={events} rule={rule} />,
         );
         fireEvent.change(screen.getByLabelText('Prazo'), { target: { value: '4' } });
         fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
         await screen.findByRole('status');
-        const sent = updateDeadlineRule.mock.calls[0]![1] as FormData;
+        const sent = updateDeadlineRuleAction.mock.calls[0]![1] as FormData;
         expect(sent.get('id')).toBe(rule.id);
         expect(sent.get('version')).toBe('3');
         expect(sent.get('active')).toBe('on');
@@ -154,8 +154,8 @@ describe('DeadlineRuleForm (editar)', () => {
         expect(screen.getByRole('status').textContent).toBe('Alterações salvas.');
         expect((screen.getByLabelText('Prazo') as HTMLInputElement).value).toBe('4');
         fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
-        await vi.waitFor(() => expect(updateDeadlineRule).toHaveBeenCalledTimes(2));
-        expect((updateDeadlineRule.mock.calls[1]![1] as FormData).get('version')).toBe('4');
+        await vi.waitFor(() => expect(updateDeadlineRuleAction).toHaveBeenCalledTimes(2));
+        expect((updateDeadlineRuleAction.mock.calls[1]![1] as FormData).get('version')).toBe('4');
     });
 });
 
@@ -166,7 +166,7 @@ describe('DeadlineRuleForm (valor salvo e evento)', () => {
     });
 
     it('depois de salvar, unidade e papel seguem a regra nova', async () => {
-        updateDeadlineRule.mockResolvedValue({ ok: true, message: 'Alterações salvas.' });
+        updateDeadlineRuleAction.mockResolvedValue({ ok: true, message: 'Alterações salvas.' });
         const { rerender } = render(
             <DeadlineRuleForm workspaceId={WS} events={events} rule={rule} />,
         );
@@ -188,14 +188,14 @@ describe('DeadlineRuleForm (valor salvo e evento)', () => {
             'sales',
         );
         fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
-        await vi.waitFor(() => expect(updateDeadlineRule).toHaveBeenCalledTimes(2));
-        const sent = updateDeadlineRule.mock.calls[1]![1] as FormData;
+        await vi.waitFor(() => expect(updateDeadlineRuleAction).toHaveBeenCalledTimes(2));
+        const sent = updateDeadlineRuleAction.mock.calls[1]![1] as FormData;
         expect(sent.get('unit')).toBe('business_days');
         expect(sent.get('role')).toBe('sales');
     });
 
     it('falha com o segundo evento e depois sucesso: evento e unidades voltam ao primeiro', async () => {
-        createDeadlineRule
+        createDeadlineRuleAction
             .mockResolvedValueOnce({
                 ok: false,
                 message: 'Revise as informações e tente novamente.',

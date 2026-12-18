@@ -13,8 +13,8 @@ const requireRoles = vi.fn();
 const apiFetch = vi.fn();
 vi.mock('@/lib/auth/require-roles', () => ({ requireRoles }));
 vi.mock('@/lib/api/client', () => ({ apiFetch }));
-vi.mock('@/actions/products', () => ({ saveProduct: vi.fn() }));
-vi.mock('@/actions/versions', () => ({ restoreVersion: vi.fn() }));
+vi.mock('@/actions/products', () => ({ saveProductAction: vi.fn() }));
+vi.mock('@/actions/versions', () => ({ restoreVersionAction: vi.fn() }));
 
 const { default: ProductsPage } = await import('./page');
 

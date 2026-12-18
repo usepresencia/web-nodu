@@ -4,6 +4,11 @@
  * @module holidays.test
  * @author presencia.com.br
  */
+import { formData } from '@/lib/test/form-data';
+import { makeMe } from '@/lib/test/make-me';
+
+import { TEST_COMPANY_ID } from '@/lib/test/ids';
+
 import { ApiError } from '@/lib/api/errors';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -15,29 +20,25 @@ vi.mock('@/lib/auth/require-roles', () => ({ requireRoles }));
 vi.mock('@/lib/api/client', () => ({ apiSend }));
 vi.mock('next/cache', () => ({ revalidatePath }));
 
-const { archiveHoliday, createHoliday, renameHoliday, unarchiveHoliday } =
+const { archiveHolidayAction, createHolidayAction, renameHolidayAction, unarchiveHolidayAction } =
     await import('./holidays');
 
-const WS = '0b8f9a3e-5c1d-4e2f-9a6b-7c8d9e0f1a2b';
+const WS = TEST_COMPANY_ID;
 const STALE_WS = '7d2e4c6a-1b3f-4a5c-8e9d-0f1a2b3c4d5e';
 const ID = '3c9d1e2f-4a5b-4c6d-8e7f-901a2b3c4d5e';
 
-const form = (fields: Record<string, string>) => {
-    const data = new FormData();
-    Object.entries({ workspaceId: WS, ...fields }).forEach(([key, value]) => data.set(key, value));
-    return data;
-};
+const form = (fields: Record<string, string>) => formData(fields, { workspaceId: WS });
 
 beforeEach(() => {
     vi.clearAllMocks();
-    requireRoles.mockResolvedValue({ workspace: { id: WS, name: 'Agência' } });
+    requireRoles.mockResolvedValue(makeMe(['owner']));
     apiSend.mockResolvedValue({});
 });
 
-describe('createHoliday', () => {
+describe('createHolidayAction', () => {
     it('inclui o feriado e atualiza a tela do calendário', async () => {
         expect(
-            await createHoliday(null, form({ date: '2026-03-19', name: 'Aniversário' })),
+            await createHolidayAction(null, form({ date: '2026-03-19', name: 'Aniversário' })),
         ).toEqual({ ok: true, message: 'Feriado incluído.' });
         expect(requireRoles).toHaveBeenCalledWith('owner');
         expect(apiSend).toHaveBeenCalledWith('/holidays', expect.anything(), {
@@ -52,7 +53,7 @@ describe('createHoliday', () => {
             new ApiError(409, 'CONFLICT', 'Esta data já é feriado nacional.'),
         );
         expect(
-            await createHoliday(null, form({ date: '2026-09-07', name: 'Teste' })),
+            await createHolidayAction(null, form({ date: '2026-09-07', name: 'Teste' })),
         ).toMatchObject({
             ok: false,
             message: 'Esta data já é feriado nacional.',
@@ -68,14 +69,16 @@ describe('createHoliday', () => {
                 name: ['O nome deve ter de 2 a 60 caracteres.'],
             }),
         );
-        expect(await createHoliday(null, form({ date: '2026-03-19', name: 'A' }))).toMatchObject({
+        expect(
+            await createHolidayAction(null, form({ date: '2026-03-19', name: 'A' })),
+        ).toMatchObject({
             ok: false,
             fieldErrors: { name: ['O nome deve ter de 2 a 60 caracteres.'] },
         });
     });
 
     it('empresa trocada em outra aba é recusada sem gravar', async () => {
-        expect(await createHoliday(null, form({ workspaceId: STALE_WS }))).toEqual({
+        expect(await createHolidayAction(null, form({ workspaceId: STALE_WS }))).toEqual({
             ok: false,
             message: 'A empresa mudou. Recarregue a página.',
         });
@@ -83,9 +86,9 @@ describe('createHoliday', () => {
     });
 });
 
-describe('renameHoliday', () => {
+describe('renameHolidayAction', () => {
     it('renomeia o feriado', async () => {
-        expect(await renameHoliday(null, form({ id: ID, name: 'Novo nome' }))).toEqual({
+        expect(await renameHolidayAction(null, form({ id: ID, name: 'Novo nome' }))).toEqual({
             ok: true,
             message: 'Alterações salvas.',
         });
@@ -97,15 +100,15 @@ describe('renameHoliday', () => {
     });
 
     it('sem id recusa sem chamar a API', async () => {
-        expect(await renameHoliday(null, form({ name: 'X' }))).toMatchObject({ ok: false });
+        expect(await renameHolidayAction(null, form({ name: 'X' }))).toMatchObject({ ok: false });
         expect(apiSend).not.toHaveBeenCalled();
     });
 });
 
-describe('archiveHoliday e unarchiveHoliday', () => {
+describe('archiveHolidayAction e unarchiveHolidayAction', () => {
     it('arquivam e desarquivam pelo id', async () => {
-        await archiveHoliday(null, form({ id: ID }));
-        await unarchiveHoliday(null, form({ id: ID }));
+        await archiveHolidayAction(null, form({ id: ID }));
+        await unarchiveHolidayAction(null, form({ id: ID }));
         expect(apiSend).toHaveBeenNthCalledWith(1, `/holidays/${ID}/archive`, expect.anything(), {
             method: 'POST',
         });
@@ -119,14 +122,16 @@ describe('archiveHoliday e unarchiveHoliday', () => {
         apiSend.mockRejectedValue(
             new ApiError(409, 'CONFLICT', 'Já existe um feriado nesta data.'),
         );
-        expect(await unarchiveHoliday(null, form({ id: ID }))).toMatchObject({
+        expect(await unarchiveHolidayAction(null, form({ id: ID }))).toMatchObject({
             ok: false,
             message: 'Já existe um feriado nesta data.',
         });
     });
 
     it('empresa trocada em outra aba é recusada sem gravar', async () => {
-        expect(await archiveHoliday(null, form({ id: ID, workspaceId: STALE_WS }))).toMatchObject({
+        expect(
+            await archiveHolidayAction(null, form({ id: ID, workspaceId: STALE_WS })),
+        ).toMatchObject({
             ok: false,
         });
         expect(apiSend).not.toHaveBeenCalled();

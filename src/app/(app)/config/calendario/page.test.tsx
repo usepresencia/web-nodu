@@ -15,19 +15,19 @@ const apiFetch = vi.fn();
 vi.mock('@/lib/auth/require-roles', () => ({ requireRoles }));
 vi.mock('@/lib/api/client', () => ({ apiFetch }));
 vi.mock('@/actions/holidays', () => ({
-    createHoliday: vi.fn(),
-    renameHoliday: vi.fn(),
-    archiveHoliday: vi.fn(),
-    unarchiveHoliday: vi.fn(),
+    createHolidayAction: vi.fn(),
+    renameHolidayAction: vi.fn(),
+    archiveHolidayAction: vi.fn(),
+    unarchiveHolidayAction: vi.fn(),
 }));
 vi.mock('@/actions/deadline-rules', () => ({
-    createDeadlineRule: vi.fn(),
-    updateDeadlineRule: vi.fn(),
-    archiveDeadlineRule: vi.fn(),
-    unarchiveDeadlineRule: vi.fn(),
+    createDeadlineRuleAction: vi.fn(),
+    updateDeadlineRuleAction: vi.fn(),
+    archiveDeadlineRuleAction: vi.fn(),
+    unarchiveDeadlineRuleAction: vi.fn(),
 }));
-vi.mock('@/actions/settings', () => ({ saveSetting: vi.fn() }));
-vi.mock('@/actions/versions', () => ({ restoreVersion: vi.fn() }));
+vi.mock('@/actions/settings', () => ({ saveSettingAction: vi.fn() }));
+vi.mock('@/actions/versions', () => ({ restoreVersionAction: vi.fn() }));
 
 const { default: CalendarPage } = await import('./page');
 

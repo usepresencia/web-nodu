@@ -9,8 +9,8 @@ import type { VersionItem } from '@/lib/api/schemas/versions';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-const restoreVersion = vi.fn();
-vi.mock('@/actions/versions', () => ({ restoreVersion }));
+const restoreVersionAction = vi.fn();
+vi.mock('@/actions/versions', () => ({ restoreVersionAction }));
 
 const { VersionsPanel } = await import('./versions-panel');
 
@@ -92,15 +92,15 @@ describe('VersionsPanel', () => {
     });
 
     it('Restaurar pede confirmação mostrando o valor que volta e só então envia', async () => {
-        restoreVersion.mockResolvedValue({ ok: true, message: 'Versão restaurada.' });
+        restoreVersionAction.mockResolvedValue({ ok: true, message: 'Versão restaurada.' });
         renderPanel();
         const target = row('Versão 1');
         expect(within(target).getByText('Restaurar').closest('details')!.open).toBe(false);
-        expect(restoreVersion).not.toHaveBeenCalled();
+        expect(restoreVersionAction).not.toHaveBeenCalled();
         expect(within(target).getAllByText(/valor \{"agency":"Clínica"/)).toHaveLength(2);
         fireEvent.click(within(target).getByRole('button', { name: 'Confirmar restauração' }));
         expect((await within(target).findByRole('status')).textContent).toBe('Versão restaurada.');
-        const sent = restoreVersion.mock.calls[0]![1] as FormData;
+        const sent = restoreVersionAction.mock.calls[0]![1] as FormData;
         expect(sent.get('subject')).toBe('config:brand');
         expect(sent.get('version')).toBe('1');
         expect(sent.get('current')).toBe('3');
@@ -131,7 +131,7 @@ describe('VersionsPanel', () => {
     });
 
     it('conflito na restauração mostra o aviso', async () => {
-        restoreVersion.mockResolvedValue({ ok: false, message: 'Alguém alterou isto.' });
+        restoreVersionAction.mockResolvedValue({ ok: false, message: 'Alguém alterou isto.' });
         renderPanel();
         const target = row('Versão 1');
         fireEvent.click(within(target).getByRole('button', { name: 'Confirmar restauração' }));

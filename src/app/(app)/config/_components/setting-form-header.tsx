@@ -4,7 +4,7 @@
  * @module setting-form-header
  * @author presencia.com.br
  */
-import type { ActionState } from '@/lib/actions/action-state';
+import type { ActionState } from '@/lib/api/form-state';
 import { ActionFeedback } from './action-feedback';
 import { WorkspaceField } from './workspace-field';
 

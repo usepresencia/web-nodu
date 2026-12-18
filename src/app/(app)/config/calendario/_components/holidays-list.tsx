@@ -4,9 +4,9 @@
  * @module holidays-list
  * @author presencia.com.br
  */
-import { archiveHoliday, unarchiveHoliday } from '@/actions/holidays';
+import { archiveHolidayAction, unarchiveHolidayAction } from '@/actions/holidays';
 import type { Holiday } from '@/lib/api/schemas/holidays';
-import { ArchiveToggle } from './archive-toggle';
+import { ArchiveToggle } from '../../_components/archive-toggle';
 import { HolidayForm } from './holiday-form';
 
 /** Dia e mês de uma data `AAAA-MM-DD`, como "19/03". */
@@ -53,7 +53,7 @@ export function HolidaysList({
                         <>
                             <span className="min-w-0 flex-1">{holiday.name}</span>
                             <ArchiveToggle
-                                action={unarchiveHoliday}
+                                action={unarchiveHolidayAction}
                                 id={holiday.id}
                                 name={holiday.name}
                                 workspaceId={workspaceId}
@@ -67,7 +67,7 @@ export function HolidaysList({
                                 <HolidayForm workspaceId={workspaceId} holiday={holiday} />
                             </div>
                             <ArchiveToggle
-                                action={archiveHoliday}
+                                action={archiveHolidayAction}
                                 id={holiday.id}
                                 name={holiday.name}
                                 workspaceId={workspaceId}

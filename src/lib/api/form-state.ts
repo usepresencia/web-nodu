@@ -1,11 +1,12 @@
 /**
  * Estado e utilitários comuns das Server Actions de escrita.
  *
- * @module action-state
+ * @module form-state
  * @author presencia.com.br
  */
+import { echo } from '@/lib/_utils/form-data';
+import { GENERIC_FAILURE_MESSAGE, REVIEW_MESSAGE } from '@/lib/_utils/messages';
 import { ApiError } from '@/lib/api/errors';
-import { requireRoles } from '@/lib/auth/require-roles';
 import { currentCorrelationId } from '@/lib/correlation';
 import { logError } from '@/lib/log';
 import { unstable_rethrow } from 'next/navigation';
@@ -20,28 +21,6 @@ export type ActionState =
           /** O que foi enviado (campo a campo), para o formulário manter as marcações. */
           values?: Record<string, string[]>;
       };
-
-/** Valor de texto de um campo do formulário; vazio quando falta ou não é texto. */
-export function formText(form: FormData, key: string): string {
-    const value = form.get(key);
-    return typeof value === 'string' ? value : '';
-}
-
-/** Número de versão enviado num campo (inteiro seguro a partir de 0); `null` quando o campo não é um número assim. */
-export function formVersion(form: FormData, key: string): number | null {
-    const value = formText(form, key);
-    const version = /^\d+$/.test(value) ? Number(value) : null;
-    return version !== null && Number.isSafeInteger(version) ? version : null;
-}
-
-/** Os valores de texto enviados, por campo; ficam no estado de erro para o formulário não perdê-los. */
-export function echo(form: FormData): Record<string, string[]> {
-    const values: Record<string, string[]> = {};
-    for (const [key, value] of form.entries()) {
-        if (typeof value === 'string') (values[key] ??= []).push(value);
-    }
-    return values;
-}
 
 /**
  * Converte uma falha da API em estado da ação; erro inesperado vira mensagem genérica.
@@ -70,7 +49,7 @@ export async function failure(
         };
     }
     logError(`Falha ao ${context}`, { correlationId: await currentCorrelationId(), error });
-    return { ok: false, message: 'Não foi possível concluir esta operação.', ...values };
+    return { ok: false, message: GENERIC_FAILURE_MESSAGE, ...values };
 }
 
 /** Recusa de versão que não é número inteiro. */
@@ -85,17 +64,19 @@ export const INVALID_RECORD: ActionState = {
     message: 'Registro inválido. Recarregue a página.',
 };
 
-const COMPANY_CHANGED: ActionState = {
-    ok: false,
-    message: 'A empresa mudou. Recarregue a página.',
-};
-
-/**
- * Exige o papel de proprietário e recusa o envio feito numa página aberta em outra empresa: depois
- * de trocar de empresa, uma aba antiga mandaria a mudança para a empresa nova.
- * `workspaceId` é a empresa da sessão quando a página foi montada.
- */
-export async function staleCompany(workspaceId: string): Promise<ActionState | null> {
-    const me = await requireRoles('owner');
-    return workspaceId === me.workspace.id ? null : COMPANY_CHANGED;
+/** Recusa os campos inválidos e preserva os valores enviados. */
+export function invalidForm(
+    form: FormData,
+    fieldErrors: Record<string, string[] | undefined>,
+): ActionState {
+    return {
+        ok: false,
+        message: REVIEW_MESSAGE,
+        fieldErrors: Object.fromEntries(
+            Object.entries(fieldErrors).filter(
+                (entry): entry is [string, string[]] => entry[1] !== undefined,
+            ),
+        ),
+        values: echo(form),
+    };
 }

@@ -5,6 +5,7 @@
  * @author presencia.com.br
  */
 'use client';
+import { GENERIC_FAILURE_MESSAGE } from '@/lib/_utils/messages';
 
 import { NoticePage } from '@/lib/_components/notice-page';
 import { logError } from '@/lib/log';
@@ -30,9 +31,7 @@ export default function ErrorPage({
     return (
         <NoticePage
             title={rateLimited ? 'Aguarde um pouco' : 'Não foi possível carregar esta página'}
-            message={
-                rateLimited ? TOO_MANY_REQUESTS_MESSAGE : 'Não foi possível concluir esta operação.'
-            }
+            message={rateLimited ? TOO_MANY_REQUESTS_MESSAGE : GENERIC_FAILURE_MESSAGE}
             action={{ submit: async () => retry(), label: 'Tentar de novo' }}
         />
     );

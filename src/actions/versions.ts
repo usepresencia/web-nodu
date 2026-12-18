@@ -6,28 +6,22 @@
  */
 'use server';
 
-import { WORKSPACE_FIELD } from '@/lib/_utils/workspace-field';
-import {
-    type ActionState,
-    failure,
-    formText,
-    formVersion,
-    INVALID_VERSION,
-    staleCompany,
-} from '@/lib/actions/action-state';
+import { formText, formVersion } from '@/lib/_utils/form-data';
 import { apiSend } from '@/lib/api/client';
+import { type ActionState, failure, INVALID_VERSION } from '@/lib/api/form-state';
 import { restoredSchema } from '@/lib/api/schemas/versions';
+import { requireOwnerForm } from '@/lib/auth/require-owner-form';
 import { revalidatePath } from 'next/cache';
 
 /**
  * Restaura a versão escolhida de um assunto (só proprietário). Campos: `subject`, `version` (a
  * restaurar), `current` (a versão que a tela leu) e a empresa (`WORKSPACE_FIELD`).
  */
-export async function restoreVersion(
+export async function restoreVersionAction(
     _previous: ActionState | null,
     form: FormData,
 ): Promise<ActionState> {
-    const stale = await staleCompany(formText(form, WORKSPACE_FIELD));
+    const stale = await requireOwnerForm(form);
     if (stale) return stale;
     const subject = formText(form, 'subject');
     const version = formVersion(form, 'version');

@@ -4,6 +4,10 @@
  * @module settings.test
  * @author presencia.com.br
  */
+import { formData } from '@/lib/test/form-data';
+import { TEST_COMPANY_ID } from '@/lib/test/ids';
+import { makeMe } from '@/lib/test/make-me';
+
 import { ApiError } from '@/lib/api/errors';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -15,19 +19,14 @@ vi.mock('@/lib/auth/require-roles', () => ({ requireRoles }));
 vi.mock('@/lib/api/client', () => ({ apiSend }));
 vi.mock('next/cache', () => ({ revalidatePath }));
 
-const { saveSetting } = await import('./settings');
+const { saveSettingAction } = await import('./settings');
 
-const WS = '0b8f9a3e-5c1d-4e2f-9a6b-7c8d9e0f1a2b';
+const WS = TEST_COMPANY_ID;
 const STALE_WS = '7d2e4c6a-1b3f-4a5c-8e9d-0f1a2b3c4d5e';
 const CONFLICT = 'Alguém alterou isto enquanto você editava. Recarregue para ver a versão atual.';
 
-const form = (fields: Record<string, string>) => {
-    const data = new FormData();
-    Object.entries({ workspaceId: WS, version: '3', ...fields }).forEach(([key, value]) =>
-        data.set(key, value),
-    );
-    return data;
-};
+const form = (fields: Record<string, string>) =>
+    formData(fields, { workspaceId: WS, version: '3' });
 const brandForm = (overrides: Record<string, string> = {}) =>
     form({ key: 'brand', agency: '  Clínica Aurora ', contact: 'aurora@x.com', ...overrides });
 const hoursForm = (overrides: Record<string, string> = {}) =>
@@ -37,13 +36,13 @@ const checklistForm = (overrides: Record<string, string> = {}) =>
 
 beforeEach(() => {
     vi.clearAllMocks();
-    requireRoles.mockResolvedValue({ workspace: { id: WS, name: 'Agência' } });
+    requireRoles.mockResolvedValue(makeMe(['owner']));
     apiSend.mockResolvedValue({ value: {}, version: 4 });
 });
 
-describe('saveSetting', () => {
+describe('saveSettingAction', () => {
     it('grava a marca aparada, com a versão lida, e avisa o sucesso', async () => {
-        expect(await saveSetting(null, brandForm())).toEqual({
+        expect(await saveSettingAction(null, brandForm())).toEqual({
             ok: true,
             message: 'Alterações salvas.',
         });
@@ -56,7 +55,7 @@ describe('saveSetting', () => {
     });
 
     it('grava o checklist como texto, sem converter, e atualiza a tela do checklist', async () => {
-        await saveSetting(null, checklistForm());
+        await saveSettingAction(null, checklistForm());
         expect(apiSend).toHaveBeenCalledWith('/config/publication_checklist', expect.anything(), {
             method: 'PUT',
             body: { text: 'ssl | SSL ativo\nPixel', version: 3 },
@@ -65,7 +64,7 @@ describe('saveSetting', () => {
     });
 
     it('grava o expediente e atualiza a tela do calendário', async () => {
-        expect(await saveSetting(null, hoursForm())).toEqual({
+        expect(await saveSettingAction(null, hoursForm())).toEqual({
             ok: true,
             message: 'Alterações salvas.',
         });
@@ -84,7 +83,7 @@ describe('saveSetting', () => {
                 'O início do expediente deve ser anterior ao fim.',
             ),
         );
-        expect(await saveSetting(null, hoursForm({ start: '19:00' }))).toMatchObject({
+        expect(await saveSettingAction(null, hoursForm({ start: '19:00' }))).toMatchObject({
             ok: false,
             fieldErrors: { end: ['O início do expediente deve ser anterior ao fim.'] },
             values: { start: ['19:00'], end: ['18:00'] },
@@ -92,7 +91,10 @@ describe('saveSetting', () => {
     });
 
     it('marca inválida mostra o erro no campo, sem chamar a API, e devolve o digitado', async () => {
-        const state = await saveSetting(null, brandForm({ agency: 'A', contact: 'x'.repeat(61) }));
+        const state = await saveSettingAction(
+            null,
+            brandForm({ agency: 'A', contact: 'x'.repeat(61) }),
+        );
         expect(state).toMatchObject({
             ok: false,
             fieldErrors: {
@@ -108,7 +110,7 @@ describe('saveSetting', () => {
         apiSend.mockRejectedValue(
             new ApiError(422, 'SETTING_INVALID', 'Item repetido: "dominio".'),
         );
-        const state = await saveSetting(null, checklistForm({ text: 'Domínio\ndominio' }));
+        const state = await saveSettingAction(null, checklistForm({ text: 'Domínio\ndominio' }));
         expect(state).toMatchObject({
             ok: false,
             message: 'Item repetido: "dominio".',
@@ -119,7 +121,7 @@ describe('saveSetting', () => {
 
     it('conflito de versão devolve o aviso da API e não revalida a tela', async () => {
         apiSend.mockRejectedValue(new ApiError(409, 'CONFLICT', CONFLICT));
-        expect(await saveSetting(null, brandForm())).toMatchObject({
+        expect(await saveSettingAction(null, brandForm())).toMatchObject({
             ok: false,
             message: CONFLICT,
         });
@@ -127,7 +129,7 @@ describe('saveSetting', () => {
     });
 
     it('empresa trocada em outra aba é recusada sem gravar', async () => {
-        expect(await saveSetting(null, brandForm({ workspaceId: STALE_WS }))).toEqual({
+        expect(await saveSettingAction(null, brandForm({ workspaceId: STALE_WS }))).toEqual({
             ok: false,
             message: 'A empresa mudou. Recarregue a página.',
         });
@@ -135,17 +137,19 @@ describe('saveSetting', () => {
     });
 
     it('chave desconhecida e versão inválida são recusadas sem chamar a API', async () => {
-        expect(await saveSetting(null, brandForm({ key: 'nada' }))).toMatchObject({
+        expect(await saveSettingAction(null, brandForm({ key: 'nada' }))).toMatchObject({
             ok: false,
         });
-        expect(await saveSetting(null, brandForm({ version: '-1' }))).toMatchObject({ ok: false });
+        expect(await saveSettingAction(null, brandForm({ version: '-1' }))).toMatchObject({
+            ok: false,
+        });
         expect(apiSend).not.toHaveBeenCalled();
     });
 
     it('falha inesperada vira mensagem genérica', async () => {
         vi.spyOn(console, 'error').mockImplementation(() => undefined);
         apiSend.mockRejectedValue(new Error('boom'));
-        expect(await saveSetting(null, brandForm())).toMatchObject({
+        expect(await saveSettingAction(null, brandForm())).toMatchObject({
             ok: false,
             message: 'Não foi possível concluir esta operação.',
         });

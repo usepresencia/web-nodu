@@ -5,6 +5,7 @@
  * @author presencia.com.br
  */
 'use client';
+import { EmptyState } from '@/lib/_components/empty-state';
 
 import { cancelInvitationAction, resendInvitationAction } from '@/actions/users';
 import { Button } from '@/lib/_components/ui/button';
@@ -62,7 +63,7 @@ export function PendingInvitations({
     workspaceId: string;
 }) {
     if (invitations.length === 0) {
-        return <p className="text-muted-foreground text-sm">Nenhum convite pendente.</p>;
+        return <EmptyState title="Nenhum convite pendente." />;
     }
     return (
         <ul className="divide-y rounded-lg border">

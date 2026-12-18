@@ -10,10 +10,10 @@ import { cleanup, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/actions/holidays', () => ({
-    createHoliday: vi.fn(),
-    renameHoliday: vi.fn(),
-    archiveHoliday: vi.fn(),
-    unarchiveHoliday: vi.fn(),
+    createHolidayAction: vi.fn(),
+    renameHolidayAction: vi.fn(),
+    archiveHolidayAction: vi.fn(),
+    unarchiveHolidayAction: vi.fn(),
 }));
 
 const { HolidaysList } = await import('./holidays-list');

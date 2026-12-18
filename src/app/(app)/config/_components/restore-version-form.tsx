@@ -6,10 +6,11 @@
  */
 'use client';
 
-import { restoreVersion } from '@/actions/versions';
+import { restoreVersionAction } from '@/actions/versions';
 import { Button } from '@/lib/_components/ui/button';
 import { useActionState, type ReactNode } from 'react';
 import { ActionFeedback } from './action-feedback';
+import { Disclosure } from './disclosure';
 import { WorkspaceField } from './workspace-field';
 
 /**
@@ -29,13 +30,10 @@ export function RestoreVersionForm({
     workspaceId: string;
     children: ReactNode;
 }) {
-    const [state, action, pending] = useActionState(restoreVersion, null);
+    const [state, action, pending] = useActionState(restoreVersionAction, null);
 
     return (
-        <details className="flex flex-col gap-3">
-            <summary className="text-primary focus-visible:ring-ring w-fit cursor-pointer rounded-md px-1 text-sm font-medium focus-visible:ring-2 focus-visible:outline-none">
-                Restaurar
-            </summary>
+        <Disclosure summary="Restaurar">
             <form action={action} className="mt-3 flex flex-col gap-3">
                 <input type="hidden" name="subject" value={subject} />
                 <input type="hidden" name="version" value={version} />
@@ -50,6 +48,6 @@ export function RestoreVersionForm({
                     Confirmar restauração
                 </Button>
             </form>
-        </details>
+        </Disclosure>
     );
 }

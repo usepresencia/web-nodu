@@ -6,7 +6,7 @@
  */
 'use client';
 
-import { saveSetting } from '@/actions/settings';
+import { saveSettingAction } from '@/actions/settings';
 import { Button } from '@/lib/_components/ui/button';
 import { Label } from '@/lib/_components/ui/label';
 import { Textarea } from '@/lib/_components/ui/textarea';
@@ -26,7 +26,7 @@ export function ChecklistForm({
     items: Settings['publication_checklist']['value'];
     version: number;
 }) {
-    const { state, action, pending, errors, kept } = useFormAction(saveSetting);
+    const { state, action, pending, errors, kept } = useFormAction(saveSettingAction);
 
     return (
         <form action={action} className="flex max-w-xl flex-col gap-4">

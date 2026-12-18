@@ -4,6 +4,8 @@
  * @module versions-panel
  * @author presencia.com.br
  */
+import { Badge } from '@/lib/_components/ui/badge';
+
 import type { VersionItem } from '@/lib/api/schemas/versions';
 import { formatDate } from '../_utils/format-date';
 import { RestoreVersionForm } from './restore-version-form';
@@ -42,15 +44,11 @@ export function VersionsPanel({
                     >
                         <div className="flex flex-wrap items-center gap-2">
                             <h3 className="font-semibold">{label}</h3>
-                            {item.version === current && (
-                                <span className="bg-primary text-primary-foreground rounded-full px-2 py-0.5 text-xs">
-                                    Atual
-                                </span>
-                            )}
+                            {item.version === current && <Badge>Atual</Badge>}
                             {item.restoredFrom !== null && (
-                                <span className="bg-secondary rounded-full px-2 py-0.5 text-xs">
+                                <Badge variant="secondary">
                                     Restaurada da versão {item.restoredFrom}
-                                </span>
+                                </Badge>
                             )}
                         </div>
                         {item.createdAt && (

@@ -9,8 +9,8 @@ import type { Product } from '@/lib/api/schemas/products';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-const saveProduct = vi.fn();
-vi.mock('@/actions/products', () => ({ saveProduct }));
+const saveProductAction = vi.fn();
+vi.mock('@/actions/products', () => ({ saveProductAction }));
 vi.mock('../../_hooks/use-form-action', async importOriginal => {
     const actual = await importOriginal<typeof import('../../_hooks/use-form-action')>();
     return { useFormAction: vi.fn(actual.useFormAction) };
@@ -43,7 +43,7 @@ describe('ProductRow', () => {
 
     it('liga o formulário à ação pelo useFormAction, como as outras telas', () => {
         renderRow();
-        expect(useFormAction).toHaveBeenCalledWith(saveProduct);
+        expect(useFormAction).toHaveBeenCalledWith(saveProductAction);
     });
 
     it('mostra o nome, o preço em reais no campo e o "Em uso"', () => {
@@ -60,12 +60,12 @@ describe('ProductRow', () => {
     });
 
     it('envia o texto digitado com o código, a versão lida e a empresa', async () => {
-        saveProduct.mockResolvedValue({ ok: true, message: 'Alterações salvas.' });
+        saveProductAction.mockResolvedValue({ ok: true, message: 'Alterações salvas.' });
         renderRow();
         fireEvent.change(screen.getByLabelText('Preço (R$)'), { target: { value: 'R$ 997' } });
         fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
         expect((await screen.findByRole('status')).textContent).toBe('Alterações salvas.');
-        const sent = saveProduct.mock.calls[0]![1] as FormData;
+        const sent = saveProductAction.mock.calls[0]![1] as FormData;
         expect(sent.get('code')).toBe('visao');
         expect(sent.get('version')).toBe('2');
         expect(sent.get('workspaceId')).toBe(WS);
@@ -74,7 +74,7 @@ describe('ProductRow', () => {
     });
 
     it('o erro do preço fica junto do campo e o digitado é mantido', async () => {
-        saveProduct.mockResolvedValue({
+        saveProductAction.mockResolvedValue({
             ok: false,
             message: 'Revise as informações e tente novamente.',
             fieldErrors: { price: ['Preço inválido.'] },
@@ -90,14 +90,14 @@ describe('ProductRow', () => {
     });
 
     it('conflito mostra o aviso', async () => {
-        saveProduct.mockResolvedValue({ ok: false, message: CONFLICT });
+        saveProductAction.mockResolvedValue({ ok: false, message: CONFLICT });
         renderRow();
         fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
         expect((await screen.findByRole('alert')).textContent).toBe(CONFLICT);
     });
 
     it('depois de salvar o aviso fica e a versão, o preço e o uso seguem o servidor', async () => {
-        saveProduct.mockResolvedValue({ ok: true, message: 'Alterações salvas.' });
+        saveProductAction.mockResolvedValue({ ok: true, message: 'Alterações salvas.' });
         const { rerender } = renderRow();
         fireEvent.change(screen.getByLabelText('Preço (R$)'), { target: { value: '997' } });
         fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
@@ -114,7 +114,7 @@ describe('ProductRow', () => {
         expect((screen.getByLabelText('Em uso') as HTMLInputElement).checked).toBe(false);
 
         fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
-        await vi.waitFor(() => expect(saveProduct).toHaveBeenCalledTimes(2));
-        expect((saveProduct.mock.calls[1]![1] as FormData).get('version')).toBe('3');
+        await vi.waitFor(() => expect(saveProductAction).toHaveBeenCalledTimes(2));
+        expect((saveProductAction.mock.calls[1]![1] as FormData).get('version')).toBe('3');
     });
 });

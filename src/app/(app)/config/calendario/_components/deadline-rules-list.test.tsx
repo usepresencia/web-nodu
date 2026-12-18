@@ -10,10 +10,10 @@ import { cleanup, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/actions/deadline-rules', () => ({
-    createDeadlineRule: vi.fn(),
-    updateDeadlineRule: vi.fn(),
-    archiveDeadlineRule: vi.fn(),
-    unarchiveDeadlineRule: vi.fn(),
+    createDeadlineRuleAction: vi.fn(),
+    updateDeadlineRuleAction: vi.fn(),
+    archiveDeadlineRuleAction: vi.fn(),
+    unarchiveDeadlineRuleAction: vi.fn(),
 }));
 
 const { DeadlineRulesList } = await import('./deadline-rules-list');

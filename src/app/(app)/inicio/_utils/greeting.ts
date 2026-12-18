@@ -4,8 +4,9 @@
  * @module greeting
  * @author presencia.com.br
  */
+import { APP_TIME_ZONE } from '@/lib/_utils/time-zone';
 
-const TIME_ZONE = 'America/Sao_Paulo';
+const TIME_ZONE = APP_TIME_ZONE;
 
 const hourFormat = new Intl.DateTimeFormat('pt-BR', {
     timeZone: TIME_ZONE,

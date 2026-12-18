@@ -4,22 +4,13 @@
  * @module progressive-enhancement.test
  * @author presencia.com.br
  */
+import { expectNativePost, formTags } from '@/lib/test/native-post';
+
+import { TEST_COMPANY_ID } from '@/lib/test/ids';
+import { serverAction } from '@/lib/test/server-action';
+
 import { renderToString } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
-
-/** Server Action de mentira: tem `$$FORM_ACTION` e um `bind` que o preserva, como as referências reais. */
-function serverAction(fn: (...args: unknown[]) => unknown = vi.fn()) {
-    return Object.assign(fn, {
-        $$FORM_ACTION: () => ({
-            action: '/_acao',
-            method: 'POST',
-            encType: 'multipart/form-data',
-            data: null,
-        }),
-        bind: (_this: unknown, ...bound: unknown[]) =>
-            serverAction((...rest: unknown[]) => fn(...bound, ...rest)),
-    });
-}
 
 vi.mock('@/actions/users', () => ({
     inviteUserAction: serverAction(),
@@ -34,7 +25,7 @@ const { AccessForm } = await import('./access-form');
 const { PendingInvitations } = await import('./pending-invitations');
 
 /** Empresa da sessão em que a página foi aberta. */
-const WS = '0b8f9a3e-5c1d-4e2f-9a6b-7c8d9e0f1a2b';
+const WS = TEST_COMPANY_ID;
 
 const person = {
     id: '6f1c2d3e-4a5b-4c6d-8e7f-901a2b3c4d01',
@@ -47,7 +38,7 @@ const person = {
     identityId: null,
 };
 
-const formTag = (html: string) => /<form[^>]*>/.exec(html)?.[0] ?? '';
+const formTag = (html: string) => formTags(html)[0] ?? '';
 
 describe('envio progressivo (HTML do servidor)', () => {
     it('convite: o formulário faz POST para a Server Action, nunca GET nem javascript:', () => {
@@ -73,12 +64,9 @@ describe('envio progressivo (HTML do servidor)', () => {
                 workspaceId={WS}
             />,
         );
-        const tags = html.match(/<form[^>]*>/g) ?? [];
+        const tags = formTags(html);
         expect(tags).toHaveLength(2);
-        for (const tag of tags) {
-            expect(tag).toContain('method="POST"');
-            expect(tag).toContain('action="/_acao"');
-        }
+        expectNativePost(tags);
     });
 
     it('os formulários levam a empresa da página no campo oculto', () => {

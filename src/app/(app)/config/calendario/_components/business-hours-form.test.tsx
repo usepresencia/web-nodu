@@ -8,8 +8,8 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-const saveSetting = vi.fn();
-vi.mock('@/actions/settings', () => ({ saveSetting }));
+const saveSettingAction = vi.fn();
+vi.mock('@/actions/settings', () => ({ saveSettingAction }));
 
 const { BusinessHoursForm } = await import('./business-hours-form');
 
@@ -28,13 +28,13 @@ describe('BusinessHoursForm', () => {
     });
 
     it('mostra o expediente atual e envia a chave, a versão lida e a empresa', async () => {
-        saveSetting.mockResolvedValue({ ok: true, message: 'Alterações salvas.' });
+        saveSettingAction.mockResolvedValue({ ok: true, message: 'Alterações salvas.' });
         renderForm();
         expect((screen.getByLabelText('Início') as HTMLInputElement).value).toBe('08:00');
         fireEvent.change(screen.getByLabelText('Fim'), { target: { value: '17:30' } });
         fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
         expect((await screen.findByRole('status')).textContent).toBe('Alterações salvas.');
-        const sent = saveSetting.mock.calls[0]![1] as FormData;
+        const sent = saveSettingAction.mock.calls[0]![1] as FormData;
         expect(sent.get('key')).toBe('business_hours');
         expect(sent.get('version')).toBe('2');
         expect(sent.get('workspaceId')).toBe(WS);
@@ -43,7 +43,7 @@ describe('BusinessHoursForm', () => {
     });
 
     it('início depois do fim mostra o erro junto do campo de fim e mantém o digitado', async () => {
-        saveSetting.mockResolvedValue({
+        saveSettingAction.mockResolvedValue({
             ok: false,
             message: ORDER,
             fieldErrors: { end: [ORDER] },

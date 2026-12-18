@@ -5,20 +5,15 @@
  * @author presencia.com.br
  */
 'use server';
+import { CONFIG_ROUTES } from '@/lib/_utils/navigation/config-routes';
+import { invalidForm } from '@/lib/api/form-state';
 
+import { formText, formVersion } from '@/lib/_utils/form-data';
 import { toCents } from '@/lib/_utils/money';
-import { WORKSPACE_FIELD } from '@/lib/_utils/workspace-field';
-import {
-    type ActionState,
-    echo,
-    failure,
-    formText,
-    formVersion,
-    INVALID_VERSION,
-    staleCompany,
-} from '@/lib/actions/action-state';
 import { apiSend } from '@/lib/api/client';
+import { type ActionState, failure, INVALID_VERSION } from '@/lib/api/form-state';
 import { savedProductSchema } from '@/lib/api/schemas/products';
+import { requireOwnerForm } from '@/lib/auth/require-owner-form';
 import { revalidatePath } from 'next/cache';
 
 /**
@@ -26,23 +21,18 @@ import { revalidatePath } from 'next/cache';
  * `code`, `version`, `price` (texto em reais, vazio = sem preço), `active` (caixa marcada) e a
  * empresa (`WORKSPACE_FIELD`).
  */
-export async function saveProduct(
+export async function saveProductAction(
     _previous: ActionState | null,
     form: FormData,
 ): Promise<ActionState> {
-    const stale = await staleCompany(formText(form, WORKSPACE_FIELD));
+    const stale = await requireOwnerForm(form);
     if (stale) return stale;
     const version = formVersion(form, 'version');
     const code = formText(form, 'code');
     if (version === null || !code) return INVALID_VERSION;
     const price = toCents(formText(form, 'price'));
     if (!price.ok) {
-        return {
-            ok: false,
-            message: 'Revise as informações e tente novamente.',
-            fieldErrors: { price: [price.message] },
-            values: echo(form),
-        };
+        return invalidForm(form, { price: [price.message] });
     }
     try {
         await apiSend(`/products/${encodeURIComponent(code)}`, savedProductSchema, {
@@ -52,6 +42,6 @@ export async function saveProduct(
     } catch (error) {
         return failure(error, 'salvar produto', form, { VALIDATION_ERROR: 'price' });
     }
-    revalidatePath('/config/produtos');
+    revalidatePath(CONFIG_ROUTES.products);
     return { ok: true, message: 'Alterações salvas.' };
 }

@@ -4,13 +4,14 @@
  * @module years
  * @author presencia.com.br
  */
+import { APP_TIME_ZONE } from '@/lib/_utils/time-zone';
 
 const MIN_YEAR = 2000;
 const MAX_YEAR = 2100;
 
 const yearFormatter = new Intl.DateTimeFormat('en-CA', {
     year: 'numeric',
-    timeZone: 'America/Sao_Paulo',
+    timeZone: APP_TIME_ZONE,
 });
 
 /** Ano do instante no horário de São Paulo. */

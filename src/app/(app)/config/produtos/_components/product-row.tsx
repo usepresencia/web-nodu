@@ -6,7 +6,7 @@
  */
 'use client';
 
-import { saveProduct } from '@/actions/products';
+import { saveProductAction } from '@/actions/products';
 import { Button } from '@/lib/_components/ui/button';
 import { Checkbox } from '@/lib/_components/ui/checkbox';
 import { Input } from '@/lib/_components/ui/input';
@@ -14,17 +14,17 @@ import { Label } from '@/lib/_components/ui/label';
 import { toRealField } from '@/lib/_utils/money';
 import type { Product } from '@/lib/api/schemas/products';
 import { ActionFeedback } from '../../_components/action-feedback';
-import { FieldError } from '../../_components/field-error';
+import { FormField } from '../../_components/form-field';
 import { WorkspaceField } from '../../_components/workspace-field';
 import { useFormAction } from '../../_hooks/use-form-action';
+import { fieldAria } from '../../_utils/field-aria';
+import { USAGE_LABEL } from '../../_utils/usage-label';
 
 /** Formulário de um produto, com o valor e a versão lidos; `workspaceId` é a empresa da sessão. */
 export function ProductRow({ workspaceId, product }: { workspaceId: string; product: Product }) {
-    const { state, action, pending, errors, kept } = useFormAction(saveProduct);
-    const active = state?.ok === false && state.values ? 'active' in kept : product.active;
+    const { state, action, pending, errors, kept, checked } = useFormAction(saveProductAction);
     const priceId = `price-${product.code}`;
     const activeId = `active-${product.code}`;
-    const errorId = `${priceId}-error`;
 
     return (
         <form action={action} className="bg-card flex flex-col gap-4 rounded-lg border p-4">
@@ -39,8 +39,7 @@ export function ProductRow({ workspaceId, product }: { workspaceId: string; prod
             </div>
             <ActionFeedback state={state} />
             <div className="flex flex-wrap items-start gap-4">
-                <div className="flex flex-col gap-2">
-                    <Label htmlFor={priceId}>Preço (R$)</Label>
+                <FormField id={priceId} label="Preço (R$)" field="price" errors={errors}>
                     <Input
                         key={product.version}
                         id={priceId}
@@ -51,14 +50,16 @@ export function ProductRow({ workspaceId, product }: { workspaceId: string; prod
                             kept.price?.[0] ??
                             (product.priceCents === null ? '' : toRealField(product.priceCents))
                         }
-                        aria-invalid={!!errors.price}
-                        aria-describedby={errors.price?.[0] ? errorId : undefined}
+                        {...fieldAria(errors, 'price', priceId)}
                     />
-                    <FieldError field="price" errors={errors} id={errorId} />
-                </div>
+                </FormField>
                 <div className="flex items-center gap-2 pt-8">
-                    <Checkbox id={activeId} name="active" defaultChecked={active} />
-                    <Label htmlFor={activeId}>Em uso</Label>
+                    <Checkbox
+                        id={activeId}
+                        name="active"
+                        defaultChecked={checked('active', product.active)}
+                    />
+                    <Label htmlFor={activeId}>{USAGE_LABEL}</Label>
                 </div>
             </div>
             <Button type="submit" disabled={pending} className="self-start">

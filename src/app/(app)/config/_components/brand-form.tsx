@@ -6,7 +6,7 @@
  */
 'use client';
 
-import { saveSetting } from '@/actions/settings';
+import { saveSettingAction } from '@/actions/settings';
 import { Button } from '@/lib/_components/ui/button';
 import { Input } from '@/lib/_components/ui/input';
 import { Label } from '@/lib/_components/ui/label';
@@ -30,7 +30,7 @@ export function BrandForm({
     version: number;
     isDefault: boolean;
 }) {
-    const { state, action, pending, errors, kept } = useFormAction(saveSetting);
+    const { state, action, pending, errors, kept } = useFormAction(saveSettingAction);
     const describedBy = (field: string) => (errors[field]?.[0] ? `${field}-error` : undefined);
 
     return (

@@ -4,6 +4,8 @@
  * @module format-date
  * @author presencia.com.br
  */
+import { APP_TIME_ZONE } from '@/lib/_utils/time-zone';
+
 const formatter = new Intl.DateTimeFormat('pt-BR', {
     day: '2-digit',
     month: '2-digit',
@@ -11,7 +13,7 @@ const formatter = new Intl.DateTimeFormat('pt-BR', {
     hour: '2-digit',
     minute: '2-digit',
     hourCycle: 'h23',
-    timeZone: 'America/Sao_Paulo',
+    timeZone: APP_TIME_ZONE,
 });
 
 /** Partes da data no horário de São Paulo, já com os zeros à esquerda. */

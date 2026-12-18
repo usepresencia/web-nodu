@@ -6,7 +6,7 @@
  */
 'use client';
 
-import type { ActionState } from '@/lib/actions/action-state';
+import type { ActionState } from '@/lib/api/form-state';
 import { useActionState } from 'react';
 
 /**
@@ -19,5 +19,9 @@ export function useFormAction(
     const [state, action, pending] = useActionState(formAction, null);
     const errors = state?.ok === false ? (state.fieldErrors ?? {}) : {};
     const kept = state?.ok === false ? (state.values ?? {}) : {};
-    return { state, action, pending, errors, kept };
+    const checked = (field: string, saved: boolean, value = 'on'): boolean =>
+        state?.ok === false && state.values !== undefined
+            ? (kept[field]?.includes(value) ?? false)
+            : saved;
+    return { state, action, pending, errors, kept, checked };
 }

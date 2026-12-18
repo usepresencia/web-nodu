@@ -5,19 +5,14 @@
  * @author presencia.com.br
  */
 'use server';
+import { CONFIG_ROUTES } from '@/lib/_utils/navigation/config-routes';
+import { invalidForm } from '@/lib/api/form-state';
 
-import { WORKSPACE_FIELD } from '@/lib/_utils/workspace-field';
-import {
-    type ActionState,
-    echo,
-    failure,
-    formText,
-    formVersion,
-    INVALID_VERSION,
-    staleCompany,
-} from '@/lib/actions/action-state';
+import { formText, formVersion } from '@/lib/_utils/form-data';
 import { apiSend } from '@/lib/api/client';
+import { type ActionState, failure, INVALID_VERSION } from '@/lib/api/form-state';
 import { savedSettingSchema } from '@/lib/api/schemas/settings';
+import { requireOwnerForm } from '@/lib/auth/require-owner-form';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 
@@ -44,7 +39,7 @@ function payload(
     if (key === 'publication_checklist') {
         return {
             body: { text: formText(form, 'text'), version },
-            refresh: () => revalidatePath('/config/checklist'),
+            refresh: () => revalidatePath(CONFIG_ROUTES.checklist),
         };
     }
     if (key === 'business_hours') {
@@ -53,7 +48,7 @@ function payload(
                 value: { start: formText(form, 'start'), end: formText(form, 'end') },
                 version,
             },
-            refresh: () => revalidatePath('/config/calendario'),
+            refresh: () => revalidatePath(CONFIG_ROUTES.calendar),
         };
     }
     if (key !== 'brand') return UNKNOWN_KEY;
@@ -62,16 +57,11 @@ function payload(
         contact: formText(form, 'contact'),
     });
     if (!parsed.success) {
-        return {
-            ok: false,
-            message: 'Revise as informações e tente novamente.',
-            fieldErrors: z.flattenError(parsed.error).fieldErrors,
-            values: echo(form),
-        };
+        return invalidForm(form, z.flattenError(parsed.error).fieldErrors);
     }
     return {
         body: { value: parsed.data, version },
-        refresh: () => revalidatePath('/config/empresa'),
+        refresh: () => revalidatePath(CONFIG_ROUTES.company),
     };
 }
 
@@ -80,11 +70,11 @@ function payload(
  * proprietário). Campos: `key`, `version`, a empresa (`WORKSPACE_FIELD`) e os valores (`agency` e
  * `contact`, `text`, ou `start` e `end`).
  */
-export async function saveSetting(
+export async function saveSettingAction(
     _previous: ActionState | null,
     form: FormData,
 ): Promise<ActionState> {
-    const stale = await staleCompany(formText(form, WORKSPACE_FIELD));
+    const stale = await requireOwnerForm(form);
     if (stale) return stale;
     const version = formVersion(form, 'version');
     if (version === null) return INVALID_VERSION;

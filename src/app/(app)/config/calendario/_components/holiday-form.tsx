@@ -6,7 +6,7 @@
  */
 'use client';
 
-import { createHoliday, renameHoliday } from '@/actions/holidays';
+import { createHolidayAction, renameHolidayAction } from '@/actions/holidays';
 import { Button } from '@/lib/_components/ui/button';
 import { Input } from '@/lib/_components/ui/input';
 import { Label } from '@/lib/_components/ui/label';
@@ -19,7 +19,7 @@ import { useFormAction } from '../../_hooks/use-form-action';
 /** Sem `holiday`, inclui um feriado novo (data e nome); com ele, só renomeia. `workspaceId` é a empresa da sessão. */
 export function HolidayForm({ workspaceId, holiday }: { workspaceId: string; holiday?: Holiday }) {
     const { state, action, pending, errors, kept } = useFormAction(
-        holiday ? renameHoliday : createHoliday,
+        holiday ? renameHolidayAction : createHolidayAction,
     );
     const suffix = holiday?.id ? `-${holiday.id}` : '';
     const dateId = `date${suffix}`;

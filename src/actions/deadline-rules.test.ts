@@ -4,6 +4,11 @@
  * @module deadline-rules.test
  * @author presencia.com.br
  */
+import { formData } from '@/lib/test/form-data';
+import { makeMe } from '@/lib/test/make-me';
+
+import { TEST_COMPANY_ID } from '@/lib/test/ids';
+
 import { ApiError } from '@/lib/api/errors';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -15,19 +20,19 @@ vi.mock('@/lib/auth/require-roles', () => ({ requireRoles }));
 vi.mock('@/lib/api/client', () => ({ apiSend }));
 vi.mock('next/cache', () => ({ revalidatePath }));
 
-const { archiveDeadlineRule, createDeadlineRule, unarchiveDeadlineRule, updateDeadlineRule } =
-    await import('./deadline-rules');
+const {
+    archiveDeadlineRuleAction,
+    createDeadlineRuleAction,
+    unarchiveDeadlineRuleAction,
+    updateDeadlineRuleAction,
+} = await import('./deadline-rules');
 
-const WS = '0b8f9a3e-5c1d-4e2f-9a6b-7c8d9e0f1a2b';
+const WS = TEST_COMPANY_ID;
 const STALE_WS = '7d2e4c6a-1b3f-4a5c-8e9d-0f1a2b3c4d5e';
 const ID = '3c9d1e2f-4a5b-4c6d-8e7f-901a2b3c4d5e';
 const CONFLICT = 'Alguém alterou isto enquanto você editava. Recarregue para ver a versão atual.';
 
-const form = (fields: Record<string, string>) => {
-    const data = new FormData();
-    Object.entries({ workspaceId: WS, ...fields }).forEach(([key, value]) => data.set(key, value));
-    return data;
-};
+const form = (fields: Record<string, string>) => formData(fields, { workspaceId: WS });
 const fields = {
     name: 'Passagem',
     offset: '2',
@@ -37,13 +42,15 @@ const fields = {
 
 beforeEach(() => {
     vi.clearAllMocks();
-    requireRoles.mockResolvedValue({ workspace: { id: WS, name: 'Agência' } });
+    requireRoles.mockResolvedValue(makeMe(['owner']));
     apiSend.mockResolvedValue({});
 });
 
-describe('createDeadlineRule', () => {
+describe('createDeadlineRuleAction', () => {
     it('cadastra a regra com o prazo em número e atualiza a tela', async () => {
-        expect(await createDeadlineRule(null, form({ event: 'handoff_new', ...fields }))).toEqual({
+        expect(
+            await createDeadlineRuleAction(null, form({ event: 'handoff_new', ...fields })),
+        ).toEqual({
             ok: true,
             message: 'Regra cadastrada.',
         });
@@ -60,7 +67,7 @@ describe('createDeadlineRule', () => {
             new ApiError(422, 'SETTING_INVALID', 'Este evento não aceita a unidade escolhida.'),
         );
         expect(
-            await createDeadlineRule(
+            await createDeadlineRuleAction(
                 null,
                 form({ event: 'handoff_new', ...fields, unit: 'calendar_days' }),
             ),
@@ -77,7 +84,7 @@ describe('createDeadlineRule', () => {
                 offset: ['Informe o prazo como número inteiro.'],
             }),
         );
-        const state = await createDeadlineRule(
+        const state = await createDeadlineRuleAction(
             null,
             form({ event: 'handoff_new', ...fields, offset: 'abc' }),
         );
@@ -89,19 +96,21 @@ describe('createDeadlineRule', () => {
     });
 
     it('empresa trocada em outra aba é recusada sem gravar', async () => {
-        expect(await createDeadlineRule(null, form({ workspaceId: STALE_WS }))).toMatchObject({
-            ok: false,
-        });
+        expect(await createDeadlineRuleAction(null, form({ workspaceId: STALE_WS }))).toMatchObject(
+            {
+                ok: false,
+            },
+        );
         expect(apiSend).not.toHaveBeenCalled();
     });
 });
 
-describe('updateDeadlineRule', () => {
+describe('updateDeadlineRuleAction', () => {
     const data = (overrides: Record<string, string> = {}) =>
         form({ id: ID, version: '3', ...fields, active: 'on', ...overrides });
 
     it('grava o valor completo com a versão lida', async () => {
-        expect(await updateDeadlineRule(null, data())).toEqual({
+        expect(await updateDeadlineRuleAction(null, data())).toEqual({
             ok: true,
             message: 'Alterações salvas.',
         });
@@ -115,13 +124,13 @@ describe('updateDeadlineRule', () => {
     it('caixa desmarcada vira regra fora de uso', async () => {
         const unchecked = data();
         unchecked.delete('active');
-        await updateDeadlineRule(null, unchecked);
+        await updateDeadlineRuleAction(null, unchecked);
         expect(apiSend.mock.calls[0]![2].body.active).toBe(false);
     });
 
     it('conflito devolve o aviso e não revalida a tela', async () => {
         apiSend.mockRejectedValue(new ApiError(409, 'CONFLICT', CONFLICT));
-        expect(await updateDeadlineRule(null, data())).toMatchObject({
+        expect(await updateDeadlineRuleAction(null, data())).toMatchObject({
             ok: false,
             message: CONFLICT,
         });
@@ -129,18 +138,18 @@ describe('updateDeadlineRule', () => {
     });
 
     it('id vazio e versão inválida são recusados sem chamar a API', async () => {
-        expect(await updateDeadlineRule(null, data({ id: '' }))).toMatchObject({ ok: false });
-        expect(await updateDeadlineRule(null, data({ version: '-1' }))).toMatchObject({
+        expect(await updateDeadlineRuleAction(null, data({ id: '' }))).toMatchObject({ ok: false });
+        expect(await updateDeadlineRuleAction(null, data({ version: '-1' }))).toMatchObject({
             ok: false,
         });
         expect(apiSend).not.toHaveBeenCalled();
     });
 });
 
-describe('archiveDeadlineRule e unarchiveDeadlineRule', () => {
+describe('archiveDeadlineRuleAction e unarchiveDeadlineRuleAction', () => {
     it('arquivam e desarquivam pelo id', async () => {
-        await archiveDeadlineRule(null, form({ id: ID }));
-        await unarchiveDeadlineRule(null, form({ id: ID }));
+        await archiveDeadlineRuleAction(null, form({ id: ID }));
+        await unarchiveDeadlineRuleAction(null, form({ id: ID }));
         expect(apiSend).toHaveBeenNthCalledWith(
             1,
             `/deadline-rules/${ID}/archive`,

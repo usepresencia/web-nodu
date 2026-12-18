@@ -4,7 +4,7 @@
  * @module action-feedback
  * @author presencia.com.br
  */
-import type { ActionState } from '@/lib/actions/action-state';
+import type { ActionState } from '@/lib/api/form-state';
 
 /** Mostra a recusa (alerta) ou o sucesso (status) da última ação; nada antes do primeiro envio. */
 export function ActionFeedback({ state }: { state: ActionState | null }) {

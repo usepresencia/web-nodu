@@ -6,7 +6,7 @@
  */
 'use client';
 
-import { createDeadlineRule, updateDeadlineRule } from '@/actions/deadline-rules';
+import { createDeadlineRuleAction, updateDeadlineRuleAction } from '@/actions/deadline-rules';
 import { Button } from '@/lib/_components/ui/button';
 import { Checkbox } from '@/lib/_components/ui/checkbox';
 import { Input } from '@/lib/_components/ui/input';
@@ -36,7 +36,7 @@ export function DeadlineRuleForm({
     rule?: DeadlineRule;
 }) {
     const { state, action, pending, errors, kept } = useFormAction(
-        rule ? updateDeadlineRule : createDeadlineRule,
+        rule ? updateDeadlineRuleAction : createDeadlineRuleAction,
     );
     const firstEvent = kept.event?.[0] ?? events[0]?.code ?? '';
     const [chosen, setChosen] = useState<{ value: string; after: typeof state } | null>(null);

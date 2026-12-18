@@ -5,23 +5,17 @@
  * @author presencia.com.br
  */
 'use server';
+import { CONFIG_ROUTES } from '@/lib/_utils/navigation/config-routes';
 
-import { WORKSPACE_FIELD } from '@/lib/_utils/workspace-field';
-import {
-    type ActionState,
-    failure,
-    formText,
-    formVersion,
-    INVALID_RECORD,
-    INVALID_VERSION,
-    staleCompany,
-} from '@/lib/actions/action-state';
-import { changeArchive } from '@/lib/actions/archive-change';
+import { formText, formVersion } from '@/lib/_utils/form-data';
+import { changeArchive } from '@/lib/api/archive-change';
 import { apiSend } from '@/lib/api/client';
+import { type ActionState, failure, INVALID_RECORD, INVALID_VERSION } from '@/lib/api/form-state';
 import { deadlineRuleSchema } from '@/lib/api/schemas/deadline-rules';
+import { requireOwnerForm } from '@/lib/auth/require-owner-form';
 import { revalidatePath } from 'next/cache';
 
-const SCREEN = '/config/calendario';
+const SCREEN = CONFIG_ROUTES.calendar;
 
 /** Campos editáveis da regra: o prazo vai como número, e a API recusa o que não for inteiro de 1 a 999. */
 function ruleFields(form: FormData) {
@@ -37,11 +31,11 @@ function ruleFields(form: FormData) {
  * Cadastra uma regra de prazo (só proprietário). Campos: `event`, `name`, `offset`, `unit`, `role`
  * e a empresa (`WORKSPACE_FIELD`).
  */
-export async function createDeadlineRule(
+export async function createDeadlineRuleAction(
     _previous: ActionState | null,
     form: FormData,
 ): Promise<ActionState> {
-    const stale = await staleCompany(formText(form, WORKSPACE_FIELD));
+    const stale = await requireOwnerForm(form);
     if (stale) return stale;
     try {
         await apiSend('/deadline-rules', deadlineRuleSchema, {
@@ -59,11 +53,11 @@ export async function createDeadlineRule(
  * Grava a regra com a versão que a tela leu (só proprietário). Campos: `id`, `version`, `name`,
  * `offset`, `unit`, `role`, `active` (caixa marcada) e a empresa (`WORKSPACE_FIELD`).
  */
-export async function updateDeadlineRule(
+export async function updateDeadlineRuleAction(
     _previous: ActionState | null,
     form: FormData,
 ): Promise<ActionState> {
-    const stale = await staleCompany(formText(form, WORKSPACE_FIELD));
+    const stale = await requireOwnerForm(form);
     if (stale) return stale;
     const id = formText(form, 'id');
     if (!id) return INVALID_RECORD;
@@ -82,7 +76,7 @@ export async function updateDeadlineRule(
 }
 
 /** Arquiva uma regra de prazo (só proprietário). Campos: `id` e a empresa (`WORKSPACE_FIELD`). */
-export async function archiveDeadlineRule(
+export async function archiveDeadlineRuleAction(
     _previous: ActionState | null,
     form: FormData,
 ): Promise<ActionState> {
@@ -95,7 +89,7 @@ export async function archiveDeadlineRule(
 }
 
 /** Desarquiva uma regra de prazo (só proprietário). Campos: `id` e a empresa (`WORKSPACE_FIELD`). */
-export async function unarchiveDeadlineRule(
+export async function unarchiveDeadlineRuleAction(
     _previous: ActionState | null,
     form: FormData,
 ): Promise<ActionState> {
