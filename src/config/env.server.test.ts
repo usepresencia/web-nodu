@@ -11,7 +11,7 @@ vi.mock('server-only', () => ({}));
 
 const VALID = {
     APP_URL: 'http://localhost:3000/',
-    AUTH_ISSUER: 'https://auth.web.presencia.com.br',
+    AUTH_ISSUER: 'https://auth.web.presencia.com.br/',
     AUTH_CLIENT_ID: 'web-nodu',
     AUTH_CLIENT_SECRET: 'segredo-do-client',
     REDIS_URL: 'redis://localhost:6380/0',
@@ -28,6 +28,7 @@ describe('serverEnv', () => {
         Object.entries(VALID).forEach(([key, value]) => vi.stubEnv(key, value));
         expect(serverEnv()).toMatchObject({
             APP_URL: 'http://localhost:3000',
+            AUTH_ISSUER: VALID.AUTH_ISSUER,
             NODU_API_URL: 'http://localhost:3333/api/v1',
             AUTH_CLIENT_ID: 'web-nodu',
         });

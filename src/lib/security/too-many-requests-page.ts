@@ -1,7 +1,7 @@
 /**
  * Página estática do 429 para quem navega até uma rota limitada (login), na identidade da NODU.
  *
- * @module lib/security/too-many-requests-page
+ * @module too-many-requests-page
  * @author presencia.com.br
  */
 

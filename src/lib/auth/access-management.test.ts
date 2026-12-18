@@ -14,10 +14,15 @@ vi.mock('@/config/env.server', () => ({
         AUTH_CLIENT_SECRET: 'se:gredo',
     }),
 }));
+vi.mock('@/lib/correlation', () => ({
+    CORRELATION_HEADER: 'x-correlation-id',
+    currentCorrelationId: async () => 'req-auth-123',
+}));
 const requireSession = vi.fn();
 vi.mock('@/lib/auth/session', () => ({ requireSession }));
 
-const { accessManagement, AUTH_UNAVAILABLE_MESSAGE } = await import('./access-management');
+const { accessManagement } = await import('./access-management');
+const { AUTH_UNAVAILABLE_MESSAGE } = await import('@/lib/api/errors');
 const { ApiError } = await import('@/lib/api/errors');
 
 const fetchMock = vi.fn();
@@ -68,6 +73,11 @@ describe('accessManagement', () => {
             `Basic ${Buffer.from('web-nodu:se%3Agredo').toString('base64')}`,
         );
         expect(headers['X-Actor-Token']).toBe('tok');
+        expect(headers['x-correlation-id']).toBe('req-auth-123');
+        expect(headers.Accept).toBe('application/json');
+        expect(headers['Content-Type']).toBeUndefined();
+        expect(init.body).toBeUndefined();
+        expect(init.signal).toBeInstanceOf(AbortSignal);
         expect(init.cache).toBe('no-store');
         expect(result.invitations[0]).toMatchObject({ id: 'inv-1', role: 'sales' });
     });
@@ -156,6 +166,30 @@ describe('accessManagement', () => {
             expect(fetchMock.mock.calls[0]![1].signal.aborted).toBe(false);
             await vi.advanceTimersByTimeAsync(1);
             await outcome;
+        } finally {
+            vi.useRealTimers();
+        }
+    });
+
+    it('mantém o prazo até terminar o corpo e limpa o timer', async () => {
+        vi.useFakeTimers();
+        try {
+            fetchMock.mockImplementation(async (_url: string, init: RequestInit) => ({
+                ok: true,
+                status: 200,
+                json: () =>
+                    new Promise((_resolve, reject) =>
+                        init.signal?.addEventListener('abort', () => reject(init.signal?.reason)),
+                    ),
+            }));
+            const pending = accessManagement('tok', COMPANY).listMembers();
+            const outcome = expect(pending).rejects.toMatchObject({
+                code: 'AUTH_UNAVAILABLE',
+                status: 503,
+            });
+            await vi.advanceTimersByTimeAsync(5000);
+            await outcome;
+            expect(vi.getTimerCount()).toBe(0);
         } finally {
             vi.useRealTimers();
         }

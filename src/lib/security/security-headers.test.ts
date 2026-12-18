@@ -1,7 +1,7 @@
 /**
  * Testes dos cabeçalhos de segurança.
  *
- * @module lib/security/security-headers.test
+ * @module security-headers.test
  * @author presencia.com.br
  */
 import { describe, expect, it } from 'vitest';

@@ -1,7 +1,7 @@
 /**
  * Mensagem do 429 do limite de tentativas, comum ao proxy, à página estática e ao error.tsx.
  *
- * @module lib/security/too-many-requests
+ * @module too-many-requests
  * @author presencia.com.br
  */
 

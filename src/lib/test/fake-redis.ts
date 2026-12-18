@@ -7,6 +7,7 @@
 
 type Result = [Error | null, number];
 
+/** Redis em memória para testes. */
 export function fakeRedis(options: { fail?: boolean } = {}) {
     const counts = new Map<string, number>();
     const ttls = new Map<string, number>();

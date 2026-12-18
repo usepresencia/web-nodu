@@ -21,3 +21,10 @@ export class ApiError extends Error {
         this.name = 'ApiError';
     }
 }
+
+/** Mensagem de indisponibilidade do login central. */
+export const AUTH_UNAVAILABLE_MESSAGE =
+    'Não foi possível falar com o login central. Tente de novo.';
+/** Erro de indisponibilidade do login central. */
+export const authUnavailable = () =>
+    new ApiError(503, 'AUTH_UNAVAILABLE', AUTH_UNAVAILABLE_MESSAGE);

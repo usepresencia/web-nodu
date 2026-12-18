@@ -5,21 +5,17 @@
  * @author presencia.com.br
  */
 import { serverEnv } from '@/config/env.server';
+import { withoutTrailingSlash } from '@/lib/_utils/url';
 import { toApiError } from '@/lib/api/client';
-import { ApiError } from '@/lib/api/errors';
+import { authUnavailable } from '@/lib/api/errors';
+import { jsonRequestInit } from '@/lib/api/json-request';
 import { memberSchema, membersSchema, sentInvitationSchema } from '@/lib/api/schemas/access';
-import { currentCorrelationId } from '@/lib/correlation';
+import { CORRELATION_HEADER, currentCorrelationId } from '@/lib/correlation';
 import { logError } from '@/lib/log';
 import 'server-only';
 import { z } from 'zod';
 
-/** Mensagem para quando o login central não responde ou responde fora do contrato. */
-export const AUTH_UNAVAILABLE_MESSAGE =
-    'Não foi possível falar com o login central. Tente de novo.';
-
 const PRODUCT = 'nodu';
-
-const unavailable = () => new ApiError(503, 'AUTH_UNAVAILABLE', AUTH_UNAVAILABLE_MESSAGE);
 
 /** Quanto esperar o auth antes de tratá-lo como indisponível (um auth travado não prende a tela). */
 const AUTH_TIMEOUT_MS = 5_000;
@@ -37,7 +33,7 @@ export type MemberChange = { role?: string; status?: 'active' | 'disabled' };
  */
 export function accessManagement(token: string, workspaceId: string) {
     const env = serverEnv();
-    const issuer = env.AUTH_ISSUER.replace(/\/+$/, '');
+    const issuer = withoutTrailingSlash(env.AUTH_ISSUER);
     /** Rota da empresa no produto NODU. */
     const workspace = `${issuer}/access/workspaces/${workspaceId}/products/${PRODUCT}`;
     const basic = Buffer.from(
@@ -50,7 +46,6 @@ export function accessManagement(token: string, workspaceId: string) {
         schema: S,
         body?: unknown,
     ): Promise<z.infer<S>> {
-        // O prazo vale para a resposta e para a leitura do corpo.
         const controller = new AbortController();
         const timer = setTimeout(() => controller.abort(), AUTH_TIMEOUT_MS);
         try {
@@ -69,16 +64,13 @@ export function accessManagement(token: string, workspaceId: string) {
     ): Promise<z.infer<S>> {
         let response: Response;
         try {
+            const correlationId = await currentCorrelationId();
             response = await fetch(url, {
-                method,
-                headers: {
+                ...jsonRequestInit(method, body, {
                     Authorization: `Basic ${basic}`,
                     'X-Actor-Token': token,
-                    Accept: 'application/json',
-                    ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
-                },
-                ...(body === undefined ? {} : { body: JSON.stringify(body) }),
-                cache: 'no-store',
+                    ...(correlationId ? { [CORRELATION_HEADER]: correlationId } : {}),
+                }),
                 signal,
             });
         } catch (error) {
@@ -86,18 +78,18 @@ export function accessManagement(token: string, workspaceId: string) {
                 correlationId: await currentCorrelationId(),
                 error,
             });
-            throw unavailable();
+            throw authUnavailable();
         }
         if (!response.ok) {
             const error = await toApiError(response);
             const ownMessage = !error.code.startsWith('HTTP_') && error.code !== 'INTERNAL_ERROR';
-            if (response.status >= 500 && !ownMessage) throw unavailable();
+            if (response.status >= 500 && !ownMessage) throw authUnavailable();
             return Promise.reject(error);
         }
         const payload: unknown =
             response.status === 204 ? undefined : await response.json().catch(() => null);
         const parsed = schema.safeParse(payload);
-        if (!parsed.success) throw unavailable();
+        if (!parsed.success) throw authUnavailable();
         return parsed.data;
     }
 

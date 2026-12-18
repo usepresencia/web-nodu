@@ -5,6 +5,11 @@
  * @author presencia.com.br
  */
 
+import { withoutTrailingSlash } from '@/lib/_utils/url';
+
+/** Rota de retorno do login central. */
+export const CALLBACK_PATH = '/api/auth/callback';
+
 /** Rota que inicia o login no login central. */
 export const LOGIN_PATH = '/api/auth/login';
 
@@ -12,7 +17,7 @@ export const LOGIN_PATH = '/api/auth/login';
 export const HOME_PATH = '/inicio';
 
 /** Tela de produtos do login central, aonde a pessoa vai depois de entrar sem um caminho pedido. */
-export const authProductsUrl = (issuer: string) => `${issuer.replace(/\/+$/, '')}/produtos`;
+export const authProductsUrl = (issuer: string) => `${withoutTrailingSlash(issuer)}/produtos`;
 
 /** Página que avisa que a sessão terminou. */
 export const SESSION_ENDED_PATH = '/sessao-expirada';

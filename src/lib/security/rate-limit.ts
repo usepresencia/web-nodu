@@ -8,6 +8,7 @@ import { logError } from '@/lib/log';
 import { redis } from '@/lib/redis';
 import 'server-only';
 
+/** Resultado do limite e prazo para nova tentativa. */
 export type RateLimitResult = { allowed: boolean; retryAfterSeconds: number };
 
 /**

@@ -9,7 +9,6 @@ import { join } from 'node:path';
 import { findTokenViolations } from './token-rules';
 
 const ROOT = 'src';
-// A página do 429 é HTML avulso (sem o CSS do tema), então repete as cores da marca.
 const EXEMPT = ['src/app/globals.css', 'src/lib/security/too-many-requests-page.ts'];
 
 function listFiles(dir: string): string[] {

@@ -43,7 +43,7 @@ describe('accessToken', () => {
         await expect(accessToken()).rejects.toMatchObject({
             status: 503,
             code: 'AUTH_UNAVAILABLE',
-            message: 'O login está indisponível no momento. Tente novamente.',
+            message: 'Não foi possível falar com o login central. Tente de novo.',
         });
     });
 });

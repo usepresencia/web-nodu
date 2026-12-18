@@ -1,7 +1,7 @@
 /**
  * Testes da Content-Security-Policy.
  *
- * @module lib/security/csp.test
+ * @module csp.test
  * @author presencia.com.br
  */
 import { describe, expect, it } from 'vitest';

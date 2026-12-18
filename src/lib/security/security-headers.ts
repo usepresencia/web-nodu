@@ -1,7 +1,7 @@
 /**
  * Cabeçalhos de segurança das respostas do web (RNF-003).
  *
- * @module lib/security/security-headers
+ * @module security-headers
  * @author presencia.com.br
  */
 import { buildCsp } from './csp';

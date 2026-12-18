@@ -4,19 +4,18 @@
  * @module env.server
  * @author presencia.com.br
  */
+import { withoutTrailingSlash } from '@/lib/_utils/url';
 import 'server-only';
 import { z } from 'zod';
 
-const withoutSlash = (url: string) => url.replace(/\/+$/, '');
-
 const serverEnvSchema = z.object({
-    APP_URL: z.url().transform(withoutSlash),
+    APP_URL: z.url().transform(withoutTrailingSlash),
     AUTH_ISSUER: z.url(),
     AUTH_CLIENT_ID: z.string().min(1),
     AUTH_CLIENT_SECRET: z.string().min(1),
     REDIS_URL: z.url(),
     SESSION_KEY: z.string().min(32),
-    NODU_API_URL: z.url().transform(withoutSlash),
+    NODU_API_URL: z.url().transform(withoutTrailingSlash),
 });
 
 /** Variáveis do servidor já validadas. */

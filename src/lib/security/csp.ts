@@ -1,7 +1,7 @@
 /**
  * Content-Security-Policy com nonce por pedido.
  *
- * @module lib/security/csp
+ * @module csp
  * @author presencia.com.br
  */
 

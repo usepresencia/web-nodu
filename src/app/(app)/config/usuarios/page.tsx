@@ -5,10 +5,11 @@
  * @author presencia.com.br
  */
 import { apiFetch } from '@/lib/api/client';
+import { AUTH_UNAVAILABLE_MESSAGE } from '@/lib/api/errors';
 import type { Invitation } from '@/lib/api/schemas/access';
 import { roleSchema } from '@/lib/api/schemas/me';
 import { usersSchema } from '@/lib/api/schemas/users';
-import { accessManagement, AUTH_UNAVAILABLE_MESSAGE } from '@/lib/auth/access-management';
+import { accessManagement } from '@/lib/auth/access-management';
 import { accessToken } from '@/lib/auth/current-session';
 import { requireRoles } from '@/lib/auth/require-roles';
 import { currentCorrelationId } from '@/lib/correlation';

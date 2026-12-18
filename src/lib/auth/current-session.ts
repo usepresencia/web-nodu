@@ -4,15 +4,13 @@
  * @module current-session
  * @author presencia.com.br
  */
-import { ApiError } from '@/lib/api/errors';
+import { authUnavailable } from '@/lib/api/errors';
 import { WebAuthError } from '@usepresencia/auth/web';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import 'server-only';
 import { SESSION_ENDED_PATH } from './paths';
 import { webAuth } from './web-auth';
-
-const UNAVAILABLE = 'O login está indisponível no momento. Tente novamente.';
 
 /**
  * Entrega um access token válido da sessão; sem sessão leva à página de sessão encerrada.
@@ -27,7 +25,7 @@ export async function accessToken(): Promise<string> {
         return await auth.getAccessToken(sessionId);
     } catch (error) {
         if (!(error instanceof WebAuthError && error.code === 'SESSION_ENDED')) {
-            throw new ApiError(503, 'AUTH_UNAVAILABLE', UNAVAILABLE);
+            throw authUnavailable();
         }
     }
     redirect(SESSION_ENDED_PATH);

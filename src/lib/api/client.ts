@@ -12,6 +12,7 @@ import { redirect } from 'next/navigation';
 import 'server-only';
 import type { z } from 'zod';
 import { ApiError } from './errors';
+import { jsonRequestInit } from './json-request';
 
 /** Escrita na api-nodu: método e corpo JSON opcional. */
 export type RequestInitApi = { method: 'POST' | 'PATCH' | 'PUT'; body?: unknown };
@@ -22,19 +23,14 @@ export async function requestApi(
     token: string,
     init?: RequestInitApi,
 ): Promise<Response> {
-    const hasBody = init?.body !== undefined;
     const correlationId = await currentCorrelationId();
-    return fetch(`${serverEnv().NODU_API_URL}${path}`, {
-        method: init?.method ?? 'GET',
-        headers: {
+    return fetch(
+        `${serverEnv().NODU_API_URL}${path}`,
+        jsonRequestInit(init?.method ?? 'GET', init?.body, {
             Authorization: `Bearer ${token}`,
-            Accept: 'application/json',
             ...(correlationId ? { [CORRELATION_HEADER]: correlationId } : {}),
-            ...(hasBody ? { 'Content-Type': 'application/json' } : {}),
-        },
-        ...(hasBody ? { body: JSON.stringify(init.body) } : {}),
-        cache: 'no-store',
-    });
+        }),
+    );
 }
 
 /** Converte uma resposta de erro da api-nodu em `ApiError`. */

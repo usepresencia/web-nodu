@@ -1,7 +1,7 @@
 /**
  * Testes da página estática do 429.
  *
- * @module lib/security/too-many-requests-page.test
+ * @module too-many-requests-page.test
  * @author presencia.com.br
  */
 import { readFileSync } from 'node:fs';
