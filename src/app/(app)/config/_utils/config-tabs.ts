@@ -5,6 +5,7 @@
  * @author presencia.com.br
  */
 import type { Me, Role } from '@/lib/api/schemas/me';
+import { hasAnyRole } from '@/lib/auth/has-any-role';
 import {
     Archive,
     BadgeCheck,
@@ -199,19 +200,14 @@ export const CONFIG_TABS: readonly ConfigTab[] = [
     },
 ];
 
-/** Se o perfil tem ao menos um dos papéis; sem lista, qualquer perfil serve. */
-function allows(me: Me, roles: readonly Role[] | undefined): boolean {
-    return !roles || roles.some(role => me.roles.includes(role));
-}
-
 /** Abas que o perfil vê, na ordem das abas. */
 export function visibleTabs(me: Me): ConfigTab[] {
-    return CONFIG_TABS.filter(tab => allows(me, tab.roles));
+    return CONFIG_TABS.filter(tab => hasAnyRole(me, tab.roles));
 }
 
 /** Subpartes da aba que o perfil vê. */
-export function visibleSections(tab: ConfigTab, me: Me): ConfigSection[] {
-    return tab.sections.filter(section => allows(me, section.roles));
+export function visibleConfigSections(tab: ConfigTab, me: Me): ConfigSection[] {
+    return tab.sections.filter(section => hasAnyRole(me, section.roles));
 }
 
 /** Subparte pedida em `?secao=`; a primeira quando não existe. */

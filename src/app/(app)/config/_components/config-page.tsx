@@ -9,7 +9,7 @@ import type { ReactNode } from 'react';
 import {
     CONFIG_TABS,
     resolveSection,
-    visibleSections,
+    visibleConfigSections,
     visibleTabs,
     type TabKey,
 } from '../_utils/config-tabs';
@@ -31,7 +31,7 @@ export function ConfigPage({
 }) {
     const tabs = visibleTabs(me);
     const current = CONFIG_TABS.find(candidate => candidate.key === tab)!;
-    const sections = visibleSections(current, me);
+    const sections = visibleConfigSections(current, me);
     return (
         <div className="flex flex-col gap-6">
             <header className="flex flex-wrap items-center justify-between gap-4">

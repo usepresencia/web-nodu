@@ -10,7 +10,7 @@ import {
     CONFIG_TABS,
     resolveSection,
     sectionHref,
-    visibleSections,
+    visibleConfigSections,
     visibleTabs,
 } from './config-tabs';
 
@@ -53,14 +53,14 @@ describe('visibleTabs', () => {
     });
 });
 
-describe('visibleSections', () => {
+describe('visibleConfigSections', () => {
     it('Alterações só aparece para o Proprietário', () => {
         const registro = tab('registro');
-        expect(visibleSections(registro, makeMe(['owner'])).map(s => s.key)).toEqual([
+        expect(visibleConfigSections(registro, makeMe(['owner'])).map(s => s.key)).toEqual([
             'acessos',
             'alteracoes',
         ]);
-        expect(visibleSections(registro, makeMe(['strategy'])).map(s => s.key)).toEqual([
+        expect(visibleConfigSections(registro, makeMe(['strategy'])).map(s => s.key)).toEqual([
             'acessos',
         ]);
     });
