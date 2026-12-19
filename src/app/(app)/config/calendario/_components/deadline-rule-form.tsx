@@ -6,6 +6,9 @@
  */
 'use client';
 
+import { FormField } from '../../_components/form-field';
+import { fieldAria } from '../../_utils/field-aria';
+
 import { createDeadlineRuleAction, updateDeadlineRuleAction } from '@/actions/deadline-rules';
 import { Button } from '@/lib/_components/ui/button';
 import { Checkbox } from '@/lib/_components/ui/checkbox';
@@ -20,6 +23,7 @@ import { WorkspaceField } from '../../_components/workspace-field';
 import { useFormAction } from '../../_hooks/use-form-action';
 import { UNIT_LABELS } from '../../_utils/deadline-labels';
 import { ROLE_LABELS, ROLES } from '../../_utils/role-labels';
+import { USAGE_LABEL } from '../../_utils/usage-label';
 
 /**
  * Sem `rule`, cadastra uma regra para o evento escolhido; com ela, edita nome, prazo, unidade,
@@ -35,7 +39,7 @@ export function DeadlineRuleForm({
     events: readonly DeadlineEvent[];
     rule?: DeadlineRule;
 }) {
-    const { state, action, pending, errors, kept } = useFormAction(
+    const { state, action, pending, errors, kept, checked } = useFormAction(
         rule ? updateDeadlineRuleAction : createDeadlineRuleAction,
     );
     const firstEvent = kept.event?.[0] ?? events[0]?.code ?? '';
@@ -44,10 +48,9 @@ export function DeadlineRuleForm({
     const accepted: readonly DeadlineUnit[] =
         events.find(candidate => candidate.code === (rule?.event ?? event))?.units ??
         (rule ? [rule.unit] : []);
-    const active = state?.ok === false && state.values ? 'active' in kept : rule?.active;
+    const active = checked('active', rule?.active ?? false);
     const scope = rule?.id ?? 'new';
     const id = (field: string) => `${scope}-${field}`;
-    const describedBy = (field: string) => (errors[field]?.[0] ? `${id(field)}-error` : undefined);
 
     return (
         <form action={action} className="flex flex-col gap-4">
@@ -56,11 +59,11 @@ export function DeadlineRuleForm({
             <WorkspaceField workspaceId={workspaceId} />
             <ActionFeedback state={state} />
             {!rule && (
-                <div className="flex flex-col gap-2">
-                    <Label htmlFor={id('event')}>Evento</Label>
+                <FormField id={id('event')} field="event" label="Evento" errors={errors}>
                     <Select
                         id={id('event')}
                         name="event"
+                        {...fieldAria(errors, 'event', id('event'))}
                         key={firstEvent}
                         defaultValue={firstEvent}
                         onChange={changed =>
@@ -73,7 +76,7 @@ export function DeadlineRuleForm({
                             </option>
                         ))}
                     </Select>
-                </div>
+                </FormField>
             )}
             <div className="flex flex-col gap-2">
                 <Label htmlFor={id('name')}>Nome</Label>
@@ -82,14 +85,18 @@ export function DeadlineRuleForm({
                     name="name"
                     required
                     defaultValue={kept.name?.[0] ?? rule?.name ?? ''}
-                    aria-invalid={!!errors.name}
-                    aria-describedby={describedBy('name')}
+                    {...fieldAria(errors, 'name', id('name'))}
                 />
                 <FieldError field="name" errors={errors} id={`${id('name')}-error`} />
             </div>
             <div className="flex flex-wrap items-start gap-4">
-                <div className="flex flex-col gap-2">
-                    <Label htmlFor={id('offset')}>Prazo</Label>
+                <FormField
+                    id={id('offset')}
+                    field="offset"
+                    label="Prazo"
+                    errors={errors}
+                    className="flex flex-col gap-2"
+                >
                     <Input
                         id={id('offset')}
                         name="offset"
@@ -99,20 +106,22 @@ export function DeadlineRuleForm({
                         required
                         className="w-28"
                         defaultValue={kept.offset?.[0] ?? rule?.offset ?? ''}
-                        aria-invalid={!!errors.offset}
-                        aria-describedby={describedBy('offset')}
+                        {...fieldAria(errors, 'offset', id('offset'))}
                     />
-                    <FieldError field="offset" errors={errors} id={`${id('offset')}-error`} />
-                </div>
-                <div className="flex flex-col gap-2">
-                    <Label htmlFor={id('unit')}>Unidade</Label>
+                </FormField>
+                <FormField
+                    id={id('unit')}
+                    field="unit"
+                    label="Unidade"
+                    errors={errors}
+                    className="flex flex-col gap-2"
+                >
                     <Select
                         id={id('unit')}
                         name="unit"
                         key={`${rule?.event ?? event}:${rule?.version}:${kept.unit?.[0] ?? ''}`}
                         defaultValue={kept.unit?.[0] ?? rule?.unit}
-                        aria-invalid={!!errors.unit}
-                        aria-describedby={describedBy('unit')}
+                        {...fieldAria(errors, 'unit', id('unit'))}
                     >
                         {accepted.map(option => (
                             <option key={option} value={option}>
@@ -120,17 +129,20 @@ export function DeadlineRuleForm({
                             </option>
                         ))}
                     </Select>
-                    <FieldError field="unit" errors={errors} id={`${id('unit')}-error`} />
-                </div>
-                <div className="flex flex-col gap-2">
-                    <Label htmlFor={id('role')}>Papel responsável</Label>
+                </FormField>
+                <FormField
+                    id={id('role')}
+                    field="role"
+                    label="Papel responsável"
+                    errors={errors}
+                    className="flex flex-col gap-2"
+                >
                     <Select
                         id={id('role')}
                         name="role"
                         key={`${rule?.version}:${kept.role?.[0] ?? ''}`}
                         defaultValue={kept.role?.[0] ?? rule?.role ?? ROLES[0]}
-                        aria-invalid={!!errors.role}
-                        aria-describedby={describedBy('role')}
+                        {...fieldAria(errors, 'role', id('role'))}
                     >
                         {ROLES.map(role => (
                             <option key={role} value={role}>
@@ -138,14 +150,23 @@ export function DeadlineRuleForm({
                             </option>
                         ))}
                     </Select>
-                    <FieldError field="role" errors={errors} id={`${id('role')}-error`} />
-                </div>
+                </FormField>
             </div>
             {rule && (
-                <div className="flex items-center gap-2">
-                    <Checkbox id={id('active')} name="active" defaultChecked={active} />
-                    <Label htmlFor={id('active')}>Em uso</Label>
-                </div>
+                <FormField
+                    id={id('active')}
+                    field="active"
+                    label={USAGE_LABEL}
+                    errors={errors}
+                    className="flex items-center gap-2"
+                >
+                    <Checkbox
+                        id={id('active')}
+                        name="active"
+                        defaultChecked={active}
+                        {...fieldAria(errors, 'active', id('active'))}
+                    />
+                </FormField>
             )}
             <Button type="submit" disabled={pending} className="self-start">
                 {rule ? 'Salvar' : 'Cadastrar regra'}

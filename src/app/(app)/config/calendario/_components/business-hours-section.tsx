@@ -4,6 +4,8 @@
  * @module business-hours-section
  * @author presencia.com.br
  */
+import { SectionTitle } from '../../_components/section-title';
+
 import { apiFetch } from '@/lib/api/client';
 import { settingsSchema } from '@/lib/api/schemas/settings';
 import { BusinessHoursForm } from './business-hours-form';
@@ -13,7 +15,7 @@ export async function BusinessHoursSection({ workspaceId }: { workspaceId: strin
     const { business_hours: hours } = await apiFetch('/config', settingsSchema);
     return (
         <>
-            <h2 className="mb-6 text-xl font-semibold">Expediente</h2>
+            <SectionTitle className="mb-6 text-xl font-semibold">Expediente</SectionTitle>
             <BusinessHoursForm
                 workspaceId={workspaceId}
                 hours={hours.value}

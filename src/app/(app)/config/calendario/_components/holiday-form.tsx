@@ -6,13 +6,14 @@
  */
 'use client';
 
+import { FormField } from '../../_components/form-field';
+import { fieldAria } from '../../_utils/field-aria';
+
 import { createHolidayAction, renameHolidayAction } from '@/actions/holidays';
 import { Button } from '@/lib/_components/ui/button';
 import { Input } from '@/lib/_components/ui/input';
-import { Label } from '@/lib/_components/ui/label';
 import type { Holiday } from '@/lib/api/schemas/holidays';
 import { ActionFeedback } from '../../_components/action-feedback';
-import { FieldError } from '../../_components/field-error';
 import { WorkspaceField } from '../../_components/workspace-field';
 import { useFormAction } from '../../_hooks/use-form-action';
 
@@ -24,40 +25,44 @@ export function HolidayForm({ workspaceId, holiday }: { workspaceId: string; hol
     const suffix = holiday?.id ? `-${holiday.id}` : '';
     const dateId = `date${suffix}`;
     const nameId = `name${suffix}`;
-    const describedBy = (field: string, id: string) =>
-        errors[field]?.[0] ? `${id}-error` : undefined;
 
     return (
         <form action={action} className="flex flex-wrap items-start gap-4">
             {holiday?.id && <input type="hidden" name="id" value={holiday.id} />}
             <WorkspaceField workspaceId={workspaceId} />
             {!holiday && (
-                <div className="flex flex-col gap-2">
-                    <Label htmlFor={dateId}>Data</Label>
+                <FormField
+                    id={dateId}
+                    field="date"
+                    label="Data"
+                    errors={errors}
+                    className="flex flex-col gap-2"
+                >
                     <Input
                         id={dateId}
                         name="date"
                         type="date"
                         required
                         defaultValue={kept.date?.[0] ?? ''}
-                        aria-invalid={!!errors.date}
-                        aria-describedby={describedBy('date', dateId)}
+                        {...fieldAria(errors, 'date', dateId)}
                     />
-                    <FieldError field="date" errors={errors} id={`${dateId}-error`} />
-                </div>
+                </FormField>
             )}
-            <div className="flex min-w-48 flex-1 flex-col gap-2">
-                <Label htmlFor={nameId}>Nome</Label>
+            <FormField
+                id={nameId}
+                field="name"
+                label="Nome"
+                errors={errors}
+                className="flex min-w-48 flex-1 flex-col gap-2"
+            >
                 <Input
                     id={nameId}
                     name="name"
                     required
                     defaultValue={kept.name?.[0] ?? holiday?.name ?? ''}
-                    aria-invalid={!!errors.name}
-                    aria-describedby={describedBy('name', nameId)}
+                    {...fieldAria(errors, 'name', nameId)}
                 />
-                <FieldError field="name" errors={errors} id={`${nameId}-error`} />
-            </div>
+            </FormField>
             <Button type="submit" disabled={pending} className="mt-8">
                 {holiday ? 'Salvar' : 'Incluir feriado'}
             </Button>

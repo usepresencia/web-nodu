@@ -4,6 +4,8 @@
  * @module holidays-section
  * @author presencia.com.br
  */
+import { SectionTitle } from '../../_components/section-title';
+
 import { apiFetch } from '@/lib/api/client';
 import { holidaysSchema } from '@/lib/api/schemas/holidays';
 import { holidayYear, yearOptions } from '../_utils/years';
@@ -29,7 +31,7 @@ export async function HolidaysSection({
     );
     return (
         <>
-            <h2 className="mb-6 text-xl font-semibold">Feriados de {year}</h2>
+            <SectionTitle className="mb-6 text-xl font-semibold">Feriados de {year}</SectionTitle>
             <div className="max-w-3xl">
                 <HolidaysFilter years={yearOptions(now, year)} year={year} archived={archived} />
                 {!archived && (

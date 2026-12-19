@@ -43,7 +43,7 @@ export async function createDeadlineRuleAction(
             body: { event: formText(form, 'event'), ...ruleFields(form) },
         });
     } catch (error) {
-        return failure(error, 'cadastrar regra de prazo', form, { SETTING_INVALID: 'unit' });
+        return failure(error, 'cadastrar regra de prazo', form, { VALUE_INVALID: 'unit' });
     }
     revalidatePath(SCREEN);
     return { ok: true, message: 'Regra cadastrada.' };
@@ -69,7 +69,7 @@ export async function updateDeadlineRuleAction(
             body: { ...ruleFields(form), active: form.has('active'), version },
         });
     } catch (error) {
-        return failure(error, 'salvar regra de prazo', form, { SETTING_INVALID: 'unit' });
+        return failure(error, 'salvar regra de prazo', form, { VALUE_INVALID: 'unit' });
     }
     revalidatePath(SCREEN);
     return { ok: true, message: 'Alterações salvas.' };

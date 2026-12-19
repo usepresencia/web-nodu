@@ -4,15 +4,17 @@
  * @module page
  * @author presencia.com.br
  */
+import { EmptyState } from '@/lib/_components/empty-state';
+import { SectionTitle } from '../_components/section-title';
+
 import { apiFetch } from '@/lib/api/client';
 import { settingsSchema } from '@/lib/api/schemas/settings';
-import { versionsSchema } from '@/lib/api/schemas/versions';
 import { requireRoles } from '@/lib/auth/require-roles';
 import type { Metadata } from 'next';
-import { ChecklistForm } from '../_components/checklist-form';
 import { ConfigPage } from '../_components/config-page';
-import { VersionsPanel } from '../_components/versions-panel';
-import { formatChecklistValue } from '../_utils/version-values';
+import { VersionsSection } from '../_components/versions-section';
+import { ChecklistForm } from './_components/checklist-form';
+import { formatChecklistValue } from './_utils/checklist-value';
 
 export const metadata: Metadata = { title: 'Checklist' };
 
@@ -28,13 +30,11 @@ export default async function ChecklistPage({
     const { secao } = await searchParams;
 
     if (secao === 'versoes') {
-        const { versions } = await apiFetch(`/config-versions/${SUBJECT}`, versionsSchema);
         return (
             <ConfigPage me={me} tab="checklist" section="versoes">
-                <h2 className="mb-6 text-xl font-semibold">Versões do checklist</h2>
-                <VersionsPanel
+                <VersionsSection
                     subject={SUBJECT}
-                    versions={versions}
+                    title="Versões do checklist"
                     workspaceId={me.workspace.id}
                     formatValue={formatChecklistValue}
                 />
@@ -45,7 +45,15 @@ export default async function ChecklistPage({
     const { publication_checklist: checklist } = await apiFetch('/config', settingsSchema);
     return (
         <ConfigPage me={me} tab="checklist" section="itens">
-            <h2 className="mb-6 text-xl font-semibold">Checklist de publicação</h2>
+            <SectionTitle className="mb-6 text-xl font-semibold">
+                Checklist de publicação
+            </SectionTitle>
+            {checklist.value.length === 0 && (
+                <EmptyState
+                    title="Nenhum item no checklist."
+                    description="Inclua os itens abaixo quando a empresa precisar de um checklist de publicação."
+                />
+            )}
             <ChecklistForm
                 workspaceId={me.workspace.id}
                 items={checklist.value}

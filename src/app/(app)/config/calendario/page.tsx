@@ -8,9 +8,9 @@ import { requireRoles } from '@/lib/auth/require-roles';
 import type { Metadata } from 'next';
 import { ConfigPage } from '../_components/config-page';
 import { BusinessHoursSection } from './_components/business-hours-section';
+import { CalendarVersionsSection } from './_components/calendar-versions-section';
 import { DeadlineRulesSection } from './_components/deadline-rules-section';
 import { HolidaysSection } from './_components/holidays-section';
-import { VersionsSection } from './_components/versions-section';
 
 export const metadata: Metadata = { title: 'Calendário' };
 
@@ -23,30 +23,22 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
     const workspaceId = me.workspace.id;
     const archived = arquivados === '1';
 
-    switch (secao) {
-        case 'expediente':
-            return (
-                <ConfigPage me={me} tab="calendario" section="expediente">
-                    <BusinessHoursSection workspaceId={workspaceId} />
-                </ConfigPage>
-            );
-        case 'regras-de-prazo':
-            return (
-                <ConfigPage me={me} tab="calendario" section="regras-de-prazo">
-                    <DeadlineRulesSection workspaceId={workspaceId} archived={archived} />
-                </ConfigPage>
-            );
-        case 'versoes':
-            return (
-                <ConfigPage me={me} tab="calendario" section="versoes">
-                    <VersionsSection workspaceId={workspaceId} item={item} />
-                </ConfigPage>
-            );
-        default:
-            return (
-                <ConfigPage me={me} tab="calendario" section="feriados">
-                    <HolidaysSection workspaceId={workspaceId} ano={ano} archived={archived} />
-                </ConfigPage>
-            );
-    }
+    const section = ['expediente', 'regras-de-prazo', 'versoes'].includes(secao ?? '')
+        ? secao!
+        : 'feriados';
+    const content =
+        section === 'expediente' ? (
+            <BusinessHoursSection workspaceId={workspaceId} />
+        ) : section === 'regras-de-prazo' ? (
+            <DeadlineRulesSection workspaceId={workspaceId} archived={archived} />
+        ) : section === 'versoes' ? (
+            <CalendarVersionsSection workspaceId={workspaceId} item={item} />
+        ) : (
+            <HolidaysSection workspaceId={workspaceId} ano={ano} archived={archived} />
+        );
+    return (
+        <ConfigPage me={me} tab="calendario" section={section}>
+            {content}
+        </ConfigPage>
+    );
 }

@@ -8,8 +8,8 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-const saveSettingAction = vi.fn();
-vi.mock('@/actions/settings', () => ({ saveSettingAction }));
+const saveChecklistAction = vi.fn();
+vi.mock('@/actions/settings', () => ({ saveChecklistAction }));
 
 const { ChecklistForm } = await import('./checklist-form');
 
@@ -37,22 +37,22 @@ describe('ChecklistForm', () => {
     });
 
     it('salva o texto com a versão lida e mostra o sucesso', async () => {
-        saveSettingAction.mockResolvedValue({ ok: true, message: 'Alterações salvas.' });
+        saveChecklistAction.mockResolvedValue({ ok: true, message: 'Alterações salvas.' });
         renderForm();
         fireEvent.change(screen.getByLabelText('Itens do checklist'), {
             target: { value: 'dominio | Domínio apontado\nPixel' },
         });
         fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
         expect((await screen.findByRole('status')).textContent).toBe('Alterações salvas.');
-        const sent = saveSettingAction.mock.calls[0]![1] as FormData;
-        expect(sent.get('key')).toBe('publication_checklist');
+        const sent = saveChecklistAction.mock.calls[0]![1] as FormData;
+        expect(sent.has('key')).toBe(false);
         expect(sent.get('version')).toBe('2');
         expect(sent.get('workspaceId')).toBe(WS);
         expect(sent.get('text')).toBe('dominio | Domínio apontado\nPixel');
     });
 
     it('o erro do parser fica junto do campo e o texto digitado é mantido', async () => {
-        saveSettingAction.mockResolvedValue({
+        saveChecklistAction.mockResolvedValue({
             ok: false,
             message: 'Item repetido: "dominio".',
             fieldErrors: { text: ['Item repetido: "dominio".'] },
@@ -70,7 +70,7 @@ describe('ChecklistForm', () => {
     });
 
     it('conflito mostra o aviso', async () => {
-        saveSettingAction.mockResolvedValue({ ok: false, message: CONFLICT });
+        saveChecklistAction.mockResolvedValue({ ok: false, message: CONFLICT });
         renderForm();
         fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
         expect((await screen.findByRole('alert')).textContent).toBe(CONFLICT);

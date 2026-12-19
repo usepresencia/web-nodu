@@ -6,6 +6,7 @@
  */
 'use server';
 import { CONFIG_ROUTES } from '@/lib/_utils/navigation/config-routes';
+import { ApiError } from '@/lib/api/errors';
 import { invalidForm } from '@/lib/api/form-state';
 
 import { formText, formVersion } from '@/lib/_utils/form-data';
@@ -22,55 +23,36 @@ const brandSchema = z.object({
     contact: z.string().trim().max(60, 'O contato pode ter até 60 caracteres.'),
 });
 
-const FIELD_OF_INVALID = {
-    brand: 'agency',
-    publication_checklist: 'text',
-    business_hours: 'end',
-} as const;
-
-const UNKNOWN_KEY: ActionState = { ok: false, message: 'Configuração desconhecida.' };
-
-/** Corpo do `PUT` e a tela a atualizar, ou o estado de recusa quando a marca não vale. */
-function payload(
+async function putSetting(
     key: string,
+    body: unknown,
     form: FormData,
-    version: number,
-): { body: unknown; refresh: () => void } | ActionState {
-    if (key === 'publication_checklist') {
-        return {
-            body: { text: formText(form, 'text'), version },
-            refresh: () => revalidatePath(CONFIG_ROUTES.checklist),
-        };
+    screen: string,
+    invalidField: string,
+): Promise<ActionState> {
+    try {
+        await apiSend(`/config/${key}`, savedSettingSchema, { method: 'PUT', body });
+    } catch (error) {
+        const contextualError =
+            error instanceof ApiError && error.fieldErrors.value
+                ? new ApiError(error.status, error.code, error.message, {
+                      ...Object.fromEntries(
+                          Object.entries(error.fieldErrors).filter(([field]) => field !== 'value'),
+                      ),
+                      [invalidField]: error.fieldErrors.value,
+                  })
+                : error;
+        return failure(contextualError, 'salvar configuração', form, {
+            VALIDATION_ERROR: invalidField,
+            VALUE_INVALID: invalidField,
+        });
     }
-    if (key === 'business_hours') {
-        return {
-            body: {
-                value: { start: formText(form, 'start'), end: formText(form, 'end') },
-                version,
-            },
-            refresh: () => revalidatePath(CONFIG_ROUTES.calendar),
-        };
-    }
-    if (key !== 'brand') return UNKNOWN_KEY;
-    const parsed = brandSchema.safeParse({
-        agency: formText(form, 'agency'),
-        contact: formText(form, 'contact'),
-    });
-    if (!parsed.success) {
-        return invalidForm(form, z.flattenError(parsed.error).fieldErrors);
-    }
-    return {
-        body: { value: parsed.data, version },
-        refresh: () => revalidatePath(CONFIG_ROUTES.company),
-    };
+    revalidatePath(screen);
+    return { ok: true, message: 'Alterações salvas.' };
 }
 
-/**
- * Grava `brand`, `publication_checklist` ou `business_hours` com a versão que a tela leu (só
- * proprietário). Campos: `key`, `version`, a empresa (`WORKSPACE_FIELD`) e os valores (`agency` e
- * `contact`, `text`, ou `start` e `end`).
- */
-export async function saveSettingAction(
+/** Grava a identidade da empresa. */
+export async function saveBrandAction(
     _previous: ActionState | null,
     form: FormData,
 ): Promise<ActionState> {
@@ -78,16 +60,50 @@ export async function saveSettingAction(
     if (stale) return stale;
     const version = formVersion(form, 'version');
     if (version === null) return INVALID_VERSION;
-    const key = formText(form, 'key');
-    const request = payload(key, form, version);
-    if ('ok' in request) return request;
-    try {
-        await apiSend(`/config/${key}`, savedSettingSchema, { method: 'PUT', body: request.body });
-    } catch (error) {
-        return failure(error, 'salvar configuração', form, {
-            SETTING_INVALID: FIELD_OF_INVALID[key as keyof typeof FIELD_OF_INVALID],
-        });
-    }
-    request.refresh();
-    return { ok: true, message: 'Alterações salvas.' };
+    const parsed = brandSchema.safeParse({
+        agency: formText(form, 'agency'),
+        contact: formText(form, 'contact'),
+    });
+    if (!parsed.success) return invalidForm(form, z.flattenError(parsed.error).fieldErrors);
+    return putSetting(
+        'brand',
+        { value: parsed.data, version },
+        form,
+        CONFIG_ROUTES.company,
+        'agency',
+    );
+}
+/** Grava os itens do checklist, inclusive vazio. */
+export async function saveChecklistAction(
+    _previous: ActionState | null,
+    form: FormData,
+): Promise<ActionState> {
+    const stale = await requireOwnerForm(form);
+    if (stale) return stale;
+    const version = formVersion(form, 'version');
+    if (version === null) return INVALID_VERSION;
+    return putSetting(
+        'publication_checklist',
+        { text: formText(form, 'text'), version },
+        form,
+        CONFIG_ROUTES.checklist,
+        'text',
+    );
+}
+/** Grava o expediente da empresa. */
+export async function saveBusinessHoursAction(
+    _previous: ActionState | null,
+    form: FormData,
+): Promise<ActionState> {
+    const stale = await requireOwnerForm(form);
+    if (stale) return stale;
+    const version = formVersion(form, 'version');
+    if (version === null) return INVALID_VERSION;
+    return putSetting(
+        'business_hours',
+        { value: { start: formText(form, 'start'), end: formText(form, 'end') }, version },
+        form,
+        CONFIG_ROUTES.calendar,
+        'end',
+    );
 }

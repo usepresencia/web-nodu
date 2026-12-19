@@ -22,7 +22,7 @@ describe('CONFIG_TABS', () => {
             CONFIG_TABS.map(item => [item.key, item.sections.map(section => section.label)]),
         ).toEqual([
             ['usuarios', ['Pessoas', 'Arquivadas']],
-            ['produtos', ['PULSO', 'PROVA', 'Avulsos', 'Versões']],
+            ['produtos', ['Catálogo', 'Métodos', 'Versões']],
             ['empresa', ['Identidade', 'Versões']],
             ['checklist', ['Itens', 'Versões']],
             ['calendario', ['Feriados', 'Expediente', 'Regras de prazo', 'Versões']],
@@ -68,11 +68,11 @@ describe('visibleConfigSections', () => {
 
 describe('resolveSection', () => {
     it('devolve a subparte pedida', () => {
-        expect(resolveSection(tab('produtos').sections, 'avulsos').label).toBe('Avulsos');
+        expect(resolveSection(tab('produtos').sections, 'metodos').label).toBe('Métodos');
     });
 
     it('?secao= desconhecida ou ausente cai na primeira subparte', () => {
-        expect(resolveSection(tab('produtos').sections, 'qualquer').key).toBe('pulso');
+        expect(resolveSection(tab('produtos').sections, 'qualquer').key).toBe('catalogo');
         expect(resolveSection(tab('calendario').sections, undefined).key).toBe('feriados');
     });
 });
@@ -80,7 +80,7 @@ describe('resolveSection', () => {
 describe('sectionHref', () => {
     it('usa ?secao= na rota da aba', () => {
         expect(sectionHref(tab('produtos'), tab('produtos').sections[1]!)).toBe(
-            '/config/produtos?secao=prova',
+            '/config/produtos?secao=metodos',
         );
     });
 

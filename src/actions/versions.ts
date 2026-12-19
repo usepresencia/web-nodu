@@ -34,7 +34,17 @@ export async function restoreVersionAction(
             { method: 'POST', body: { version: current } },
         );
     } catch (error) {
-        return failure(error, 'restaurar versão');
+        return failure(error, 'restaurar versão', undefined, {
+            VALIDATION_ERROR: 'version',
+            VALUE_INVALID:
+                subject === 'config:publication_checklist'
+                    ? 'text'
+                    : subject === 'config:brand'
+                      ? 'agency'
+                      : subject === 'config:business_hours'
+                        ? 'end'
+                        : 'version',
+        });
     }
     revalidatePath('/config', 'layout');
     return { ok: true, message: 'Versão restaurada.' };

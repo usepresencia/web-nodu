@@ -36,11 +36,12 @@ export async function failure(
     const values = form ? { values: echo(form) } : {};
     if (error instanceof ApiError && error.code !== 'INVALID_RESPONSE') {
         const field = fieldOf[error.code];
-        const fieldErrors = field
-            ? { [field]: [error.message] }
-            : Object.keys(error.fieldErrors).length > 0
-              ? error.fieldErrors
-              : undefined;
+        const fieldErrors =
+            Object.keys(error.fieldErrors).length > 0
+                ? error.fieldErrors
+                : field
+                  ? { [field]: [error.message] }
+                  : undefined;
         return {
             ok: false,
             message: error.message,

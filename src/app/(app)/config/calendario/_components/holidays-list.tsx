@@ -4,10 +4,10 @@
  * @module holidays-list
  * @author presencia.com.br
  */
-import { archiveHolidayAction, unarchiveHolidayAction } from '@/actions/holidays';
+import { EmptyState } from '@/lib/_components/empty-state';
+
 import type { Holiday } from '@/lib/api/schemas/holidays';
-import { ArchiveToggle } from '../../_components/archive-toggle';
-import { HolidayForm } from './holiday-form';
+import { HolidayItem } from './holiday-item';
 
 /** Dia e mês de uma data `AAAA-MM-DD`, como "19/03". */
 const formatDay = (date: string) => `${date.slice(8, 10)}/${date.slice(5, 7)}`;
@@ -25,13 +25,19 @@ export function HolidaysList({
     holidays: readonly Holiday[];
     archived: boolean;
 }) {
-    if (holidays.length === 0) {
+    if (holidays.length === 0)
         return (
-            <p className="text-muted-foreground text-sm">
-                {archived ? 'Nenhum feriado arquivado neste ano.' : 'Nenhum feriado neste ano.'}
-            </p>
+            <EmptyState
+                title={
+                    archived ? 'Nenhum feriado arquivado neste ano.' : 'Nenhum feriado neste ano.'
+                }
+                description={
+                    archived
+                        ? 'Os itens arquivados aparecerão aqui.'
+                        : 'Inclua um feriado da empresa abaixo quando precisar.'
+                }
+            />
         );
-    }
     return (
         <ul className="flex flex-col gap-3">
             {holidays.map(holiday => (
@@ -41,39 +47,7 @@ export function HolidaysList({
                     className="bg-card flex flex-wrap items-center gap-4 rounded-lg border p-4"
                 >
                     <span className="w-14 font-semibold">{formatDay(holiday.date)}</span>
-                    {holiday.national && (
-                        <>
-                            <span className="min-w-0 flex-1">{holiday.name}</span>
-                            <span className="bg-secondary rounded-full px-2 py-0.5 text-xs">
-                                Nacional
-                            </span>
-                        </>
-                    )}
-                    {holiday.id && archived && (
-                        <>
-                            <span className="min-w-0 flex-1">{holiday.name}</span>
-                            <ArchiveToggle
-                                action={unarchiveHolidayAction}
-                                id={holiday.id}
-                                name={holiday.name}
-                                workspaceId={workspaceId}
-                                archived
-                            />
-                        </>
-                    )}
-                    {holiday.id && !archived && (
-                        <>
-                            <div className="min-w-0 flex-1">
-                                <HolidayForm workspaceId={workspaceId} holiday={holiday} />
-                            </div>
-                            <ArchiveToggle
-                                action={archiveHolidayAction}
-                                id={holiday.id}
-                                name={holiday.name}
-                                workspaceId={workspaceId}
-                            />
-                        </>
-                    )}
+                    <HolidayItem holiday={holiday} workspaceId={workspaceId} archived={archived} />
                 </li>
             ))}
         </ul>

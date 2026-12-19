@@ -4,6 +4,8 @@
  * @module page
  * @author presencia.com.br
  */
+import { SectionTitle } from '../../_components/section-title';
+
 import { apiFetch } from '@/lib/api/client';
 import { usersSchema } from '@/lib/api/schemas/users';
 import { requireRoles } from '@/lib/auth/require-roles';
@@ -23,7 +25,7 @@ export default async function ArchivedUsersPage() {
     return (
         <ConfigPage me={me} tab="usuarios" section="arquivadas">
             <div className="flex max-w-2xl flex-col gap-6">
-                <h2 className="text-xl font-semibold">Pessoas arquivadas</h2>
+                <SectionTitle className="text-xl font-semibold">Pessoas arquivadas</SectionTitle>
                 <p className="text-muted-foreground text-sm">
                     Restaurar devolve a pessoa à equipe com o acesso à NODU liberado.
                 </p>

@@ -4,15 +4,16 @@
  * @module page
  * @author presencia.com.br
  */
+import { SectionTitle } from '../_components/section-title';
+
 import { apiFetch } from '@/lib/api/client';
 import { settingsSchema } from '@/lib/api/schemas/settings';
-import { versionsSchema } from '@/lib/api/schemas/versions';
 import { requireRoles } from '@/lib/auth/require-roles';
 import type { Metadata } from 'next';
-import { BrandForm } from '../_components/brand-form';
 import { ConfigPage } from '../_components/config-page';
-import { VersionsPanel } from '../_components/versions-panel';
-import { formatBrandValue } from '../_utils/version-values';
+import { VersionsSection } from '../_components/versions-section';
+import { BrandForm } from './_components/brand-form';
+import { formatBrandValue } from './_utils/brand-value';
 
 export const metadata: Metadata = { title: 'Empresa' };
 
@@ -28,13 +29,11 @@ export default async function CompanyPage({
     const { secao } = await searchParams;
 
     if (secao === 'versoes') {
-        const { versions } = await apiFetch(`/config-versions/${SUBJECT}`, versionsSchema);
         return (
             <ConfigPage me={me} tab="empresa" section="versoes">
-                <h2 className="mb-6 text-xl font-semibold">Versões da identidade</h2>
-                <VersionsPanel
+                <VersionsSection
                     subject={SUBJECT}
-                    versions={versions}
+                    title="Versões da identidade"
                     workspaceId={me.workspace.id}
                     formatValue={formatBrandValue}
                 />
@@ -45,7 +44,7 @@ export default async function CompanyPage({
     const { brand } = await apiFetch('/config', settingsSchema);
     return (
         <ConfigPage me={me} tab="empresa" section="identidade">
-            <h2 className="mb-6 text-xl font-semibold">Identidade</h2>
+            <SectionTitle className="mb-6 text-xl font-semibold">Identidade</SectionTitle>
             <BrandForm
                 workspaceId={me.workspace.id}
                 brand={brand.value}

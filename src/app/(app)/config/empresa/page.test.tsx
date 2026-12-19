@@ -5,6 +5,8 @@
  * @author presencia.com.br
  * @vitest-environment jsdom
  */
+import { resolveServerTree } from '@/lib/test/resolve-server-tree';
+
 import { makeMe } from '@/lib/test/make-me';
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -13,7 +15,11 @@ const requireRoles = vi.fn();
 const apiFetch = vi.fn();
 vi.mock('@/lib/auth/require-roles', () => ({ requireRoles }));
 vi.mock('@/lib/api/client', () => ({ apiFetch }));
-vi.mock('@/actions/settings', () => ({ saveSettingAction: vi.fn() }));
+vi.mock('@/actions/settings', () => ({
+    saveBrandAction: vi.fn(),
+    saveChecklistAction: vi.fn(),
+    saveBusinessHoursAction: vi.fn(),
+}));
 vi.mock('@/actions/versions', () => ({ restoreVersionAction: vi.fn() }));
 
 const { default: CompanyPage } = await import('./page');
@@ -55,7 +61,7 @@ describe('Aba Empresa', () => {
     });
 
     it('exige o proprietário e mostra a identidade com a marca efetiva', async () => {
-        render(await CompanyPage(props()));
+        render(await resolveServerTree(await CompanyPage(props())));
         expect(requireRoles).toHaveBeenCalledWith('owner');
         expect((screen.getByLabelText('Nome da agência') as HTMLInputElement).value).toBe(
             'Clínica Aurora',
@@ -71,12 +77,12 @@ describe('Aba Empresa', () => {
             ...settings,
             brand: { ...settings.brand, version: 0, isDefault: true },
         });
-        render(await CompanyPage(props()));
+        render(await resolveServerTree(await CompanyPage(props())));
         expect(screen.getByText(/segue o da empresa no login central/)).toBeTruthy();
     });
 
     it('em ?secao=versoes mostra o histórico da marca, com Restaurar', async () => {
-        render(await CompanyPage(props('versoes')));
+        render(await resolveServerTree(await CompanyPage(props('versoes'))));
         expect(apiFetch).toHaveBeenCalledWith('/config-versions/config:brand', expect.anything());
         expect(screen.getByRole('listitem', { name: 'Padrão' })).toBeTruthy();
         expect(screen.getByRole('listitem', { name: 'Versão 2' }).textContent).toContain(

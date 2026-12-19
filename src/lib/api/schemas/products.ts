@@ -10,7 +10,7 @@ import { z } from 'zod';
 export const savedProductSchema = z.object({
     code: z.string(),
     name: z.string(),
-    method: z.enum(['pulso', 'prova', 'avulso']),
+    method: z.string(),
     kind: z.enum(['one_time', 'monthly']),
     priceCents: z.number().int().nonnegative().nullable(),
     active: z.boolean(),

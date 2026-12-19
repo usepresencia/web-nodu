@@ -6,6 +6,8 @@
  */
 'use client';
 
+import { SectionTitle } from '../../_components/section-title';
+
 import { archiveUserAction, updateUserAccessAction } from '@/actions/users';
 import { Button } from '@/lib/_components/ui/button';
 import { Checkbox } from '@/lib/_components/ui/checkbox';
@@ -40,7 +42,7 @@ export function AccessForm({ user, workspaceId }: { user: User; workspaceId: str
 
     return (
         <div className="flex flex-col gap-6">
-            <h2 className="text-xl font-semibold">Acessos de {user.name}</h2>
+            <SectionTitle className="text-xl font-semibold">Acessos de {user.name}</SectionTitle>
             <p className="text-muted-foreground text-sm">{user.email}</p>
             <ActionFeedback state={result} />
             <form action={save} onSubmit={() => track('save')} className="flex flex-col gap-4">

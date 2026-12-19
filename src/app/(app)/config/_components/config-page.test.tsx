@@ -27,16 +27,15 @@ describe('ConfigPage', () => {
 
     it('lista os cards das subpartes com ?secao= e marca a ativa', () => {
         render(
-            <ConfigPage me={makeMe(['owner'])} tab="produtos" section="prova">
+            <ConfigPage me={makeMe(['owner'])} tab="produtos" section="metodos">
                 <p>x</p>
             </ConfigPage>,
         );
         const nav = within(screen.getByRole('navigation', { name: 'Subpartes' }));
         const links = nav.getAllByRole('link');
         expect(links.map(link => link.getAttribute('href'))).toEqual([
-            '/config/produtos?secao=pulso',
-            '/config/produtos?secao=prova',
-            '/config/produtos?secao=avulsos',
+            '/config/produtos?secao=catalogo',
+            '/config/produtos?secao=metodos',
             '/config/produtos?secao=versoes',
         ]);
         expect(
@@ -44,7 +43,9 @@ describe('ConfigPage', () => {
                 .filter(link => link.getAttribute('aria-current') === 'page')
                 .map(l => l.textContent),
         ).toHaveLength(1);
-        expect(nav.getByRole('link', { name: /^PROVA/ }).getAttribute('aria-current')).toBe('page');
+        expect(nav.getByRole('link', { name: /^Métodos/ }).getAttribute('aria-current')).toBe(
+            'page',
+        );
     });
 
     it('?secao= desconhecida marca a primeira subparte', () => {

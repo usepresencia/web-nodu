@@ -5,14 +5,14 @@
  * @author presencia.com.br
  */
 import { describe, expect, it } from 'vitest';
-import { holidayYear, saoPauloYear, yearOptions } from './years';
+import { holidayYear, yearOptions } from './years';
 
 const NOW = new Date('2026-12-17T15:00:00.000Z');
 
 describe('saoPauloYear', () => {
     it('segue a data de São Paulo, não a UTC', () => {
-        expect(saoPauloYear(new Date('2027-01-01T01:00:00.000Z'))).toBe(2026);
-        expect(saoPauloYear(new Date('2027-01-01T03:00:00.000Z'))).toBe(2027);
+        expect(holidayYear(undefined, new Date('2027-01-01T01:00:00.000Z'))).toBe(2026);
+        expect(holidayYear(undefined, new Date('2027-01-01T03:00:00.000Z'))).toBe(2027);
     });
 });
 

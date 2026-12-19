@@ -4,6 +4,8 @@
  * @module page
  * @author presencia.com.br
  */
+import { SectionTitle } from '../_components/section-title';
+
 import { apiFetch } from '@/lib/api/client';
 import { AUTH_UNAVAILABLE_MESSAGE } from '@/lib/api/errors';
 import { usersSchema } from '@/lib/api/schemas/users';
@@ -37,7 +39,7 @@ export default async function UsersPage({
     return (
         <ConfigPage me={me} tab="usuarios" section="pessoas">
             <div className="flex max-w-2xl flex-col gap-6">
-                <h2 className="text-xl font-semibold">Usuários e acessos</h2>
+                <SectionTitle className="text-xl font-semibold">Usuários e acessos</SectionTitle>
                 <RestoredNotice show={restaurada === '1'} />
                 <p className="text-muted-foreground">
                     {activeCount} {activeCount === 1 ? 'pessoa ativa' : 'pessoas ativas'}

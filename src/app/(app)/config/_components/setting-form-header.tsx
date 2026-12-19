@@ -13,19 +13,16 @@ import { WorkspaceField } from './workspace-field';
  * mostra o resultado do último envio.
  */
 export function SettingFormHeader({
-    settingKey,
     version,
     workspaceId,
     state,
 }: {
-    settingKey: string;
     version: number;
     workspaceId: string;
     state: ActionState | null;
 }) {
     return (
         <>
-            <input type="hidden" name="key" value={settingKey} />
             <input type="hidden" name="version" value={version} />
             <WorkspaceField workspaceId={workspaceId} />
             <ActionFeedback state={state} />

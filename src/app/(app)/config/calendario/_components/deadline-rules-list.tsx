@@ -4,6 +4,12 @@
  * @module deadline-rules-list
  * @author presencia.com.br
  */
+import { EmptyState } from '@/lib/_components/empty-state';
+
+import { Badge } from '@/lib/_components/ui/badge';
+import { Disclosure } from '../../_components/disclosure';
+import { usageLabel } from '../../_utils/usage-label';
+
 import { archiveDeadlineRuleAction, unarchiveDeadlineRuleAction } from '@/actions/deadline-rules';
 import type { DeadlineEvent, DeadlineRule } from '@/lib/api/schemas/deadline-rules';
 import { ArchiveToggle } from '../../_components/archive-toggle';
@@ -28,15 +34,21 @@ export function DeadlineRulesList({
     events: readonly DeadlineEvent[];
     archived: boolean;
 }) {
-    if (rules.length === 0) {
+    if (rules.length === 0)
         return (
-            <p className="text-muted-foreground text-sm">
-                {archived
-                    ? 'Nenhuma regra de prazo arquivada.'
-                    : 'Nenhuma regra de prazo cadastrada.'}
-            </p>
+            <EmptyState
+                title={
+                    archived
+                        ? 'Nenhuma regra de prazo arquivada.'
+                        : 'Nenhuma regra de prazo cadastrada.'
+                }
+                description={
+                    archived
+                        ? 'Os itens arquivados aparecerão aqui.'
+                        : 'Cadastre a primeira regra de prazo abaixo.'
+                }
+            />
         );
-    }
     return (
         <ul className="flex flex-col gap-3">
             {rules.map(rule => (
@@ -50,9 +62,7 @@ export function DeadlineRulesList({
                             <div className="flex flex-wrap items-center gap-2">
                                 <h3 className="font-semibold">{rule.name}</h3>
                                 {!rule.active && (
-                                    <span className="bg-secondary rounded-full px-2 py-0.5 text-xs">
-                                        Fora de uso
-                                    </span>
+                                    <Badge variant="secondary">{usageLabel(false)}</Badge>
                                 )}
                             </div>
                             <p className="text-muted-foreground text-sm">{rule.eventLabel}</p>
@@ -72,10 +82,7 @@ export function DeadlineRulesList({
                         />
                     </div>
                     {!archived && (
-                        <details className="flex flex-col gap-3">
-                            <summary className="text-primary focus-ring w-fit cursor-pointer rounded-md px-1 text-sm font-medium">
-                                Editar
-                            </summary>
+                        <Disclosure summary="Editar">
                             <div className="mt-3">
                                 <DeadlineRuleForm
                                     workspaceId={workspaceId}
@@ -83,7 +90,7 @@ export function DeadlineRulesList({
                                     rule={rule}
                                 />
                             </div>
-                        </details>
+                        </Disclosure>
                     )}
                 </li>
             ))}

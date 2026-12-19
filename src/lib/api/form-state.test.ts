@@ -51,8 +51,8 @@ describe('failure', () => {
     });
 
     it('código sem erros por campo vai para o campo indicado em fieldOf', async () => {
-        const error = new ApiError(400, 'SETTING_INVALID', 'Valor inválido.');
-        expect(await failure(error, 'salvar', undefined, { SETTING_INVALID: 'agency' })).toEqual({
+        const error = new ApiError(400, 'VALUE_INVALID', 'Valor inválido.');
+        expect(await failure(error, 'salvar', undefined, { VALUE_INVALID: 'agency' })).toEqual({
             ok: false,
             message: 'Valor inválido.',
             fieldErrors: { agency: ['Valor inválido.'] },
@@ -125,5 +125,12 @@ describe('invalidForm', () => {
             fieldErrors: { roles: ['Inválido'] },
             values: { roles: ['sales', 'owner'] },
         });
+    });
+});
+
+it('preserva errors da API antes do fallback por código', async () => {
+    const error = new ApiError(400, 'VALIDATION_ERROR', 'Revise.', { name: ['Nome inválido.'] });
+    expect(await failure(error, 'salvar', undefined, { VALIDATION_ERROR: 'code' })).toMatchObject({
+        fieldErrors: { name: ['Nome inválido.'] },
     });
 });

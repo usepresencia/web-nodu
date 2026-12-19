@@ -6,14 +6,9 @@
  */
 import { cn } from '@/lib/_utils/cn';
 import { ChevronRight } from 'lucide-react';
-import Link from 'next/link';
-import {
-    CONFIG_SECTION_ACTIVE_CLASS,
-    CONFIG_SECTION_CARD_CLASS,
-    CONFIG_SECTION_IDLE_CLASS,
-} from '../_utils/config-styles';
 import type { ConfigSection, ConfigTab } from '../_utils/config-tabs';
 import { sectionHref } from '../_utils/config-tabs';
+import { SectionLink } from './section-link';
 
 /** Um card por subparte, ligando à sua rota; o ativo leva `aria-current`. */
 export function ConfigSections({
@@ -31,14 +26,10 @@ export function ConfigSections({
                 const Icon = section.icon;
                 const isActive = section.key === active.key;
                 return (
-                    <Link
+                    <SectionLink
                         key={section.key}
                         href={sectionHref(tab, section)}
-                        aria-current={isActive ? 'page' : undefined}
-                        className={cn(
-                            CONFIG_SECTION_CARD_CLASS,
-                            isActive ? CONFIG_SECTION_ACTIVE_CLASS : CONFIG_SECTION_IDLE_CLASS,
-                        )}
+                        active={isActive}
                     >
                         <span
                             className={cn(
@@ -63,7 +54,7 @@ export function ConfigSections({
                             </span>
                         </span>
                         <ChevronRight aria-hidden="true" className="size-4 shrink-0" />
-                    </Link>
+                    </SectionLink>
                 );
             })}
         </nav>

@@ -23,7 +23,11 @@ vi.mock('@/actions/deadline-rules', () => ({
     archiveDeadlineRuleAction: serverAction(),
     unarchiveDeadlineRuleAction: serverAction(),
 }));
-vi.mock('@/actions/settings', () => ({ saveSettingAction: serverAction() }));
+vi.mock('@/actions/settings', () => ({
+    saveBrandAction: serverAction(),
+    saveChecklistAction: serverAction(),
+    saveBusinessHoursAction: serverAction(),
+}));
 
 const { BusinessHoursForm } = await import('./business-hours-form');
 const { DeadlineRuleForm } = await import('./deadline-rule-form');

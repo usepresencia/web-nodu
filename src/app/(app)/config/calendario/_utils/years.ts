@@ -15,7 +15,7 @@ const yearFormatter = new Intl.DateTimeFormat('en-CA', {
 });
 
 /** Ano do instante no horário de São Paulo. */
-export function saoPauloYear(now: Date): number {
+function saoPauloYear(now: Date): number {
     return Number(yearFormatter.format(now));
 }
 

@@ -6,14 +6,15 @@
  */
 'use client';
 
-import { saveSettingAction } from '@/actions/settings';
+import { FormField } from '../../_components/form-field';
+import { fieldAria } from '../../_utils/field-aria';
+
+import { saveBrandAction } from '@/actions/settings';
 import { Button } from '@/lib/_components/ui/button';
 import { Input } from '@/lib/_components/ui/input';
-import { Label } from '@/lib/_components/ui/label';
 import type { Settings } from '@/lib/api/schemas/settings';
-import { useFormAction } from '../_hooks/use-form-action';
-import { FieldError } from './field-error';
-import { SettingFormHeader } from './setting-form-header';
+import { SettingFormHeader } from '../../_components/setting-form-header';
+import { useFormAction } from '../../_hooks/use-form-action';
 
 /**
  * Marca com a agência e o contato, preenchidos com o valor efetivo e a versão lida; `workspaceId` é
@@ -30,46 +31,46 @@ export function BrandForm({
     version: number;
     isDefault: boolean;
 }) {
-    const { state, action, pending, errors, kept } = useFormAction(saveSettingAction);
-    const describedBy = (field: string) => (errors[field]?.[0] ? `${field}-error` : undefined);
+    const { state, action, pending, errors, kept } = useFormAction(saveBrandAction);
 
     return (
         <form action={action} className="flex max-w-xl flex-col gap-4">
-            <SettingFormHeader
-                settingKey="brand"
-                version={version}
-                workspaceId={workspaceId}
-                state={state}
-            />
-            <div className="flex flex-col gap-2">
-                <Label htmlFor="agency">Nome da agência</Label>
+            <SettingFormHeader version={version} workspaceId={workspaceId} state={state} />
+            <FormField
+                id="agency"
+                field="agency"
+                label="Nome da agência"
+                errors={errors}
+                className="flex flex-col gap-2"
+            >
                 <Input
                     id="agency"
                     name="agency"
                     defaultValue={kept.agency?.[0] ?? brand.agency}
                     required
-                    aria-invalid={!!errors.agency}
-                    aria-describedby={describedBy('agency')}
+                    {...fieldAria(errors, 'agency', 'agency', isDefault)}
                 />
                 {isDefault && (
-                    <p className="text-muted-foreground text-sm">
+                    <p id="agency-hint" className="text-muted-foreground text-sm">
                         O nome segue o da empresa no login central. Ao salvar, os valores ficam
                         fixos.
                     </p>
                 )}
-                <FieldError field="agency" errors={errors} />
-            </div>
-            <div className="flex flex-col gap-2">
-                <Label htmlFor="contact">Contato</Label>
+            </FormField>
+            <FormField
+                id="contact"
+                field="contact"
+                label="Contato"
+                errors={errors}
+                className="flex flex-col gap-2"
+            >
                 <Input
                     id="contact"
                     name="contact"
                     defaultValue={kept.contact?.[0] ?? brand.contact}
-                    aria-invalid={!!errors.contact}
-                    aria-describedby={describedBy('contact')}
+                    {...fieldAria(errors, 'contact', 'contact')}
                 />
-                <FieldError field="contact" errors={errors} />
-            </div>
+            </FormField>
             <Button type="submit" disabled={pending} className="self-start">
                 Salvar
             </Button>

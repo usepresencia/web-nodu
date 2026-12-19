@@ -8,8 +8,8 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-const saveSettingAction = vi.fn();
-vi.mock('@/actions/settings', () => ({ saveSettingAction }));
+const saveBrandAction = vi.fn();
+vi.mock('@/actions/settings', () => ({ saveBrandAction }));
 
 const { BrandForm } = await import('./brand-form');
 
@@ -29,7 +29,7 @@ describe('BrandForm', () => {
     });
 
     it('mostra a marca atual e envia a chave, a versão lida e a empresa', async () => {
-        saveSettingAction.mockResolvedValue({ ok: true, message: 'Alterações salvas.' });
+        saveBrandAction.mockResolvedValue({ ok: true, message: 'Alterações salvas.' });
         renderForm();
         expect((screen.getByLabelText('Nome da agência') as HTMLInputElement).value).toBe(
             'Clínica Aurora',
@@ -37,8 +37,8 @@ describe('BrandForm', () => {
         fireEvent.change(screen.getByLabelText('Contato'), { target: { value: 'novo@x.com' } });
         fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
         expect((await screen.findByRole('status')).textContent).toBe('Alterações salvas.');
-        const sent = saveSettingAction.mock.calls[0]![1] as FormData;
-        expect(sent.get('key')).toBe('brand');
+        const sent = saveBrandAction.mock.calls[0]![1] as FormData;
+        expect(sent.has('key')).toBe(false);
         expect(sent.get('version')).toBe('3');
         expect(sent.get('workspaceId')).toBe(WS);
         expect(sent.get('agency')).toBe('Clínica Aurora');
@@ -56,7 +56,7 @@ describe('BrandForm', () => {
     });
 
     it('erro de validação aparece junto do campo e mantém o digitado', async () => {
-        saveSettingAction.mockResolvedValue({
+        saveBrandAction.mockResolvedValue({
             ok: false,
             message: 'Revise as informações e tente novamente.',
             fieldErrors: { agency: ['O nome da agência precisa ter de 2 a 60 caracteres.'] },
@@ -73,7 +73,7 @@ describe('BrandForm', () => {
     });
 
     it('conflito mostra o aviso', async () => {
-        saveSettingAction.mockResolvedValue({ ok: false, message: CONFLICT });
+        saveBrandAction.mockResolvedValue({ ok: false, message: CONFLICT });
         renderForm();
         fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
         expect((await screen.findByRole('alert')).textContent).toBe(CONFLICT);

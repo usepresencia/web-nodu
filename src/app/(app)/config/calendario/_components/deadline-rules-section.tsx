@@ -4,13 +4,16 @@
  * @module deadline-rules-section
  * @author presencia.com.br
  */
+import { CONFIG_ROUTES } from '@/lib/_utils/navigation/config-routes';
+import { SectionTitle } from '../../_components/section-title';
+
 import { apiFetch } from '@/lib/api/client';
 import { deadlineEventsSchema, deadlineRulesSchema } from '@/lib/api/schemas/deadline-rules';
 import Link from 'next/link';
 import { DeadlineRuleForm } from './deadline-rule-form';
 import { DeadlineRulesList } from './deadline-rules-list';
 
-const RULES_HREF = '/config/calendario?secao=regras-de-prazo';
+const RULES_HREF = `${CONFIG_ROUTES.calendar}?secao=regras-de-prazo`;
 
 /** Regras em uso, ou as arquivadas com `archived`, e o catálogo de eventos. */
 export async function DeadlineRulesSection({
@@ -26,9 +29,9 @@ export async function DeadlineRulesSection({
     ]);
     return (
         <>
-            <h2 className="mb-6 text-xl font-semibold">
+            <SectionTitle className="mb-6 text-xl font-semibold">
                 {archived ? 'Regras de prazo arquivadas' : 'Regras de prazo'}
-            </h2>
+            </SectionTitle>
             <div className="flex max-w-2xl flex-col gap-6">
                 <Link
                     href={archived ? RULES_HREF : `${RULES_HREF}&arquivados=1`}

@@ -26,7 +26,11 @@ vi.mock('@/actions/deadline-rules', () => ({
     archiveDeadlineRuleAction: vi.fn(),
     unarchiveDeadlineRuleAction: vi.fn(),
 }));
-vi.mock('@/actions/settings', () => ({ saveSettingAction: vi.fn() }));
+vi.mock('@/actions/settings', () => ({
+    saveBrandAction: vi.fn(),
+    saveChecklistAction: vi.fn(),
+    saveBusinessHoursAction: vi.fn(),
+}));
 vi.mock('@/actions/versions', () => ({ restoreVersionAction: vi.fn() }));
 
 const { default: CalendarPage } = await import('./page');

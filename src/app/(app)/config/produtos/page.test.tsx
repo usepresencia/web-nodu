@@ -5,6 +5,8 @@
  * @author presencia.com.br
  * @vitest-environment jsdom
  */
+import { resolveServerTree } from '@/lib/test/resolve-server-tree';
+
 import { makeMe } from '@/lib/test/make-me';
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -13,9 +15,13 @@ const requireRoles = vi.fn();
 const apiFetch = vi.fn();
 vi.mock('@/lib/auth/require-roles', () => ({ requireRoles }));
 vi.mock('@/lib/api/client', () => ({ apiFetch }));
-vi.mock('@/actions/products', () => ({ saveProductAction: vi.fn() }));
+vi.mock('@/actions/products', () => ({ saveProductAction: vi.fn(), createProductAction: vi.fn() }));
 vi.mock('@/actions/versions', () => ({ restoreVersionAction: vi.fn() }));
 
+vi.mock('@/actions/product-methods', () => ({
+    createProductMethodAction: vi.fn(),
+    updateProductMethodAction: vi.fn(),
+}));
 const { default: ProductsPage } = await import('./page');
 
 const product = (code: string, name: string, method: string, priceCents: number | null) => ({
@@ -56,7 +62,15 @@ describe('Aba Produtos', () => {
     beforeEach(() => {
         requireRoles.mockResolvedValue(makeMe(['owner']));
         apiFetch.mockImplementation(async (path: string) =>
-            path === '/products' ? catalog : history,
+            path === '/products'
+                ? catalog
+                : path === '/product-methods'
+                  ? {
+                        methods: [
+                            { id: 'a', code: 'pulso', name: 'Método da empresa', active: true },
+                        ],
+                    }
+                  : history,
         );
     });
     afterEach(() => {
@@ -64,26 +78,34 @@ describe('Aba Produtos', () => {
         vi.clearAllMocks();
     });
 
-    it('exige o proprietário e mostra só os produtos do PULSO por padrão', async () => {
-        render(await ProductsPage(props()));
+    it('exige o proprietário e mostra todos os produtos do catálogo por padrão', async () => {
+        render(await resolveServerTree(await ProductsPage(props())));
         expect(requireRoles).toHaveBeenCalledWith('owner');
         expect(screen.getByRole('heading', { name: 'Visão' })).toBeTruthy();
-        expect(screen.queryByRole('heading', { name: 'Sprint' })).toBeNull();
-        expect((screen.getByLabelText('Preço (R$)') as HTMLInputElement).value).toBe('997,00');
+        expect(screen.getByRole('heading', { name: 'Sprint' })).toBeTruthy();
+        expect((screen.getAllByLabelText('Preço (R$)')[0] as HTMLInputElement).value).toBe(
+            '997,00',
+        );
     });
 
     it.each([
         ['prova', 'Sprint'],
         ['avulsos', 'Landing'],
-    ])('?secao=%s mostra só os produtos do método', async (secao, name) => {
-        render(await ProductsPage(props({ secao })));
+    ])('?secao=%s legada mostra o catálogo completo', async secao => {
+        render(await resolveServerTree(await ProductsPage(props({ secao }))));
         expect(screen.getAllByRole('heading', { level: 3 }).map(h => h.textContent)).toEqual([
-            name,
+            'Visão',
+            'Sprint',
+            'Landing',
         ]);
     });
 
     it('em ?secao=versoes escolhe o produto e mostra o histórico formatado', async () => {
-        render(await ProductsPage(props({ secao: 'versoes', item: 'product:prova_sprint' })));
+        render(
+            await resolveServerTree(
+                await ProductsPage(props({ secao: 'versoes', item: 'product:prova_sprint' })),
+            ),
+        );
         expect(apiFetch).toHaveBeenCalledWith(
             '/config-versions/product:prova_sprint',
             expect.anything(),
@@ -95,7 +117,43 @@ describe('Aba Produtos', () => {
     });
 
     it('em ?secao=versoes sem item (ou com item desconhecido) usa o primeiro produto', async () => {
-        render(await ProductsPage(props({ secao: 'versoes', item: 'product:nada' })));
+        render(
+            await resolveServerTree(
+                await ProductsPage(props({ secao: 'versoes', item: 'product:nada' })),
+            ),
+        );
         expect(apiFetch).toHaveBeenCalledWith('/config-versions/product:visao', expect.anything());
+    });
+    it('catálogo vazio orienta cadastrar métodos e não faz histórico indefinido', async () => {
+        apiFetch.mockImplementation(async (path: string) =>
+            path === '/products' ? { products: [] } : { methods: [] },
+        );
+        render(await resolveServerTree(await ProductsPage(props())));
+        expect(screen.getByText('Nenhum produto cadastrado.')).toBeTruthy();
+        expect(screen.getByRole('link', { name: 'Gerenciar métodos' }).getAttribute('href')).toBe(
+            '/config/produtos?secao=metodos',
+        );
+        cleanup();
+        render(await resolveServerTree(await ProductsPage(props({ secao: 'versoes' }))));
+        expect(screen.getByText('Nenhum produto cadastrado.')).toBeTruthy();
+        expect(
+            apiFetch.mock.calls.some(([path]) => String(path).includes('/config-versions/')),
+        ).toBe(false);
+    });
+    it('métodos inclui inativos e mantém o código em texto na edição', async () => {
+        apiFetch.mockImplementation(async (path: string) =>
+            path === '/products'
+                ? { products: [] }
+                : {
+                      methods: [
+                          { id: 'a', code: 'especial', name: 'Método especial', active: false },
+                      ],
+                  },
+        );
+        render(await resolveServerTree(await ProductsPage(props({ secao: 'metodos' }))));
+        expect(screen.getByText('Código: especial')).toBeTruthy();
+        expect((screen.getByRole('checkbox', { name: 'Em uso' }) as HTMLInputElement).checked).toBe(
+            false,
+        );
     });
 });

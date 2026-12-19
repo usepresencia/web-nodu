@@ -4,11 +4,12 @@
  * @module config-tabs
  * @author presencia.com.br
  */
+import { CONFIG_ROUTES } from '@/lib/_utils/navigation/config-routes';
+
 import type { Me, Role } from '@/lib/api/schemas/me';
 import { hasAnyRole } from '@/lib/auth/has-any-role';
 import {
     Archive,
-    BadgeCheck,
     Building2,
     CalendarDays,
     CalendarOff,
@@ -21,7 +22,6 @@ import {
     PackageOpen,
     Pencil,
     Repeat,
-    Rocket,
     ScrollText,
     Timer,
     UserRound,
@@ -67,7 +67,7 @@ export const CONFIG_TABS: readonly ConfigTab[] = [
     {
         key: 'usuarios',
         label: 'Usuários',
-        href: '/config/usuarios',
+        href: CONFIG_ROUTES.users,
         icon: Users,
         roles: OWNER,
         sections: [
@@ -82,33 +82,27 @@ export const CONFIG_TABS: readonly ConfigTab[] = [
                 label: 'Arquivadas',
                 description: 'Pessoas arquivadas e restauração.',
                 icon: Archive,
-                href: '/config/usuarios/arquivadas',
+                href: CONFIG_ROUTES.archivedUsers,
             },
         ],
     },
     {
         key: 'produtos',
         label: 'Produtos',
-        href: '/config/produtos',
+        href: CONFIG_ROUTES.products,
         icon: Package,
         roles: OWNER,
         sections: [
             {
-                key: 'pulso',
-                label: 'PULSO',
-                description: 'Produtos do método PULSO.',
-                icon: Rocket,
+                key: 'catalogo',
+                label: 'Catálogo',
+                description: 'Produtos da empresa.',
+                icon: Package,
             },
             {
-                key: 'prova',
-                label: 'PROVA',
-                description: 'Produtos do método PROVA.',
-                icon: BadgeCheck,
-            },
-            {
-                key: 'avulsos',
-                label: 'Avulsos',
-                description: 'Produtos vendidos fora dos métodos.',
+                key: 'metodos',
+                label: 'Métodos',
+                description: 'Métodos da empresa.',
                 icon: PackageOpen,
             },
             versions('preços e uso dos produtos'),
@@ -117,7 +111,7 @@ export const CONFIG_TABS: readonly ConfigTab[] = [
     {
         key: 'empresa',
         label: 'Empresa',
-        href: '/config/empresa',
+        href: CONFIG_ROUTES.company,
         icon: Building2,
         roles: OWNER,
         sections: [
@@ -133,7 +127,7 @@ export const CONFIG_TABS: readonly ConfigTab[] = [
     {
         key: 'checklist',
         label: 'Checklist',
-        href: '/config/checklist',
+        href: CONFIG_ROUTES.checklist,
         icon: ClipboardCheck,
         roles: OWNER,
         sections: [
@@ -149,7 +143,7 @@ export const CONFIG_TABS: readonly ConfigTab[] = [
     {
         key: 'calendario',
         label: 'Calendário',
-        href: '/config/calendario',
+        href: CONFIG_ROUTES.calendar,
         icon: CalendarDays,
         roles: OWNER,
         sections: [
@@ -177,7 +171,7 @@ export const CONFIG_TABS: readonly ConfigTab[] = [
     {
         key: 'registro',
         label: 'Registro',
-        href: '/config/registro',
+        href: CONFIG_ROUTES.registry,
         icon: ScrollText,
         roles: ['owner', 'strategy'],
         sections: [
@@ -186,14 +180,14 @@ export const CONFIG_TABS: readonly ConfigTab[] = [
                 label: 'Acessos',
                 description: 'Quem entrou na NODU e de onde.',
                 icon: LogIn,
-                href: '/config/registro?aba=acessos',
+                href: `${CONFIG_ROUTES.registry}?aba=acessos`,
             },
             {
                 key: 'alteracoes',
                 label: 'Alterações',
                 description: 'Quem mudou o quê, e quando.',
                 icon: Repeat,
-                href: '/config/registro?aba=alteracoes',
+                href: `${CONFIG_ROUTES.registry}?aba=alteracoes`,
                 roles: OWNER,
             },
         ],

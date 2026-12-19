@@ -4,6 +4,8 @@
  * @module page
  * @author presencia.com.br
  */
+import { SectionTitle } from '../_components/section-title';
+
 import { apiFetch } from '@/lib/api/client';
 import { accessesSchema, changesSchema } from '@/lib/api/schemas/audit';
 import { requireRoles } from '@/lib/auth/require-roles';
@@ -31,7 +33,7 @@ export default async function RegistryPage({
     return (
         <ConfigPage me={me} tab="registro" section={section.key}>
             <div className="flex max-w-2xl flex-col gap-6">
-                <h2 className="text-xl font-semibold">Registro do sistema</h2>
+                <SectionTitle className="text-xl font-semibold">Registro do sistema</SectionTitle>
                 {showChanges ? (
                     <ChangesList changes={await apiFetch('/audit/changes', changesSchema)} />
                 ) : (

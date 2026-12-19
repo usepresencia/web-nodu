@@ -64,7 +64,7 @@ describe('createDeadlineRuleAction', () => {
 
     it('unidade que o evento não aceita mostra o erro junto do campo de unidade', async () => {
         apiSend.mockRejectedValue(
-            new ApiError(422, 'SETTING_INVALID', 'Este evento não aceita a unidade escolhida.'),
+            new ApiError(422, 'VALUE_INVALID', 'Este evento não aceita a unidade escolhida.'),
         );
         expect(
             await createDeadlineRuleAction(

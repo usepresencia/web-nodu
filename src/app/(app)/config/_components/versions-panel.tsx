@@ -4,6 +4,8 @@
  * @module versions-panel
  * @author presencia.com.br
  */
+import { EmptyState } from '@/lib/_components/empty-state';
+
 import { Badge } from '@/lib/_components/ui/badge';
 
 import type { VersionItem } from '@/lib/api/schemas/versions';
@@ -29,6 +31,13 @@ export function VersionsPanel({
     workspaceId: string;
     formatValue: (value: unknown) => string;
 }) {
+    if (versions.length === 0)
+        return (
+            <EmptyState
+                title="Nenhuma versão registrada."
+                description="As alterações desta configuração aparecerão aqui."
+            />
+        );
     const current = Math.max(...versions.map(item => item.version));
 
     return (

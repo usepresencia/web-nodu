@@ -12,36 +12,17 @@ import type { VersionItem } from '@/lib/api/schemas/versions';
 import { renderToString } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 
-vi.mock('@/actions/settings', () => ({ saveSettingAction: serverAction() }));
+vi.mock('@/actions/settings', () => ({
+    saveBrandAction: serverAction(),
+    saveChecklistAction: serverAction(),
+    saveBusinessHoursAction: serverAction(),
+}));
 vi.mock('@/actions/versions', () => ({ restoreVersionAction: serverAction() }));
 
-const { BrandForm } = await import('./brand-form');
-const { ChecklistForm } = await import('./checklist-form');
 const { VersionsPanel } = await import('./versions-panel');
 
 const WS = TEST_COMPANY_ID;
 describe('envio progressivo (HTML do servidor)', () => {
-    it('marca: o formulário faz POST para a Server Action e leva a empresa', () => {
-        const html = renderToString(
-            <BrandForm
-                workspaceId={WS}
-                brand={{ agency: 'A', contact: '' }}
-                version={1}
-                isDefault={false}
-            />,
-        );
-        expectNativePost(formTags(html));
-        expect(html).toContain(`<input type="hidden" name="workspaceId" value="${WS}"/>`);
-    });
-
-    it('checklist: o formulário faz POST para a Server Action e leva a empresa', () => {
-        const html = renderToString(
-            <ChecklistForm workspaceId={WS} items={[{ id: 'ssl', name: 'SSL' }]} version={1} />,
-        );
-        expectNativePost(formTags(html));
-        expect(html).toContain(`<input type="hidden" name="workspaceId" value="${WS}"/>`);
-    });
-
     it('versões: cada Restaurar é um formulário que faz POST, aberto por <details> sem JS', () => {
         const versions: VersionItem[] = [
             {

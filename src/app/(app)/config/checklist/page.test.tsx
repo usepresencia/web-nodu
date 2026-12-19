@@ -5,6 +5,8 @@
  * @author presencia.com.br
  * @vitest-environment jsdom
  */
+import { resolveServerTree } from '@/lib/test/resolve-server-tree';
+
 import { makeMe } from '@/lib/test/make-me';
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -13,7 +15,11 @@ const requireRoles = vi.fn();
 const apiFetch = vi.fn();
 vi.mock('@/lib/auth/require-roles', () => ({ requireRoles }));
 vi.mock('@/lib/api/client', () => ({ apiFetch }));
-vi.mock('@/actions/settings', () => ({ saveSettingAction: vi.fn() }));
+vi.mock('@/actions/settings', () => ({
+    saveBrandAction: vi.fn(),
+    saveChecklistAction: vi.fn(),
+    saveBusinessHoursAction: vi.fn(),
+}));
 vi.mock('@/actions/versions', () => ({ restoreVersionAction: vi.fn() }));
 
 const { default: ChecklistPage } = await import('./page');
@@ -57,7 +63,7 @@ describe('Aba Checklist', () => {
     });
 
     it('exige o proprietário e mostra os itens em código | nome', async () => {
-        render(await ChecklistPage(props()));
+        render(await resolveServerTree(await ChecklistPage(props())));
         expect(requireRoles).toHaveBeenCalledWith('owner');
         expect((screen.getByLabelText('Itens do checklist') as HTMLTextAreaElement).value).toBe(
             'dominio | Domínio apontado\nssl | SSL ativo',
@@ -65,7 +71,7 @@ describe('Aba Checklist', () => {
     });
 
     it('em ?secao=versoes mostra o histórico do checklist', async () => {
-        render(await ChecklistPage(props('versoes')));
+        render(await resolveServerTree(await ChecklistPage(props('versoes'))));
         expect(apiFetch).toHaveBeenCalledWith(
             '/config-versions/config:publication_checklist',
             expect.anything(),

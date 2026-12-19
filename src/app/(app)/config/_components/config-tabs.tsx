@@ -4,29 +4,34 @@
  * @module config-tabs
  * @author presencia.com.br
  */
-import { cn } from '@/lib/_utils/cn';
+import { cva } from 'class-variance-authority';
 import Link from 'next/link';
-import {
-    CONFIG_TAB_ACTIVE_CLASS,
-    CONFIG_TAB_CLASS,
-    CONFIG_TAB_IDLE_CLASS,
-    CONFIG_TAB_LIST_CLASS,
-} from '../_utils/config-styles';
 import type { ConfigTab, TabKey } from '../_utils/config-tabs';
+const configTabVariants = cva(
+    'focus-ring flex min-h-10 shrink-0 items-center justify-center gap-2 rounded-full px-3 py-2 text-xs font-medium whitespace-nowrap transition-colors sm:px-5 sm:text-sm',
+    {
+        variants: {
+            active: {
+                true: 'bg-primary text-primary-foreground',
+                false: 'text-muted-foreground hover:text-foreground',
+            },
+        },
+    },
+);
 
 /** Uma pílula por aba, com a ativa marcada por `aria-current`. */
 export function ConfigTabs({ tabs, active }: { tabs: readonly ConfigTab[]; active: TabKey }) {
     return (
-        <nav aria-label="Abas de configurações" className={CONFIG_TAB_LIST_CLASS}>
+        <nav
+            aria-label="Abas de configurações"
+            className="bg-card relative inline-flex max-w-full items-center gap-1 overflow-x-auto rounded-full border p-1.5"
+        >
             {tabs.map(({ key, href, label, icon: Icon }) => (
                 <Link
                     key={key}
                     href={href}
                     aria-current={key === active ? 'page' : undefined}
-                    className={cn(
-                        CONFIG_TAB_CLASS,
-                        key === active ? CONFIG_TAB_ACTIVE_CLASS : CONFIG_TAB_IDLE_CLASS,
-                    )}
+                    className={configTabVariants({ active: key === active })}
                 >
                     <Icon aria-hidden="true" className="size-4 shrink-0" />
                     {label}
