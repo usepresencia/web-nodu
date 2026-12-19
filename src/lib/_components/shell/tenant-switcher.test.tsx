@@ -5,6 +5,8 @@
  * @author presencia.com.br
  * @vitest-environment jsdom
  */
+import { TEST_COMPANY_ID } from '@/lib/test/ids';
+
 import { SidebarBody } from '@/lib/_components/ui/sidebar';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { MotionGlobalConfig } from 'framer-motion';
@@ -23,7 +25,7 @@ vi.mock('next/link', () => ({
 }));
 MotionGlobalConfig.skipAnimations = true;
 
-const A = { id: '0b8f9a3e-5c1d-4e2f-9a6b-7c8d9e0f1a2b', name: 'Agência Alfa' };
+const A = { id: TEST_COMPANY_ID, name: 'Agência Alfa' };
 const B = { id: '7d2e4c1a-9b3f-4a5d-8c6e-1f0a2b3c4d5e', name: 'Agência Beta' };
 
 describe('TenantSwitcher', () => {
@@ -80,7 +82,7 @@ describe('TenantSwitcher', () => {
 
     it('com a barra recolhida, clicar não deixa aria-expanded verdadeiro nem lista', () => {
         render(
-            <SidebarBody mobileTitle="x">
+            <SidebarBody mobileBrand={<span>Marca</span>} mobileTitle="x">
                 <TenantSwitcher current={A} workspaces={[A, B]} />
             </SidebarBody>,
         );
@@ -94,7 +96,7 @@ describe('TenantSwitcher', () => {
         vi.useFakeTimers();
         try {
             render(
-                <SidebarBody mobileTitle="x">
+                <SidebarBody mobileBrand={<span>Marca</span>} mobileTitle="x">
                     <TenantSwitcher current={A} workspaces={[A, B]} />
                 </SidebarBody>,
             );

@@ -22,7 +22,7 @@ function LogoutButton() {
             disabled={pending}
             aria-label={pending ? 'Saindo...' : 'Sair'}
             title="Sair"
-            className="hover:bg-sidebar-muted focus-visible:ring-ring rounded-md p-2 focus-visible:ring-2 focus-visible:outline-none disabled:opacity-50"
+            className="hover:bg-sidebar-muted focus-ring rounded-md p-2 disabled:opacity-50"
         >
             <LogOut aria-hidden="true" className="size-4" strokeWidth={2} />
         </button>

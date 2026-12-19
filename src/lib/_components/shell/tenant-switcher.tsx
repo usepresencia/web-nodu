@@ -8,23 +8,19 @@
 
 import { useSidebar } from '@/lib/_components/ui/sidebar';
 import { useDropdown } from '@/lib/_hooks/use-dropdown';
+import { cn } from '@/lib/_utils/cn';
 import type { Me } from '@/lib/api/schemas/me';
 import { HOME_PATH, tenantLoginPath } from '@/lib/auth/paths';
 import { ChevronDown } from 'lucide-react';
 import { useState, type MouseEvent } from 'react';
-import { DropdownPanel, dropdownItemClass } from './dropdown-panel';
+import { DropdownPanel, dropdownItemVariants } from './dropdown-panel';
 
 type Company = Me['workspace'];
 
 /** Empresa atual e as empresas da pessoa. */
 type TenantSwitcherProps = { current: Company; workspaces: readonly Company[] };
 
-/**
- * Nome da empresa atual; com mais de uma empresa, abre por cima da barra a lista das outras, como no
- * Kontal. Os itens são
- * `<a>` simples: a rota de login redireciona para fora da origem, e o `Link` pediria o `/authorize`
- * duas vezes.
- */
+/** Nome da empresa atual e seleção das demais empresas. */
 export function TenantSwitcher({ current, workspaces }: TenantSwitcherProps) {
     const { open } = useSidebar();
     const { expanded, listId, button, container, toggle, closeOnEscape } = useDropdown(open);
@@ -49,7 +45,7 @@ export function TenantSwitcher({ current, workspaces }: TenantSwitcherProps) {
                 aria-expanded={expanded}
                 aria-controls={listId}
                 onClick={toggle}
-                className="hover:text-sidebar-foreground focus-visible:ring-ring flex items-center gap-0.5 rounded-sm text-left text-xs focus-visible:ring-2 focus-visible:outline-none disabled:opacity-50"
+                className="hover:text-sidebar-foreground focus-ring flex items-center gap-0.5 rounded-sm text-left text-xs disabled:opacity-50"
             >
                 <span className="truncate">{current.name}</span>
                 <ChevronDown aria-hidden="true" className="size-3 shrink-0" strokeWidth={2} />
@@ -61,7 +57,7 @@ export function TenantSwitcher({ current, workspaces }: TenantSwitcherProps) {
                             <a
                                 href={tenantLoginPath(company.id, HOME_PATH)}
                                 onClick={choose}
-                                className={`${dropdownItemClass} text-xs`}
+                                className={cn(dropdownItemVariants(), 'text-xs')}
                             >
                                 {company.name}
                             </a>

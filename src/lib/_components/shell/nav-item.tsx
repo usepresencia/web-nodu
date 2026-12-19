@@ -13,10 +13,11 @@ import { cva } from 'class-variance-authority';
 import Link from 'next/link';
 
 /** Classes do item: padrão, hover, foco visível e ativo (pílula bege com peso maior). */
-const navItemVariants = cva(
-    'focus-visible:ring-ring flex h-9 items-center gap-3 rounded-lg p-2 text-sm transition-colors focus-visible:ring-2 focus-visible:outline-none',
+export const navItemVariants = cva(
+    'focus-ring flex h-9 items-center gap-3 rounded-lg p-2 text-sm transition-colors',
     {
         variants: {
+            collapsed: { true: 'w-10', false: '' },
             active: {
                 true: 'bg-sidebar-primary text-sidebar-primary-foreground font-semibold',
                 false: 'text-sidebar-foreground hover:bg-sidebar-muted',
@@ -35,7 +36,7 @@ export function NavItem({ item, active }: { item: Item; active: boolean }) {
             href={item.href}
             aria-current={active ? 'page' : undefined}
             title={open ? undefined : item.title}
-            className={cn(navItemVariants({ active }), !open && 'w-10')}
+            className={cn(navItemVariants({ active, collapsed: !open }))}
         >
             <Icon aria-hidden="true" className="size-5 shrink-0" strokeWidth={2} />
             <span className={cn('truncate', !open && 'sr-only')}>{item.title}</span>

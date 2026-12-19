@@ -5,22 +5,14 @@
  * @author presencia.com.br
  */
 import { cn } from '@/lib/_utils/cn';
+import { cva } from 'class-variance-authority';
 import type { ReactNode } from 'react';
 
-/**
- * Classe dos itens do painel, como os do dropdown do Kontal: linha inteira clicável, com cantos e
- * destaque ao passar o mouse e no foco.
- */
-export const dropdownItemClass =
-    'hover:bg-muted focus-visible:bg-muted block w-full truncate rounded-sm px-2 py-1.5 text-left transition-colors focus-visible:outline-none';
-
-/**
- * Card que abre por cima do conteúdo, logo abaixo do botão, sem empurrar a barra, no desenho do
- * dropdown do Kontal: superfície clara, cantos e, sem borda, a sombra de sobreposição, que destaca
- * o card mesmo sobre a barra escura. O elemento pai
- * precisa ser `relative`. Com `fullWidth`, acompanha a largura do botão; sem ele, tem largura
- * mínima e cresce com o nome mais longo.
- */
+/** Classes dos itens do painel flutuante. */
+export const dropdownItemVariants = cva(
+    'hover:bg-muted focus-visible:bg-muted block w-full truncate rounded-sm px-2 py-1.5 text-left transition-colors focus-visible:outline-none',
+);
+/** Lista flutuante abaixo do botão, com largura total ou mínima. */
 export function DropdownPanel({
     id,
     fullWidth = false,

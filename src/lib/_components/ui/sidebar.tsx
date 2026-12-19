@@ -6,10 +6,9 @@
  */
 'use client';
 
-import { cn } from '@/lib/_utils/cn';
+import { useFocusTrap } from '@/lib/_hooks/use-focus-trap';
 import { AnimatePresence, motion, MotionConfig } from 'framer-motion';
 import { Menu, X } from 'lucide-react';
-import Image from 'next/image';
 import { usePathname } from 'next/navigation';
 import {
     createContext,
@@ -85,26 +84,8 @@ function DesktopSidebar({ children }: { children: ReactNode }) {
     );
 }
 
-const FOCUSABLE = 'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])';
-
-/** Mantém o Tab dentro do contêiner, indo do último ao primeiro elemento e vice-versa. */
-function trapFocus(event: KeyboardEvent, container: HTMLElement | null) {
-    const items = container ? [...container.querySelectorAll<HTMLElement>(FOCUSABLE)] : [];
-    if (items.length === 0) return;
-    const first = items[0];
-    const last = items[items.length - 1];
-    const current = document.activeElement;
-    if (event.shiftKey && (current === first || !container?.contains(current))) {
-        event.preventDefault();
-        last.focus();
-    } else if (!event.shiftKey && (current === last || !container?.contains(current))) {
-        event.preventDefault();
-        first.focus();
-    }
-}
-
 /** Barra do celular com o botão de menu e a gaveta, que fecha ao navegar ou com Escape. */
-function MobileSidebar({ children, mobileTitle }: { children: ReactNode; mobileTitle: string }) {
+function MobileSidebar({ children, mobileTitle, mobileBrand }: SidebarBodyProps) {
     const pathname = usePathname();
     const [openedAt, setOpenedAt] = useState<string | null>(null);
     const open = openedAt === pathname;
@@ -113,14 +94,12 @@ function MobileSidebar({ children, mobileTitle }: { children: ReactNode; mobileT
     const closeButton = useRef<HTMLButtonElement>(null);
     const drawerId = useId();
 
+    useFocusTrap(drawer, open);
+
     useEffect(() => {
         if (!open) return;
         closeButton.current?.focus();
         const onKeyDown = (event: KeyboardEvent) => {
-            if (event.key === 'Tab') {
-                trapFocus(event, drawer.current);
-                return;
-            }
             if (event.key !== 'Escape') return;
             setOpenedAt(null);
             button.current?.focus();
@@ -139,11 +118,11 @@ function MobileSidebar({ children, mobileTitle }: { children: ReactNode; mobileT
                     aria-expanded={open}
                     aria-controls={drawerId}
                     onClick={() => setOpenedAt(pathname)}
-                    className="hover:bg-sidebar-muted focus-visible:ring-ring rounded-md p-2 focus-visible:ring-2 focus-visible:outline-none"
+                    className="hover:bg-sidebar-muted focus-ring rounded-md p-2"
                 >
                     <Menu aria-hidden="true" className="size-5" strokeWidth={2} />
                 </button>
-                <Image src="/brand/nodu-simbolo.svg" alt="" width={34} height={28} />
+                {mobileBrand}
                 <span className="truncate text-base font-semibold">{mobileTitle}</span>
             </div>
             <AnimatePresence>
@@ -183,10 +162,7 @@ function MobileSidebar({ children, mobileTitle }: { children: ReactNode; mobileT
                                     setOpenedAt(null);
                                     button.current?.focus();
                                 }}
-                                className={cn(
-                                    'hover:bg-sidebar-muted focus-visible:ring-ring absolute top-4 right-4 rounded-md p-1',
-                                    'focus-visible:ring-2 focus-visible:outline-none',
-                                )}
+                                className="hover:bg-sidebar-muted focus-ring absolute top-4 right-4 rounded-md p-1"
                             >
                                 <X aria-hidden="true" className="size-5" strokeWidth={2} />
                             </button>
@@ -201,18 +177,16 @@ function MobileSidebar({ children, mobileTitle }: { children: ReactNode; mobileT
     );
 }
 
+/** Conteúdo, título e marca da navegação móvel. */
+type SidebarBodyProps = { children: ReactNode; mobileTitle: string; mobileBrand: ReactNode };
 /** Mesmo conteúdo na barra do computador e na gaveta do celular; sem animação para quem pede movimento reduzido. */
-export function SidebarBody({
-    children,
-    mobileTitle,
-}: {
-    children: ReactNode;
-    mobileTitle: string;
-}) {
+export function SidebarBody({ children, mobileTitle, mobileBrand }: SidebarBodyProps) {
     return (
         <MotionConfig reducedMotion="user">
             <DesktopSidebar>{children}</DesktopSidebar>
-            <MobileSidebar mobileTitle={mobileTitle}>{children}</MobileSidebar>
+            <MobileSidebar mobileTitle={mobileTitle} mobileBrand={mobileBrand}>
+                {children}
+            </MobileSidebar>
         </MotionConfig>
     );
 }

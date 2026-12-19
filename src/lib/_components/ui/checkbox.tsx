@@ -10,7 +10,7 @@ import type { ComponentProps } from 'react';
 
 /** Classes da caixa de seleção. */
 const checkboxVariants = cva(
-    'border-input bg-background accent-primary focus-visible:ring-ring size-4 shrink-0 rounded-sm border focus-visible:ring-2 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50',
+    'border-input bg-background accent-primary focus-ring size-4 shrink-0 rounded-sm border disabled:cursor-not-allowed disabled:opacity-50',
 );
 
 /** Caixa de seleção `<input type="checkbox">` com o estilo do design system. */

@@ -5,6 +5,7 @@
  * @author presencia.com.br
  */
 import type { Me } from '@/lib/api/schemas/me';
+import { hasAnyRole } from '@/lib/auth/has-any-role';
 import {
     MAIN_SECTION,
     PANELS,
@@ -30,9 +31,7 @@ export function visibleSections(me: Me, panel: PanelKey | null): NavSection[] {
     return sections
         .map(section => ({
             title: section.title,
-            items: section.items.filter(
-                item => !item.roles || item.roles.some(role => me.roles.includes(role)),
-            ),
+            items: section.items.filter(item => hasAnyRole(me, item.roles)),
         }))
         .filter(section => section.items.length > 0);
 }

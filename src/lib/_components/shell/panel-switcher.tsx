@@ -12,7 +12,8 @@ import { cn } from '@/lib/_utils/cn';
 import { panelByKey, type PanelKey } from '@/lib/_utils/navigation/panels';
 import { ChevronDown } from 'lucide-react';
 import Link from 'next/link';
-import { DropdownPanel, dropdownItemClass } from './dropdown-panel';
+import { DropdownPanel, dropdownItemVariants } from './dropdown-panel';
+import { navItemVariants } from './nav-item';
 
 /** Painéis liberados e o atual. */
 type PanelSwitcherProps = { panels: readonly PanelKey[]; current: PanelKey | null };
@@ -37,10 +38,7 @@ export function PanelSwitcher({ panels, current }: PanelSwitcherProps) {
                 aria-controls={listId}
                 title={open ? undefined : title}
                 onClick={toggle}
-                className={cn(
-                    'hover:bg-sidebar-muted focus-visible:ring-ring flex h-9 items-center gap-3 rounded-lg p-2 text-sm transition-colors focus-visible:ring-2 focus-visible:outline-none',
-                    !open && 'w-10',
-                )}
+                className={navItemVariants({ collapsed: !open })}
             >
                 <Icon aria-hidden="true" className="size-5 shrink-0" strokeWidth={2} />
                 <span className={cn('flex-1 truncate text-left', !open && 'sr-only')}>{title}</span>
@@ -60,7 +58,7 @@ export function PanelSwitcher({ panels, current }: PanelSwitcherProps) {
                                         href={href}
                                         onClick={close}
                                         className={cn(
-                                            dropdownItemClass,
+                                            dropdownItemVariants(),
                                             'flex items-center gap-3 text-sm',
                                         )}
                                     >

@@ -4,6 +4,7 @@
  * @module tenant-cookie
  * @author presencia.com.br
  */
+import { ONE_YEAR_SECONDS } from '@/lib/_utils/cookie';
 import { z } from 'zod';
 
 /** Cookie com a última empresa usada. */
@@ -13,7 +14,7 @@ export const TENANT_COOKIE = 'nodu-tenant';
 export const tenantCookieOptions = () =>
     ({
         path: '/',
-        maxAge: 31536000,
+        maxAge: ONE_YEAR_SECONDS,
         sameSite: 'lax',
         httpOnly: true,
         secure: process.env.NODE_ENV === 'production',

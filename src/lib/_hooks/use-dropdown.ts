@@ -55,7 +55,6 @@ export function useDropdown(active = true) {
     const toggle = () => setExpanded(value => active && !value);
     const closeOnEscape = (event: KeyboardEvent) => {
         if (event.key !== 'Escape' || !expanded) return;
-        // O Escape é do menu: não chega ao handler da gaveta do celular, que fecharia a gaveta toda.
         event.stopPropagation();
         setExpanded(false);
         button.current?.focus();

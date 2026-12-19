@@ -7,9 +7,6 @@
 import { panelOwnsPath } from './active-item';
 import { PANELS, type PanelKey } from './panels';
 
-/** Cookie com o último painel usado. */
-export const PANEL_COOKIE = 'nodu-panel';
-
 /** O único painel liberado dono da rota; `null` se nenhum ou mais de um. */
 export function owningPanel(pathname: string, allowed: readonly PanelKey[]): PanelKey | null {
     const owners = PANELS.filter(

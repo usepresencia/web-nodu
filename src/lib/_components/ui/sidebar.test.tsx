@@ -43,7 +43,7 @@ function Menu() {
 
 const renderBody = () =>
     render(
-        <SidebarBody mobileTitle="Comercial">
+        <SidebarBody mobileTitle="Comercial" mobileBrand={<span>Marca</span>}>
             <a href="/inicio">Início</a>
             <a href="/comercial">Painel</a>
         </SidebarBody>,
@@ -73,7 +73,7 @@ describe('SidebarBody', () => {
         fireEvent.click(screen.getByRole('button', { name: 'Abrir menu' }));
         pathname = '/comercial';
         rerender(
-            <SidebarBody mobileTitle="Comercial">
+            <SidebarBody mobileTitle="Comercial" mobileBrand={<span>Marca</span>}>
                 <a href="/inicio">Início</a>
             </SidebarBody>,
         );
@@ -91,7 +91,7 @@ describe('SidebarBody', () => {
 
     it('Escape dentro de um menu aberto fecha só o menu, não a gaveta', async () => {
         render(
-            <SidebarBody mobileTitle="Comercial">
+            <SidebarBody mobileTitle="Comercial" mobileBrand={<span>Marca</span>}>
                 <Menu />
             </SidebarBody>,
         );

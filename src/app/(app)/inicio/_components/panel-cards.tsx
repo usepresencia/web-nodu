@@ -16,10 +16,7 @@ export function PanelCards({ panels }: { panels: readonly PanelKey[] }) {
                 const { title, href, description, icon: Icon } = panelByKey(key);
                 return (
                     <li key={key}>
-                        <Link
-                            href={href}
-                            className="focus-visible:ring-ring block h-full rounded-lg focus-visible:ring-2 focus-visible:outline-none"
-                        >
+                        <Link href={href} className="focus-ring block h-full rounded-lg">
                             <Card className="hover:border-foreground h-full transition-colors">
                                 <Icon aria-hidden="true" className="size-5" strokeWidth={2} />
                                 <CardHeader>

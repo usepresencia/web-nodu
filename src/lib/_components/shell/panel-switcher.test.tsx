@@ -58,7 +58,7 @@ describe('PanelSwitcher', () => {
 
     it('recolhida, mostra só o ícone com title', () => {
         render(
-            <SidebarBody mobileTitle="x">
+            <SidebarBody mobileBrand={<span>Marca</span>} mobileTitle="x">
                 <PanelSwitcher panels={['sales', 'operations']} current="sales" />
             </SidebarBody>,
         );
@@ -69,7 +69,7 @@ describe('PanelSwitcher', () => {
 
     it('com a barra recolhida, clicar não deixa aria-expanded verdadeiro nem lista', () => {
         render(
-            <SidebarBody mobileTitle="x">
+            <SidebarBody mobileBrand={<span>Marca</span>} mobileTitle="x">
                 <PanelSwitcher panels={['sales', 'operations']} current="sales" />
             </SidebarBody>,
         );
@@ -83,7 +83,7 @@ describe('PanelSwitcher', () => {
         vi.useFakeTimers();
         try {
             render(
-                <SidebarBody mobileTitle="x">
+                <SidebarBody mobileBrand={<span>Marca</span>} mobileTitle="x">
                     <PanelSwitcher panels={['sales', 'operations']} current="sales" />
                 </SidebarBody>,
             );

@@ -17,7 +17,7 @@ vi.mock('./panels', async original => {
     };
 });
 
-const { currentPanel, owningPanel, PANEL_COOKIE } = await import('./current-panel');
+const { currentPanel, owningPanel } = await import('./current-panel');
 
 describe('owningPanel', () => {
     it('/comercial/leads é sales', () => {
@@ -42,10 +42,6 @@ describe('owningPanel', () => {
 });
 
 describe('currentPanel', () => {
-    it('o cookie se chama nodu-panel', () => {
-        expect(PANEL_COOKIE).toBe('nodu-panel');
-    });
-
     it('rota de um painel vence o cookie', () => {
         expect(currentPanel('/operacional', ['sales', 'operations'], 'sales')).toBe('operations');
     });

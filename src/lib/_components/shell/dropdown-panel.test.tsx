@@ -7,7 +7,7 @@
  */
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { dropdownItemClass, DropdownPanel } from './dropdown-panel';
+import { dropdownItemVariants, DropdownPanel } from './dropdown-panel';
 
 describe('DropdownPanel', () => {
     it('abre como camada sobre o conteúdo, ancorada abaixo do botão, sem empurrar a barra', () => {
@@ -44,7 +44,7 @@ describe('DropdownPanel', () => {
     });
 
     it('itens ocupam a linha toda, com cantos e o destaque do Kontal ao passar o mouse e no foco', () => {
-        const classes = dropdownItemClass.split(' ');
+        const classes = dropdownItemVariants().split(' ');
         for (const token of [
             'block',
             'w-full',

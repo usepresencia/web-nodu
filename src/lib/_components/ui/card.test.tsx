@@ -7,7 +7,7 @@
  */
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from './card';
+import { Card, CardDescription, CardHeader, CardTitle } from './card';
 
 describe('Card', () => {
     it('mostra o título como heading, a descrição e o conteúdo', () => {
@@ -17,7 +17,7 @@ describe('Card', () => {
                     <CardTitle>Comercial</CardTitle>
                     <CardDescription>Leads e funil.</CardDescription>
                 </CardHeader>
-                <CardContent>corpo</CardContent>
+                <div>corpo</div>
             </Card>,
         );
         expect(screen.getByRole('heading', { name: 'Comercial' })).toBeTruthy();

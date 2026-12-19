@@ -4,7 +4,7 @@
  * @module loading
  * @author presencia.com.br
  */
-import { NoduLoader } from '@/lib/_components/nodu-loader';
+import { NoduLoader } from '@/app/_components/nodu-loader';
 
 /** Logo animada no centro da tela enquanto a página carrega. */
 export default function Loading() {

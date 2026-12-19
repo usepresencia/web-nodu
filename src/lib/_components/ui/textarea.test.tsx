@@ -12,7 +12,11 @@ import { Textarea } from './textarea';
 describe('Textarea', () => {
     it('é um campo de várias linhas com o estilo padrão', () => {
         render(<Textarea aria-label="Itens" name="text" />);
-        expect(screen.getByRole('textbox', { name: 'Itens' }).className).toContain('border-input');
+        const { className } = screen.getByRole('textbox', { name: 'Itens' });
+        expect(className).toContain('border-input');
+        expect(className).toContain('min-h-32');
+        expect(className).toContain('h-auto');
+        expect(className.split(' ')).not.toContain('h-10');
     });
 
     it('a classe recebida vence a padrão', () => {

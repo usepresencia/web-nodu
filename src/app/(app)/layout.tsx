@@ -5,7 +5,7 @@
  * @author presencia.com.br
  */
 import { AppShell } from '@/lib/_components/shell/app-shell';
-import { PANEL_COOKIE } from '@/lib/_utils/navigation/current-panel';
+import { PANEL_COOKIE } from '@/lib/_utils/navigation/panel-cookie';
 import { requireSession } from '@/lib/auth/session';
 import { cookies } from 'next/headers';
 

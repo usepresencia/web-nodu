@@ -101,3 +101,7 @@
         min-height: 100vh;
     }
 }
+
+@utility focus-ring {
+    @apply focus-visible:ring-ring focus-visible:ring-2 focus-visible:outline-none;
+}

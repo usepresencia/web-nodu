@@ -9,7 +9,7 @@ import type { ReactNode } from 'react';
 export function Disclosure({ summary, children }: { summary: ReactNode; children: ReactNode }) {
     return (
         <details className="flex flex-col gap-3">
-            <summary className="text-primary focus-visible:ring-ring w-fit cursor-pointer rounded-md px-1 text-sm font-medium focus-visible:ring-2 focus-visible:outline-none">
+            <summary className="text-primary focus-ring w-fit cursor-pointer rounded-md px-1 text-sm font-medium">
                 {summary}
             </summary>
             {children}

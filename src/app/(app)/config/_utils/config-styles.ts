@@ -11,7 +11,7 @@ export const CONFIG_TAB_LIST_CLASS =
 
 /** Aba da barra, qualquer que seja o estado. */
 export const CONFIG_TAB_CLASS =
-    'focus-visible:ring-ring flex min-h-10 shrink-0 items-center justify-center gap-2 rounded-full px-3 py-2 text-xs font-medium whitespace-nowrap transition-colors focus-visible:ring-2 focus-visible:outline-none sm:px-5 sm:text-sm';
+    'focus-ring flex min-h-10 shrink-0 items-center justify-center gap-2 rounded-full px-3 py-2 text-xs font-medium whitespace-nowrap transition-colors sm:px-5 sm:text-sm';
 
 /** Aba ativa. */
 export const CONFIG_TAB_ACTIVE_CLASS = 'bg-primary text-primary-foreground';
@@ -21,7 +21,7 @@ export const CONFIG_TAB_IDLE_CLASS = 'text-muted-foreground hover:text-foregroun
 
 /** Card de subparte, qualquer que seja o estado. */
 export const CONFIG_SECTION_CARD_CLASS =
-    'focus-visible:ring-ring flex min-w-0 items-center gap-3 rounded-lg border p-4 transition-colors outline-none focus-visible:ring-2';
+    'focus-ring flex min-w-0 items-center gap-3 rounded-lg border p-4 transition-colors outline-none';
 
 /** Card de subparte ativo. */
 export const CONFIG_SECTION_ACTIVE_CLASS = 'bg-primary text-primary-foreground';
