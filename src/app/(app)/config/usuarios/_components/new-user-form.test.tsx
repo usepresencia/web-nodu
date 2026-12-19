@@ -9,7 +9,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 const inviteUserAction = vi.fn();
-vi.mock('@/actions/users', () => ({ inviteUserAction }));
+vi.mock('@/actions/invitations', () => ({ inviteUserAction }));
 
 const { NewUserForm } = await import('./new-user-form');
 

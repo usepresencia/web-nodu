@@ -23,7 +23,7 @@ vi.mock('@/lib/auth/access-management', () => ({
     AUTH_UNAVAILABLE_MESSAGE: 'Não foi possível falar com o login central. Tente de novo.',
 }));
 vi.mock('@/lib/auth/current-session', () => ({ accessToken: async () => 'tok' }));
-vi.mock('@/actions/users', () => ({
+vi.mock('@/actions/invitations', () => ({
     inviteUserAction: vi.fn(),
     resendInvitationAction: vi.fn(),
     cancelInvitationAction: vi.fn(),

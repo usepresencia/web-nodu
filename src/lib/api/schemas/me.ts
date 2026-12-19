@@ -36,3 +36,6 @@ export type Role = z.infer<typeof roleSchema>;
 
 /** Próprio perfil validado. */
 export type Me = z.infer<typeof meSchema>;
+
+/** Tipo validado de Screen. */
+export type Screen = z.infer<typeof screenSchema>;

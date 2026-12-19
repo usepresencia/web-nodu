@@ -25,3 +25,6 @@ export const usersSchema = z.object({
     users: z.array(userSchema),
     activeCount: z.number().int(),
 });
+
+/** Tipo validado de User. */
+export type User = z.infer<typeof userSchema>;

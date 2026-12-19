@@ -6,75 +6,29 @@
  */
 'use server';
 import { CONFIG_ROUTES } from '@/lib/_utils/navigation/config-routes';
-import { invalidForm } from '@/lib/api/form-state';
+import { findUser } from '@/lib/api/users';
 
 import { echo, formText } from '@/lib/_utils/form-data';
 import { isUuid } from '@/lib/_utils/is-uuid';
 import { productRole } from '@/lib/_utils/product-role';
 import { WORKSPACE_FIELD } from '@/lib/_utils/workspace-field';
-import { apiFetch, apiSend } from '@/lib/api/client';
+import { apiSend } from '@/lib/api/client';
 import { type ActionState, failure as sharedFailure } from '@/lib/api/form-state';
 import { type Role, roleSchema } from '@/lib/api/schemas/me';
-import { userSchema, usersSchema } from '@/lib/api/schemas/users';
+import { userSchema } from '@/lib/api/schemas/users';
 import { accessManagement, type MemberChange } from '@/lib/auth/access-management';
 import { accessToken } from '@/lib/auth/current-session';
 import { requireOwnerForm } from '@/lib/auth/require-owner-form';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
-import { z } from 'zod';
 
-/** Em `PROFILE_NAME_INVALID` o domínio não manda `errors`: o nome inválido é mostrado junto do campo. */
+/** Associa o nome inválido ao campo do formulário. */
 const failure = (error: unknown, context: string, form?: FormData) =>
     sharedFailure(error, context, form, { PROFILE_NAME_INVALID: 'name' });
 
 const NOT_FOUND: ActionState = { ok: false, message: 'Pessoa não encontrada.' };
 const LIST_PATH = CONFIG_ROUTES.users;
 const ARCHIVED_PATH = CONFIG_ROUTES.archivedUsers;
-
-const INVITATION_NOT_FOUND: ActionState = { ok: false, message: 'Convite não encontrado.' };
-
-const inviteSchema = z.object({
-    name: z
-        .string()
-        .trim()
-        .min(2, 'O nome precisa ter de 2 a 80 caracteres.')
-        .max(80, 'O nome precisa ter de 2 a 80 caracteres.'),
-    email: z.string().trim().toLowerCase().pipe(z.email('Informe um e-mail válido.')),
-    role: z.enum(roleSchema.options, { error: 'Escolha o papel da pessoa.' }),
-});
-
-/** Convida uma pessoa pelo login central (só proprietário); a NODU cria o perfil quando ela entrar. */
-export async function inviteUserAction(
-    _previous: ActionState | null,
-    form: FormData,
-): Promise<ActionState> {
-    const workspaceId = formText(form, WORKSPACE_FIELD);
-    const stale = await requireOwnerForm(form);
-    if (stale) return stale;
-    const parsed = inviteSchema.safeParse({
-        name: formText(form, 'name'),
-        email: formText(form, 'email'),
-        role: formText(form, 'role'),
-    });
-    if (!parsed.success) {
-        return invalidForm(form, z.flattenError(parsed.error).fieldErrors);
-    }
-    let emailSent: boolean;
-    try {
-        ({ emailSent } = await accessManagement(await accessToken(), workspaceId).invite(
-            parsed.data,
-        ));
-    } catch (error) {
-        return failure(error, 'convidar pessoa', form);
-    }
-    revalidatePath(LIST_PATH);
-    return {
-        ok: true,
-        message: emailSent
-            ? 'Convite enviado.'
-            : 'Convite criado, mas o e-mail não saiu. Use Reenviar nos convites pendentes.',
-    };
-}
 
 /** Os papéis marcados no formulário que a NODU conhece. */
 function markedRoles(form: FormData): Role[] {
@@ -106,8 +60,7 @@ async function identityOf(
     context: string,
 ): Promise<{ identityId: string | null } | { failed: ActionState }> {
     try {
-        const { users } = await apiFetch(`/users?archived=${archived}`, usersSchema);
-        const user = users.find(candidate => candidate.id === id);
+        const user = await findUser(id, { archived });
         return user ? { identityId: user.identityId } : { failed: NOT_FOUND };
     } catch (error) {
         return { failed: await failure(error, context) };
@@ -120,9 +73,9 @@ export async function updateUserAccessAction(
     _previous: ActionState | null,
     form: FormData,
 ): Promise<ActionState> {
-    const workspaceId = formText(form, WORKSPACE_FIELD);
     const stale = await requireOwnerForm(form);
     if (stale) return stale;
+    const workspaceId = formText(form, WORKSPACE_FIELD);
     if (!isUuid(id)) return NOT_FOUND;
     const role = productRole(markedRoles(form));
     if (!role) return { ok: false, message: 'Marque ao menos um papel.', values: echo(form) };
@@ -154,104 +107,69 @@ export async function updateUserAccessAction(
     return { ok: true, message: 'Acessos salvos.' };
 }
 
-/** Arquiva uma pessoa (só proprietário): desativa no login central e arquiva na NODU. */
-export async function archiveUserAction(id: string, workspaceId: string): Promise<ActionState> {
-    const form = new FormData();
-    form.set(WORKSPACE_FIELD, workspaceId);
+/** Executa a alteração de arquivo após conferir empresa e identidade. */
+async function changeUserArchive(
+    id: string,
+    form: FormData,
+    options: {
+        archived: boolean;
+        verb: 'archive' | 'restore';
+        status: 'active' | 'disabled';
+        context: string;
+        partialMessage: string;
+        redirectTo: string;
+    },
+): Promise<ActionState> {
     const stale = await requireOwnerForm(form);
     if (stale) return stale;
     if (!isUuid(id)) return NOT_FOUND;
-    const person = await identityOf(id, false, 'arquivar pessoa');
+    const workspaceId = formText(form, WORKSPACE_FIELD);
+    const person = await identityOf(id, options.archived, options.context);
     if ('failed' in person) return person.failed;
     const { identityId } = person;
     try {
-        await changeAccess(workspaceId, identityId, { status: 'disabled' });
+        await changeAccess(workspaceId, identityId, { status: options.status });
     } catch (error) {
-        return failure(error, 'arquivar pessoa');
+        return failure(error, options.context);
     }
     try {
-        await apiSend(`/users/${id}/archive`, userSchema, { method: 'POST' });
+        await apiSend(`/users/${id}/${options.verb}`, userSchema, { method: 'POST' });
     } catch (error) {
-        return afterAuth(
-            await failure(error, 'arquivar pessoa'),
-            identityId,
+        return afterAuth(await failure(error, options.context), identityId, options.partialMessage);
+    }
+    revalidatePath(LIST_PATH);
+    revalidatePath(ARCHIVED_PATH);
+    redirect(options.redirectTo);
+}
+/** Arquiva uma pessoa e desativa seu acesso no login central. */
+export async function archiveUserAction(
+    id: string,
+    _previous: ActionState | null,
+    form: FormData,
+): Promise<ActionState> {
+    return changeUserArchive(id, form, {
+        archived: false,
+        verb: 'archive',
+        status: 'disabled',
+        context: 'arquivar pessoa',
+        partialMessage:
             'O acesso foi desativado no login central, mas a NODU não arquivou a pessoa. Tente arquivar de novo.',
-        );
-    }
-    revalidatePath(LIST_PATH);
-    revalidatePath(ARCHIVED_PATH);
-    redirect(LIST_PATH);
+        redirectTo: LIST_PATH,
+    });
 }
-
-/** Restaura uma pessoa arquivada (só proprietário): reativa no login central e restaura na NODU. */
-export async function restoreUserAction(id: string, workspaceId: string): Promise<ActionState> {
-    const form = new FormData();
-    form.set(WORKSPACE_FIELD, workspaceId);
-    const stale = await requireOwnerForm(form);
-    if (stale) return stale;
-    if (!isUuid(id)) return NOT_FOUND;
-    const person = await identityOf(id, true, 'restaurar pessoa');
-    if ('failed' in person) return person.failed;
-    const { identityId } = person;
-    try {
-        await changeAccess(workspaceId, identityId, { status: 'active' });
-    } catch (error) {
-        return failure(error, 'restaurar pessoa');
-    }
-    try {
-        await apiSend(`/users/${id}/restore`, userSchema, { method: 'POST' });
-    } catch (error) {
-        return afterAuth(
-            await failure(error, 'restaurar pessoa'),
-            identityId,
+/** Restaura uma pessoa e reativa seu acesso no login central. */
+export async function restoreUserAction(
+    id: string,
+    _previous: ActionState | null,
+    form: FormData,
+): Promise<ActionState> {
+    return changeUserArchive(id, form, {
+        archived: true,
+        verb: 'restore',
+        status: 'active',
+        context: 'restaurar pessoa',
+        partialMessage:
             'O acesso foi reativado no login central, mas a NODU não restaurou a pessoa. Tente restaurar de novo.',
-        );
-    }
-    revalidatePath(LIST_PATH);
-    revalidatePath(ARCHIVED_PATH);
-    redirect(`${LIST_PATH}?restaurada=1`);
-}
-
-/** Reenvia um convite pendente (só proprietário); o auth recusa antes de um minuto. */
-export async function resendInvitationAction(
-    id: string,
-    _previous: ActionState | null,
-    form: FormData,
-): Promise<ActionState> {
-    const workspaceId = formText(form, WORKSPACE_FIELD);
-    const stale = await requireOwnerForm(form);
-    if (stale) return stale;
-    if (!isUuid(id)) return INVITATION_NOT_FOUND;
-    let emailSent: boolean;
-    try {
-        ({ emailSent } = await accessManagement(await accessToken(), workspaceId).resend(id));
-    } catch (error) {
-        return failure(error, 'reenviar convite');
-    }
-    revalidatePath(LIST_PATH);
-    return emailSent
-        ? { ok: true, message: 'Convite reenviado.' }
-        : {
-              ok: false,
-              message: 'O convite foi renovado, mas o e-mail não saiu. Tente de novo mais tarde.',
-          };
-}
-
-/** Cancela um convite pendente (só proprietário). */
-export async function cancelInvitationAction(
-    id: string,
-    _previous: ActionState | null,
-    form: FormData,
-): Promise<ActionState> {
-    const workspaceId = formText(form, WORKSPACE_FIELD);
-    const stale = await requireOwnerForm(form);
-    if (stale) return stale;
-    if (!isUuid(id)) return INVITATION_NOT_FOUND;
-    try {
-        await accessManagement(await accessToken(), workspaceId).cancel(id);
-    } catch (error) {
-        return failure(error, 'cancelar convite');
-    }
-    revalidatePath(LIST_PATH);
-    return { ok: true, message: 'Convite cancelado.' };
+        redirectTo: `${LIST_PATH}?restaurada=1`,
+    });
 }

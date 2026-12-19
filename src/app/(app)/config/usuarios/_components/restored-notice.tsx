@@ -5,6 +5,7 @@
  * @author presencia.com.br
  */
 'use client';
+import { CONFIG_ROUTES } from '@/lib/_utils/navigation/config-routes';
 
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
@@ -21,10 +22,8 @@ export function RestoredNotice({ show }: { show: boolean }) {
 
     useEffect(() => {
         if (!show) return;
-        // Depois da primeira pintura, para a região vazia já existir quando o texto entrar.
-        // Sem cancelar no cleanup: o `show` volta a falso quando a URL é limpa e o texto deve ficar.
         setTimeout(() => setMessage(MESSAGE), 0);
-        router.replace('/config/usuarios', { scroll: false });
+        router.replace(CONFIG_ROUTES.users, { scroll: false });
     }, [show, router]);
 
     return <p role="status">{message}</p>;

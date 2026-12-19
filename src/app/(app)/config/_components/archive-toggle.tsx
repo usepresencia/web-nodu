@@ -22,15 +22,19 @@ export function ArchiveToggle({
     name,
     workspaceId,
     archived = false,
+    label: customLabel,
+    title,
 }: {
     action: (previous: ActionState | null, form: FormData) => Promise<ActionState>;
     id: string;
     name: string;
     workspaceId: string;
     archived?: boolean;
+    label?: string;
+    title?: string;
 }) {
     const [state, formAction, pending] = useActionState(action, null);
-    const label = archived ? 'Desarquivar' : 'Arquivar';
+    const label = customLabel ?? (archived ? 'Desarquivar' : 'Arquivar');
 
     return (
         <form action={formAction} className="flex flex-col items-end gap-1">
@@ -38,6 +42,7 @@ export function ArchiveToggle({
             <WorkspaceField workspaceId={workspaceId} />
             {state?.ok === false && <ActionFeedback state={state} />}
             <Button
+                title={title}
                 type="submit"
                 variant="outline"
                 size="sm"

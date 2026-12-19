@@ -5,12 +5,12 @@
  * @author presencia.com.br
  * @vitest-environment jsdom
  */
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 const resendInvitationAction = vi.fn();
 const cancelInvitationAction = vi.fn();
-vi.mock('@/actions/users', () => ({ resendInvitationAction, cancelInvitationAction }));
+vi.mock('@/actions/invitations', () => ({ resendInvitationAction, cancelInvitationAction }));
 
 const { PendingInvitations } = await import('./pending-invitations');
 
@@ -85,5 +85,41 @@ describe('PendingInvitations', () => {
         ];
         expect([resendId, resent.get('workspaceId')]).toEqual([INVITATION.id, WS]);
         expect([cancelId, cancelled.get('workspaceId')]).toEqual([INVITATION.id, WS]);
+    });
+    it('limpa erro anterior e ignora resposta lenta do outro formulário', async () => {
+        let finishResend: (value: { ok: false; message: string }) => void = () => undefined;
+        let finishCancel: (value: { ok: true; message: string }) => void = () => undefined;
+        resendInvitationAction.mockReturnValue(
+            new Promise(resolve => {
+                finishResend = resolve;
+            }),
+        );
+        cancelInvitationAction.mockReturnValue(
+            new Promise(resolve => {
+                finishCancel = resolve;
+            }),
+        );
+        render(<PendingInvitations invitations={[INVITATION]} workspaceId={WS} />);
+        fireEvent.click(screen.getByRole('button', { name: 'Reenviar' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
+        act(() => {
+            finishCancel({ ok: true, message: 'Cancelamento recente.' });
+        });
+        await act(async () => {
+            finishResend({ ok: false, message: 'Reenvio antigo.' });
+        });
+        expect(screen.queryByText('Reenvio antigo.')).toBeNull();
+        expect(screen.getByText('Cancelamento recente.')).toBeTruthy();
+        resendInvitationAction.mockReturnValue(
+            new Promise(resolve => {
+                finishResend = resolve;
+            }),
+        );
+        fireEvent.click(screen.getByRole('button', { name: 'Reenviar' }));
+        expect(screen.queryByText('Cancelamento recente.')).toBeNull();
+        await act(async () => {
+            finishResend({ ok: false, message: 'Nova recusa.' });
+        });
+        expect(await screen.findByText('Nova recusa.')).toBeTruthy();
     });
 });

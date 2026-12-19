@@ -53,7 +53,7 @@ describe('Página de pessoas arquivadas', () => {
         expect(apiFetch).toHaveBeenCalledWith('/users?archived=true', expect.anything());
         expect(screen.getByText('Ana')).toBeTruthy();
         expect(screen.getByText('caio@presencia.com.br')).toBeTruthy();
-        expect(screen.getAllByRole('button', { name: 'Restaurar' })).toHaveLength(2);
+        expect(screen.getAllByRole('button', { name: /^Restaurar/ })).toHaveLength(2);
         expect(
             screen.getByText('Restaurar devolve a pessoa à equipe com o acesso à NODU liberado.'),
         ).toBeTruthy();

@@ -6,13 +6,16 @@
  */
 'use client';
 
-import { inviteUserAction } from '@/actions/users';
+import { inviteUserAction } from '@/actions/invitations';
 import { Button } from '@/lib/_components/ui/button';
 import { Input } from '@/lib/_components/ui/input';
 import { Label } from '@/lib/_components/ui/label';
-import { useActionState } from 'react';
 import { ActionFeedback } from '../../_components/action-feedback';
+import { FieldError } from '../../_components/field-error';
+import { FormField } from '../../_components/form-field';
 import { WorkspaceField } from '../../_components/workspace-field';
+import { useFormAction } from '../../_hooks/use-form-action';
+import { fieldAria } from '../../_utils/field-aria';
 import { ROLE_LABELS, ROLES } from '../../_utils/role-labels';
 
 /**
@@ -20,52 +23,32 @@ import { ROLE_LABELS, ROLES } from '../../_utils/role-labels';
  * `workspaceId` é a empresa da sessão, conferida pela ação no envio.
  */
 export function NewUserForm({ workspaceId }: { workspaceId: string }) {
-    // A action no <form> faz o envio ser um POST mesmo antes da hidratação (sem dados na URL). O React
-    // limpa o formulário ao fim da action; em caso de erro, `values` devolve o que foi digitado.
-    const [state, action, pending] = useActionState(inviteUserAction, null);
-    const kept = state?.ok === false ? (state.values ?? {}) : {};
-
-    const errors = state && !state.ok ? (state.fieldErrors ?? {}) : {};
-    const fieldError = (field: string) => {
-        const message = errors[field]?.[0];
-        return message ? (
-            <p id={`${field}-error`} className="text-destructive text-sm">
-                {message}
-            </p>
-        ) : null;
-    };
-    const describedBy = (field: string) => (errors[field]?.[0] ? `${field}-error` : undefined);
+    const { state, action, pending, errors, kept } = useFormAction(inviteUserAction);
 
     return (
         <form action={action} className="flex flex-col gap-4">
             <WorkspaceField workspaceId={workspaceId} />
             <ActionFeedback state={state} />
-            <div className="flex flex-col gap-2">
-                <Label htmlFor="name">Nome</Label>
+            <FormField id="name" field="name" label="Nome" errors={errors}>
                 <Input
                     id="name"
                     name="name"
                     defaultValue={kept.name?.[0]}
                     required
-                    aria-invalid={!!errors.name}
-                    aria-describedby={describedBy('name')}
+                    {...fieldAria(errors, 'name', 'name')}
                 />
-                {fieldError('name')}
-            </div>
-            <div className="flex flex-col gap-2">
-                <Label htmlFor="email">E-mail</Label>
+            </FormField>
+            <FormField id="email" field="email" label="E-mail" errors={errors}>
                 <Input
                     id="email"
                     name="email"
                     type="email"
                     defaultValue={kept.email?.[0]}
                     required
-                    aria-invalid={!!errors.email}
-                    aria-describedby={describedBy('email')}
+                    {...fieldAria(errors, 'email', 'email')}
                 />
-                {fieldError('email')}
-            </div>
-            <fieldset className="flex flex-col gap-2" aria-describedby={describedBy('role')}>
+            </FormField>
+            <fieldset className="flex flex-col gap-2" {...fieldAria(errors, 'role', 'role')}>
                 <legend className="text-sm font-medium">Papel</legend>
                 {ROLES.map(role => (
                     <Label key={role} className="flex items-center gap-2 font-normal">
@@ -80,7 +63,7 @@ export function NewUserForm({ workspaceId }: { workspaceId: string }) {
                         {ROLE_LABELS[role]}
                     </Label>
                 ))}
-                {fieldError('role')}
+                <FieldError field="role" errors={errors} id="role-error" />
             </fieldset>
             <Button type="submit" disabled={pending} className="self-start">
                 Convidar

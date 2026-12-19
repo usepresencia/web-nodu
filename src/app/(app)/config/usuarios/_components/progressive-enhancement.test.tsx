@@ -12,14 +12,18 @@ import { serverAction } from '@/lib/test/server-action';
 import { renderToString } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 
-vi.mock('@/actions/users', () => ({
+vi.mock('@/actions/invitations', () => ({
     inviteUserAction: serverAction(),
     resendInvitationAction: serverAction(),
     cancelInvitationAction: serverAction(),
+}));
+vi.mock('@/actions/users', () => ({
     updateUserAccessAction: serverAction(),
-    archiveUserAction: vi.fn(),
+    archiveUserAction: serverAction(),
+    restoreUserAction: serverAction(),
 }));
 
+const { RestoreButton } = await import('./restore-button');
 const { NewUserForm } = await import('./new-user-form');
 const { AccessForm } = await import('./access-form');
 const { PendingInvitations } = await import('./pending-invitations');
@@ -67,6 +71,24 @@ describe('envio progressivo (HTML do servidor)', () => {
         const tags = formTags(html);
         expect(tags).toHaveLength(2);
         expectNativePost(tags);
+    });
+
+    it('arquivar mantém a confirmação nativa e POST dentro de details', () => {
+        const html = renderToString(<AccessForm user={person} workspaceId={WS} />);
+        expectNativePost(formTags(html));
+        expect(formTags(html)).toHaveLength(2);
+        expect(html).toMatch(/<details[^>]*><summary[^>]*>Arquivar pessoa<\/summary>[\s\S]*<form/);
+        expect(html.match(/name="workspaceId"/g)).toHaveLength(2);
+        expect(html).not.toContain('javascript:');
+    });
+    it('restaurar faz POST com empresa e identidade vinculada', () => {
+        const html = renderToString(
+            <RestoreButton id={person.id} name={person.name} workspaceId={WS} />,
+        );
+        expectNativePost(formTags(html));
+        expect(html).toContain(`name="workspaceId" value="${WS}"`);
+        expect(html).toContain(`name="id" value="${person.id}"`);
+        expect(html).not.toContain('javascript:');
     });
 
     it('os formulários levam a empresa da página no campo oculto', () => {

@@ -37,4 +37,19 @@ describe('ArchiveToggle', () => {
             'Já existe um feriado nesta data.',
         );
     });
+    it('usa rótulo e título da restauração preservando o envio', () => {
+        render(
+            <ArchiveToggle
+                action={vi.fn()}
+                id={ID}
+                name="Ana"
+                workspaceId={WS}
+                label="Restaurar"
+                title="Liberar acesso"
+            />,
+        );
+        const button = screen.getByRole('button', { name: 'Restaurar Ana' });
+        expect(button.textContent).toBe('Restaurar');
+        expect(button.getAttribute('title')).toBe('Liberar acesso');
+    });
 });

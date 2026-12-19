@@ -9,8 +9,9 @@ import { usersSchema } from '@/lib/api/schemas/users';
 import { requireRoles } from '@/lib/auth/require-roles';
 import type { Metadata } from 'next';
 import { ConfigPage } from '../../_components/config-page';
-import { RestoreButton } from '../_components/restore-button';
+import { ArchivedUsersList } from '../_components/archived-users-list';
 
+/** Metadados da página. */
 export const metadata: Metadata = { title: 'Pessoas arquivadas' };
 
 /** Lista quem foi arquivado, com nome, e-mail e o botão Restaurar. */
@@ -26,30 +27,7 @@ export default async function ArchivedUsersPage() {
                 <p className="text-muted-foreground text-sm">
                     Restaurar devolve a pessoa à equipe com o acesso à NODU liberado.
                 </p>
-                {users.length === 0 ? (
-                    <p className="text-muted-foreground">Nenhuma pessoa arquivada.</p>
-                ) : (
-                    <ul className="divide-y rounded-lg border">
-                        {users.map(user => (
-                            <li
-                                key={user.id}
-                                className="flex items-center justify-between gap-4 p-4"
-                            >
-                                <span className="flex flex-col gap-1">
-                                    <span className="font-medium">{user.name}</span>
-                                    <span className="text-muted-foreground text-sm">
-                                        {user.email}
-                                    </span>
-                                </span>
-                                <RestoreButton
-                                    id={user.id}
-                                    name={user.name}
-                                    workspaceId={workspace.id}
-                                />
-                            </li>
-                        ))}
-                    </ul>
-                )}
+                <ArchivedUsersList users={users} workspaceId={workspace.id} />
             </div>
         </ConfigPage>
     );

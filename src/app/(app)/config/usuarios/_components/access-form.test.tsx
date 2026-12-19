@@ -118,26 +118,26 @@ describe('AccessForm', () => {
     it('RF-061: arquivar pede confirmação antes de chamar a ação', async () => {
         archiveUserAction.mockResolvedValue({ ok: true });
         render(<AccessForm user={person} workspaceId={WS} />);
-        fireEvent.click(screen.getByRole('button', { name: 'Arquivar pessoa' }));
+        fireEvent.click(screen.getByText('Arquivar pessoa'));
         expect(
             screen.getByText('Arquivar Ana? Ela deixa de entrar na NODU e sai da lista.'),
         ).toBeTruthy();
         expect(archiveUserAction).not.toHaveBeenCalled();
 
-        fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
-        expect(screen.queryByText(/Ela deixa de entrar/)).toBeNull();
-
-        fireEvent.click(screen.getByRole('button', { name: 'Arquivar pessoa' }));
+        expect(screen.getByText('Arquivar pessoa').closest('details')?.open).toBe(true);
+        fireEvent.click(screen.getByText('Arquivar pessoa'));
+        expect(screen.getByText('Arquivar pessoa').closest('details')?.open).toBe(false);
+        fireEvent.click(screen.getByText('Arquivar pessoa'));
         fireEvent.click(screen.getByRole('button', { name: 'Confirmar' }));
         await waitFor(() => expect(archiveUserAction).toHaveBeenCalledTimes(1));
-        expect(archiveUserAction.mock.calls[0]).toEqual([ID, WS]);
+        expect(archiveUserAction.mock.calls[0]).toEqual([ID, null, expect.any(FormData)]);
     });
 
     it('mostra só a falha da última operação: salvar com êxito apaga a recusa de arquivar', async () => {
         archiveUserAction.mockResolvedValue({ ok: false, message: 'Não foi possível arquivar.' });
         updateUserAccessAction.mockResolvedValue({ ok: true, message: 'Acessos salvos.' });
         render(<AccessForm user={person} workspaceId={WS} />);
-        fireEvent.click(screen.getByRole('button', { name: 'Arquivar pessoa' }));
+        fireEvent.click(screen.getByText('Arquivar pessoa'));
         fireEvent.click(screen.getByRole('button', { name: 'Confirmar' }));
         expect((await screen.findByRole('alert')).textContent).toBe('Não foi possível arquivar.');
 
@@ -161,7 +161,7 @@ describe('AccessForm', () => {
         render(<AccessForm user={person} workspaceId={WS} />);
         fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
         expect((await screen.findByRole('alert')).textContent).toBe('Falha ao salvar.');
-        fireEvent.click(screen.getByRole('button', { name: 'Arquivar pessoa' }));
+        fireEvent.click(screen.getByText('Arquivar pessoa'));
         fireEvent.click(screen.getByRole('button', { name: 'Confirmar' }));
         await waitFor(() =>
             expect(screen.getByRole('alert').textContent).toBe('Falha ao arquivar.'),
@@ -189,8 +189,35 @@ describe('AccessForm', () => {
             message: 'Você não pode tirar o seu próprio acesso de proprietário.',
         });
         render(<AccessForm user={person} workspaceId={WS} />);
-        fireEvent.click(screen.getByRole('button', { name: 'Arquivar pessoa' }));
+        fireEvent.click(screen.getByText('Arquivar pessoa'));
         fireEvent.click(screen.getByRole('button', { name: 'Confirmar' }));
         expect((await screen.findByRole('alert')).textContent).toContain('próprio acesso');
+    });
+    it('eco recusado conserva múltiplos valores e a desmarcação de todos os salvos', async () => {
+        updateUserAccessAction.mockResolvedValue({
+            ok: false,
+            message: 'Revise os acessos.',
+            values: { roles: ['strategy', 'performance'], hiddenScreens: [] },
+        });
+        render(<AccessForm user={person} workspaceId={WS} />);
+        fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
+        await screen.findByRole('alert');
+        expect(
+            (screen.getByLabelText('Comercial', { selector: '[name=roles]' }) as HTMLInputElement)
+                .checked,
+        ).toBe(false);
+        expect(
+            (screen.getByLabelText('Estratégico', { selector: '[name=roles]' }) as HTMLInputElement)
+                .checked,
+        ).toBe(true);
+        expect(
+            (
+                screen.getByLabelText('Tráfego pago', {
+                    selector: '[name=roles]',
+                }) as HTMLInputElement
+            ).checked,
+        ).toBe(true);
+        expect((screen.getByLabelText('Financeiro') as HTMLInputElement).checked).toBe(false);
+        expect((screen.getByLabelText('Ativa') as HTMLInputElement).checked).toBe(false);
     });
 });

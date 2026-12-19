@@ -30,15 +30,16 @@ describe('RestoreButton', () => {
     it('RF-061: restaurar chama a ação com o id da pessoa e a empresa da página', async () => {
         restoreUserAction.mockResolvedValue({ ok: false, message: 'x' });
         render(<RestoreButton id="abc" name="Ana" workspaceId={WS} />);
-        fireEvent.click(screen.getByRole('button', { name: 'Restaurar' }));
+        fireEvent.click(screen.getByRole('button', { name: /^Restaurar/ }));
         await waitFor(() => expect(restoreUserAction).toHaveBeenCalled());
-        expect(restoreUserAction.mock.calls[0]).toEqual(['abc', WS]);
+        expect(restoreUserAction.mock.calls[0]).toEqual(['abc', null, expect.any(FormData)]);
+        expect(restoreUserAction.mock.calls[0][2].get('workspaceId')).toBe(WS);
     });
 
     it('mostra a mensagem de erro da ação', async () => {
         restoreUserAction.mockResolvedValue({ ok: false, message: 'Pessoa não encontrada.' });
         render(<RestoreButton id="abc" name="Ana" workspaceId={WS} />);
-        fireEvent.click(screen.getByRole('button', { name: 'Restaurar' }));
+        fireEvent.click(screen.getByRole('button', { name: /^Restaurar/ }));
         expect((await screen.findByRole('alert')).textContent).toBe('Pessoa não encontrada.');
         expect(vi.mocked(ActionFeedback).mock.lastCall?.[0]).toEqual({
             state: { ok: false, message: 'Pessoa não encontrada.' },

@@ -5,14 +5,14 @@
  * @author presencia.com.br
  */
 import { isUuid } from '@/lib/_utils/is-uuid';
-import { apiFetch } from '@/lib/api/client';
-import { usersSchema } from '@/lib/api/schemas/users';
+import { findUser } from '@/lib/api/users';
 import { requireRoles } from '@/lib/auth/require-roles';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { ConfigPage } from '../../_components/config-page';
 import { AccessForm } from '../_components/access-form';
 
+/** Metadados da página. */
 export const metadata: Metadata = { title: 'Acessos da pessoa' };
 
 /** Carrega a pessoa ativa pelo id (a API não tem busca individual); 404 se não existir. */
@@ -21,8 +21,7 @@ export default async function UserAccessPage({ params }: { params: Promise<{ id:
     const { workspace } = me;
     const { id } = await params;
     if (!isUuid(id)) notFound();
-    const { users } = await apiFetch('/users?archived=false', usersSchema);
-    const user = users.find(candidate => candidate.id === id);
+    const user = await findUser(id, { archived: false });
     if (!user) notFound();
 
     return (

@@ -4,16 +4,14 @@
  * @module screen-labels
  * @author presencia.com.br
  */
-import type { screenSchema } from '@/lib/api/schemas/me';
-import type { z } from 'zod';
-
-type Screen = z.infer<typeof screenSchema>;
+import { panelByKey } from '@/lib/_utils/navigation/panels';
+import type { Screen } from '@/lib/api/schemas/me';
 
 /** Nome de cada tela que pode ser ocultada, em português. */
 export const SCREEN_LABELS: Record<Screen, string> = {
-    sales: 'Comercial',
-    operations: 'Operacional',
-    traffic: 'Tráfego pago',
+    sales: panelByKey('sales').title,
+    operations: panelByKey('operations').title,
+    traffic: panelByKey('traffic').title,
     financial: 'Financeiro',
     dashboards: 'Dashboards',
 };
