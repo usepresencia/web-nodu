@@ -13,12 +13,10 @@ import { createDeadlineRuleAction, updateDeadlineRuleAction } from '@/actions/de
 import { Button } from '@/lib/_components/ui/button';
 import { Checkbox } from '@/lib/_components/ui/checkbox';
 import { Input } from '@/lib/_components/ui/input';
-import { Label } from '@/lib/_components/ui/label';
 import { Select } from '@/lib/_components/ui/select';
 import type { DeadlineEvent, DeadlineRule, DeadlineUnit } from '@/lib/api/schemas/deadline-rules';
 import { useState } from 'react';
 import { ActionFeedback } from '../../_components/action-feedback';
-import { FieldError } from '../../_components/field-error';
 import { WorkspaceField } from '../../_components/workspace-field';
 import { useFormAction } from '../../_hooks/use-form-action';
 import { UNIT_LABELS } from '../../_utils/deadline-labels';
@@ -78,8 +76,7 @@ export function DeadlineRuleForm({
                     </Select>
                 </FormField>
             )}
-            <div className="flex flex-col gap-2">
-                <Label htmlFor={id('name')}>Nome</Label>
+            <FormField id={id('name')} field="name" label="Nome" errors={errors}>
                 <Input
                     id={id('name')}
                     name="name"
@@ -87,8 +84,7 @@ export function DeadlineRuleForm({
                     defaultValue={kept.name?.[0] ?? rule?.name ?? ''}
                     {...fieldAria(errors, 'name', id('name'))}
                 />
-                <FieldError field="name" errors={errors} id={`${id('name')}-error`} />
-            </div>
+            </FormField>
             <div className="flex flex-wrap items-start gap-4">
                 <FormField
                     id={id('offset')}
