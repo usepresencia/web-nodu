@@ -6,10 +6,10 @@
  */
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import { findTokenViolations } from '../src/lib/_utils/token-rules';
+import { findTokenViolations } from './token-rules';
 
 const ROOT = 'src';
-const EXEMPT = ['src/app/globals.css', 'src/lib/_utils/token-rules.ts'];
+const EXEMPT = ['src/app/globals.css', 'src/lib/security/too-many-requests-page.ts'];
 
 function listFiles(dir: string): string[] {
     return readdirSync(dir).flatMap(name => {

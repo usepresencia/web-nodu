@@ -6,6 +6,9 @@
  * Camada 1 (marca): os valores da paleta NODU. Único lugar com cor literal.
  * Camada 2 (semântica): o que os componentes usam (bg-background, text-primary...).
  * Os nomes seguem o arquivo NODU Design System do Penpot.
+ *
+ * @module globals
+ * @author presencia.com.br
  */
 
 :root {
@@ -21,12 +24,16 @@
     --warning: #a86a12;
     --danger: #c0392b;
 
-    /* Derivados da marca */
-    --beige-raised: color-mix(in oklab, var(--beige) 35%, var(--white));
-    --beige-sunken: color-mix(in oklab, var(--beige) 85%, var(--graphite));
-    --graphite-raised: color-mix(in oklab, var(--graphite) 88%, var(--white));
-    --graphite-muted: color-mix(in oklab, var(--graphite) 65%, var(--beige));
-    --line: color-mix(in oklab, var(--beige) 78%, var(--graphite));
+    /* Neutros da marca (tokens semantic/nodu do Penpot) */
+    --beige-raised: #f9f7ef;
+    --beige-sunken: #c5c2af;
+    --graphite-raised: #3d3f41;
+    --graphite-muted: #6b6b65;
+    --line: #bdbaa8;
+
+    /* Folhas do símbolo */
+    --symbol-leaf-top: var(--olive);
+    --symbol-leaf-bottom: var(--terracotta);
 }
 
 @theme inline {
@@ -40,15 +47,15 @@
     --color-muted-foreground: var(--graphite-muted);
     --color-border: var(--line);
     --color-input: var(--line);
-    --color-ring: var(--terracotta);
+    --color-ring: var(--olive);
     --color-primary: var(--graphite);
     --color-primary-foreground: var(--beige);
     --color-secondary: var(--beige-sunken);
     --color-secondary-foreground: var(--graphite);
     --color-accent: var(--terracotta);
-    --color-accent-foreground: var(--beige);
+    --color-accent-foreground: var(--graphite);
     --color-destructive: var(--danger);
-    --color-destructive-foreground: var(--white);
+    --color-destructive-foreground: var(--beige-raised);
     --color-positive: var(--success);
     --color-positive-foreground: var(--white);
     --color-negative: var(--danger);
@@ -59,15 +66,21 @@
     --color-sidebar: var(--graphite);
     --color-sidebar-foreground: var(--beige);
     --color-sidebar-muted: var(--graphite-raised);
-    --color-sidebar-primary: var(--terracotta);
-    --color-sidebar-primary-foreground: var(--beige);
+    --color-sidebar-primary: var(--beige);
+    --color-sidebar-primary-foreground: var(--graphite);
     --color-sidebar-border: var(--graphite-raised);
+
+    /* Largura máxima do conteúdo (layout.content-max-width do Penpot) */
+    --container-content: 1600px;
 
     /* Raios (convenções 7.3) */
     --radius-sm: 6px;
     --radius-md: 10px;
     --radius-lg: 16px;
     --radius-xl: 24px;
+
+    /* Sombra de sobreposição: card que abre por cima de outra superfície, inclusive da barra escura */
+    --shadow-overlay: 0 12px 32px -4px rgb(0 0 0 / 0.55), 0 2px 6px rgb(0 0 0 / 0.35);
 
     /* Fontes (variável definida pelo next/font no layout) */
     --font-sans: var(--font-outfit), ui-sans-serif, system-ui, sans-serif;
@@ -87,4 +100,8 @@
         font-family: var(--font-sans);
         min-height: 100vh;
     }
+}
+
+@utility focus-ring {
+    @apply focus-visible:ring-ring focus-visible:ring-2 focus-visible:outline-none;
 }

@@ -11,6 +11,7 @@ export default defineConfig({
     resolve: {
         alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
     },
+    css: { postcss: {} },
     test: {
         environment: 'node',
         setupFiles: ['./vitest.setup.ts'],

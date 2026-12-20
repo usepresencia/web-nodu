@@ -1,0 +1,131 @@
+/*
+ * Movimento do loading da NODU, igual ao Lottie de midias/motion/lottie/nodu-loading-*.json:
+ * ciclo de 4 s (240 quadros a 60 fps), duas meias-voltas do símbolo com o respiro entre as peças
+ * abrindo de 10 para 30, todas as chaves com a mesma curva do After Effects (75%).
+ * Os percentuais são os quadros das chaves: 18, 54, 90, 138, 174 e 210 de 240.
+ *
+ * @module nodu-loader.module
+ * @author presencia.com.br
+ */
+
+.logo {
+    width: 6rem;
+    height: 6rem;
+    overflow: visible;
+}
+
+.symbol,
+.piece {
+    transform-origin: 0 0;
+    animation-duration: 4s;
+    animation-iteration-count: infinite;
+    animation-timing-function: cubic-bezier(0.75, 0, 0.25, 1);
+}
+
+.symbol {
+    animation-name: turn;
+}
+
+.dome {
+    transform: translate(-60px, -60px);
+    animation-name: dome;
+}
+
+.leafTop {
+    fill: var(--symbol-leaf-top);
+    transform: translate(85px, -60px);
+    animation-name: leaf-top;
+}
+
+.leafBottom {
+    fill: var(--symbol-leaf-bottom);
+    transform: translate(-85px, 60px);
+    animation-name: leaf-bottom;
+}
+
+.bowl {
+    transform: translate(60px, 60px);
+    animation-name: bowl;
+}
+
+@keyframes turn {
+    0%,
+    7.5% {
+        transform: rotate(0deg);
+    }
+    37.5%,
+    57.5% {
+        transform: rotate(180deg);
+    }
+    87.5%,
+    100% {
+        transform: rotate(360deg);
+    }
+}
+
+@keyframes dome {
+    0%,
+    7.5%,
+    37.5%,
+    57.5%,
+    87.5%,
+    100% {
+        transform: translate(-60px, -60px);
+    }
+    22.5%,
+    72.5% {
+        transform: translate(-70px, -70px);
+    }
+}
+
+@keyframes leaf-top {
+    0%,
+    7.5%,
+    37.5%,
+    57.5%,
+    87.5%,
+    100% {
+        transform: translate(85px, -60px);
+    }
+    22.5%,
+    72.5% {
+        transform: translate(95px, -70px);
+    }
+}
+
+@keyframes leaf-bottom {
+    0%,
+    7.5%,
+    37.5%,
+    57.5%,
+    87.5%,
+    100% {
+        transform: translate(-85px, 60px);
+    }
+    22.5%,
+    72.5% {
+        transform: translate(-95px, 70px);
+    }
+}
+
+@keyframes bowl {
+    0%,
+    7.5%,
+    37.5%,
+    57.5%,
+    87.5%,
+    100% {
+        transform: translate(60px, 60px);
+    }
+    22.5%,
+    72.5% {
+        transform: translate(70px, 70px);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .symbol,
+    .piece {
+        animation: none;
+    }
+}

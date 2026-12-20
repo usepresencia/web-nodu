@@ -1,25 +1,28 @@
 /**
- * Página inicial provisória enquanto os módulos da NODU são construídos.
+ * Raiz do site, aonde a tela de produtos do login central leva com a empresa escolhida.
  *
  * @module page
  * @author presencia.com.br
  */
-import Image from 'next/image';
+import { HOME_PATH, tenantLoginPath } from '@/lib/auth/paths';
+import { sessionProfile } from '@/lib/auth/session';
+import { tenantId } from '@/lib/auth/tenant-cookie';
+import { redirect } from 'next/navigation';
 
-/** Mostra a marca e avisa que os módulos ainda estão sendo preparados. */
-export default function HomePage() {
-    return (
-        <main className="flex min-h-screen flex-col items-center justify-center gap-6 p-6">
-            <Image
-                src="/brand/nodu-principal-positivo.svg"
-                alt="NODU by Presencia"
-                width={276}
-                height={115}
-                priority
-            />
-            <p className="text-muted-foreground max-w-md text-center text-base">
-                Estamos preparando a NODU. Os módulos aparecem aqui assim que forem liberados.
-            </p>
-        </main>
-    );
+/**
+ * Vai ao início; com `empresa` diferente da sessão, entra de novo nela (a sessão é presa a uma
+ * empresa). Sem acesso liberado na empresa da sessão, também entra na escolhida: é a saída da página
+ * de acesso negado. Com `empresa` inválida, ignora.
+ */
+export default async function RootPage({
+    searchParams,
+}: {
+    searchParams: Promise<{ empresa?: string }>;
+}) {
+    const { empresa } = await searchParams;
+    const tenant = tenantId(empresa);
+    if (tenant && tenant !== (await sessionProfile())?.workspace.id) {
+        redirect(tenantLoginPath(tenant, HOME_PATH));
+    }
+    redirect(HOME_PATH);
 }

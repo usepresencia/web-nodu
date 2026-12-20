@@ -1,12 +1,11 @@
-# Stage 1 – deps
+# Etapa 1: dependências
 FROM node:22-alpine AS deps
 WORKDIR /app
 RUN apk add --no-cache libc6-compat
 COPY package.json package-lock.json .npmrc ./
 RUN --mount=type=secret,id=npm_token NODE_AUTH_TOKEN=$(cat /run/secrets/npm_token) npm ci
 
-# Stage 2 – builder
-# As variáveis do servidor entram em runtime e não são necessárias aqui.
+# Etapa 2: build
 FROM node:22-alpine AS builder
 WORKDIR /app
 RUN apk add --no-cache libc6-compat
@@ -16,7 +15,7 @@ COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 RUN npm run build
 
-# Stage 3 – runner
+# Etapa 3: execução
 FROM node:22-alpine AS runner
 WORKDIR /app
 ENV NODE_ENV=production
