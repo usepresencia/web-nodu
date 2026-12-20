@@ -1,6 +1,7 @@
 /**
- * Testes dos contratos de cadastros da empresa.
- * @module catalog-actions.test
+ * Testes dos formulários nativos de produtos e métodos.
+ *
+ * @module progressive-enhancement.test
  * @author presencia.com.br
  */
 import { TEST_COMPANY_ID } from '@/lib/test/ids';

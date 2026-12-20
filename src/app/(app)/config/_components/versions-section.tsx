@@ -1,5 +1,6 @@
 /**
- * Cadastros do catálogo da empresa.
+ * Histórico e restauração de versões das configurações.
+ *
  * @module versions-section
  * @author presencia.com.br
  */

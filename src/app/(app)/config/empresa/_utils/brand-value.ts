@@ -1,7 +1,7 @@
 /**
- * Textos que o histórico de versões mostra para a marca e o checklist.
+ * Formata a marca da empresa no histórico de versões.
  *
- * @module version-values
+ * @module brand-value
  * @author presencia.com.br
  */
 import { brandSchema } from '@/lib/api/schemas/settings';

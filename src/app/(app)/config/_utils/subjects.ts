@@ -1,5 +1,6 @@
 /**
- * Cadastros do catálogo da empresa.
+ * Seleciona o assunto do histórico de configurações.
+ *
  * @module subjects
  * @author presencia.com.br
  */

@@ -1,7 +1,7 @@
 /**
- * Textos que o histórico de versões mostra para a marca e o checklist.
+ * Formata preços e uso de produtos no histórico de versões.
  *
- * @module version-values
+ * @module product-value
  * @author presencia.com.br
  */
 import { toReal } from '@/lib/_utils/money';

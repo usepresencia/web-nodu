@@ -1,7 +1,7 @@
 /**
- * Textos que o histórico de versões mostra para a marca e o checklist.
+ * Formata o checklist no histórico de versões.
  *
- * @module version-values
+ * @module checklist-value
  * @author presencia.com.br
  */
 import { checklistSchema } from '@/lib/api/schemas/settings';

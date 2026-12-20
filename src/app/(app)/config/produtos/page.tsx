@@ -1,6 +1,7 @@
 /**
- * Cadastros do catálogo da empresa.
- * @module catalog-forms
+ * Página de produtos e métodos do catálogo da empresa.
+ *
+ * @module page
  * @author presencia.com.br
  */
 import { EmptyState } from '@/lib/_components/empty-state';

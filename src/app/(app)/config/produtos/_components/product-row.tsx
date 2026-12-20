@@ -13,6 +13,7 @@ import { Input } from '@/lib/_components/ui/input';
 import { Label } from '@/lib/_components/ui/label';
 import { toRealField } from '@/lib/_utils/money';
 import type { Product } from '@/lib/api/schemas/products';
+import { useState } from 'react';
 import { ActionFeedback } from '../../_components/action-feedback';
 import { FormField } from '../../_components/form-field';
 import { WorkspaceField } from '../../_components/workspace-field';
@@ -21,13 +22,36 @@ import { fieldAria } from '../../_utils/field-aria';
 import { USAGE_LABEL } from '../../_utils/usage-label';
 
 /** Formulário de um produto, com o valor e a versão lidos; `workspaceId` é a empresa da sessão. */
-export function ProductRow({ workspaceId, product }: { workspaceId: string; product: Product }) {
-    const { state, action, pending, errors, kept, checked } = useFormAction(saveProductAction);
+export function ProductRow(props: { workspaceId: string; product: Product }) {
+    return (
+        <ProductRowForm key={JSON.stringify([props.workspaceId, props.product.code])} {...props} />
+    );
+}
+
+/** Estado de edição de uma versão do produto em uma empresa. */
+function ProductRowForm({ workspaceId, product }: { workspaceId: string; product: Product }) {
+    const form = useFormAction(saveProductAction);
+    const [submittedVersion, setSubmittedVersion] = useState(product.version);
+    const [lastResult, setLastResult] = useState({ state: form.state, version: product.version });
+    const resultVersion = lastResult.state === form.state ? lastResult.version : submittedVersion;
+    if (lastResult.state !== form.state) {
+        setLastResult({ state: form.state, version: submittedVersion });
+    }
+    const staleError = form.state?.ok === false && resultVersion !== product.version;
+    const state = staleError ? null : form.state;
+    const errors = staleError ? {} : form.errors;
+    const kept = staleError ? {} : form.kept;
+    const checked = staleError ? product.active : form.checked('active', product.active);
     const priceId = `price-${product.code}`;
     const activeId = `active-${product.code}`;
 
     return (
-        <form action={action} className="bg-card flex flex-col gap-4 rounded-lg border p-4">
+        <form
+            key={product.version}
+            action={form.action}
+            onSubmit={() => setSubmittedVersion(product.version)}
+            className="bg-card flex flex-col gap-4 rounded-lg border p-4"
+        >
             <input type="hidden" name="code" value={product.code} />
             <input type="hidden" name="version" value={product.version} />
             <WorkspaceField workspaceId={workspaceId} />
@@ -54,15 +78,11 @@ export function ProductRow({ workspaceId, product }: { workspaceId: string; prod
                     />
                 </FormField>
                 <div className="flex items-center gap-2 pt-8">
-                    <Checkbox
-                        id={activeId}
-                        name="active"
-                        defaultChecked={checked('active', product.active)}
-                    />
+                    <Checkbox id={activeId} name="active" defaultChecked={checked} />
                     <Label htmlFor={activeId}>{USAGE_LABEL}</Label>
                 </div>
             </div>
-            <Button type="submit" disabled={pending} className="self-start">
+            <Button type="submit" disabled={form.pending} className="self-start">
                 Salvar
             </Button>
         </form>

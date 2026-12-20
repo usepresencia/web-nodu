@@ -6,7 +6,7 @@
  * @vitest-environment jsdom
  */
 import type { Product } from '@/lib/api/schemas/products';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 const saveProductAction = vi.fn();
@@ -39,6 +39,89 @@ describe('ProductRow', () => {
     afterEach(() => {
         cleanup();
         vi.clearAllMocks();
+    });
+
+    it.each([false, true])(
+        'descarta edição local após restauração ou troca de empresa (%s)',
+        switchWorkspace => {
+            const row = (workspaceId: string, value: Product) => (
+                <div key={value.code}>
+                    <ProductRow workspaceId={workspaceId} product={value} />
+                </div>
+            );
+            const { rerender } = render(row(WS, product));
+            fireEvent.click(screen.getByLabelText('Em uso'));
+            fireEvent.change(screen.getByLabelText('Preço (R$)'), { target: { value: '123' } });
+            expect((screen.getByLabelText('Em uso') as HTMLInputElement).checked).toBe(false);
+            rerender(
+                row(switchWorkspace ? 'outra-empresa' : WS, {
+                    ...product,
+                    version: switchWorkspace ? product.version : 3,
+                    priceCents: 20000,
+                }),
+            );
+            expect((screen.getByLabelText('Preço (R$)') as HTMLInputElement).value).toBe('200,00');
+            expect((screen.getByLabelText('Em uso') as HTMLInputElement).checked).toBe(true);
+        },
+    );
+
+    it.each([false, true])(
+        'resposta pendente antiga não vence versão ou empresa nova (%s)',
+        async switchWorkspace => {
+            const response = Promise.withResolvers<{
+                ok: false;
+                message: string;
+                values: { price: string[] };
+            }>();
+            saveProductAction.mockReturnValueOnce(response.promise);
+            const { rerender } = renderRow();
+            fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
+            await waitFor(() => expect(saveProductAction).toHaveBeenCalledTimes(1));
+            rerender(
+                <ProductRow
+                    workspaceId={switchWorkspace ? 'outra-empresa' : WS}
+                    product={{
+                        ...product,
+                        version: switchWorkspace ? product.version : 3,
+                        priceCents: 20000,
+                        active: false,
+                    }}
+                />,
+            );
+            await act(async () =>
+                response.resolve({
+                    ok: false,
+                    message: 'Erro antigo',
+                    values: { price: ['inválido'] },
+                }),
+            );
+            expect(screen.queryByRole('alert')).toBeNull();
+            expect((screen.getByLabelText('Preço (R$)') as HTMLInputElement).value).toBe('200,00');
+            expect((screen.getByLabelText('Em uso') as HTMLInputElement).checked).toBe(false);
+        },
+    );
+
+    it('novo envio após restauração não reapresenta erro ou echo da versão antiga', async () => {
+        const response = Promise.withResolvers<{ ok: true; message: string }>();
+        saveProductAction.mockResolvedValueOnce({
+            ok: false,
+            message: 'Erro antigo',
+            values: { price: ['inválido'] },
+        });
+        const { rerender } = renderRow();
+        fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
+        expect((await screen.findByRole('alert')).textContent).toBe('Erro antigo');
+        rerender(
+            <ProductRow workspaceId={WS} product={{ ...product, version: 3, priceCents: 20000 }} />,
+        );
+        expect(screen.queryByRole('alert')).toBeNull();
+        saveProductAction.mockReturnValueOnce(response.promise);
+        fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
+        await waitFor(() => expect(saveProductAction).toHaveBeenCalledTimes(2));
+        expect(screen.queryByRole('alert')).toBeNull();
+        expect((screen.getByLabelText('Preço (R$)') as HTMLInputElement).value).toBe('200,00');
+        await act(async () => response.resolve({ ok: true, message: 'Alterações salvas.' }));
+        expect((await screen.findByRole('status')).textContent).toBe('Alterações salvas.');
     });
 
     it('liga o formulário à ação pelo useFormAction, como as outras telas', () => {
